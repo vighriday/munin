@@ -1,0 +1,461 @@
+# Architecture
+
+Munin is a single-activity Android app written in Kotlin with Jetpack Compose. The code is split into 23 Gradle modules, plus an included build, `build-logic`, that holds the shared Gradle conventions. Everything runs on the phone: there is no backend, and the app holds no network permission.
+
+A few rules shape most of the design:
+
+- **Capture is narrow and fails closed.** Only a positively identified Reels or Shorts player is read. Anything the app can't identify is off-limits.
+- **Every intelligent step has a deterministic fallback.** A missing, slow or crashing model hands over to plain code instead of breaking the pipeline.
+- **Claims carry their evidence.** Each extracted field records its confidence and where it came from, so the UI can show how sure it is and link back to the source reel.
+- **The app reports on itself.** Components publish their health and activity to an in-app diagnostics screen and to an audit trail inside the encrypted database.
+
+## Technology
+
+| Concern | Choice |
+| --- | --- |
+| Language and build | Kotlin 2.0.21, Gradle 8.9 (wrapper), Android Gradle Plugin 8.7.3, KSP |
+| SDK levels | `minSdk` 29 (Android 10); `compileSdk` and `targetSdk` 35 |
+| UI | Jetpack Compose with Material 3, Navigation Compose |
+| Dependency injection | Hilt |
+| Storage | Room 2.6 on SQLCipher for Android 4.6; Preferences DataStore for settings |
+| Background work | WorkManager, plus foreground services while capturing |
+| Security | Android Keystore, AndroidX Biometric |
+| On-device ML | MediaPipe Tasks 0.10.29 (text embedder, LLM inference, image embedder) |
+| Testing | JUnit 4, Truth, Turbine, kotlinx-coroutines-test, MockK; Robolectric for Compose UI tests on the JVM |
+
+Every version lives in `gradle/libs.versions.toml`; no module hardcodes one.
+
+## Modules
+
+| Module | Role |
+| --- | --- |
+| `:app` | Composition root: `MuninApplication`, the single `MainActivity`, adaptive navigation, onboarding, the setup console, the biometric app lock, device-tier, battery and thermal readers, the crash recorder, and debug-only diagnostics and self-checks. |
+| `:core-model` | Pure Kotlin domain types with no Android dependency: memories, watch spans, provenance, the confidence ladder, sensitivity categories, device tiers, graph types, cards. |
+| `:core-common` | Small shared pieces: a result type, the error type, and clock, logger and dispatcher abstractions. |
+| `:core-crypto` | Keystore key management, AES-GCM encryption, the database key provider, vault session and lock control, the app-lock gate, and the encrypted backup container. |
+| `:core-database` | The Room database on SQLCipher: entities, DAOs, migrations, exported schemas, the full-text table, and a debug self-check runner. |
+| `:core-datastore` | Typed settings on Preferences DataStore. |
+| `:core-ui` | The Compose theme, shared components (confidence chip, source link, knowledge card) and window-size breakpoints. |
+| `:core-ml` | On-device inference: the LLM ladder, the text and vision embedders, an OCR seam, the model catalog, and model provisioning. |
+| `:core-testing` | Shared test fixtures and coroutine test helpers. |
+| `:vault` | The domain API over storage: memory, session and watch-span repositories, the ingestion queue, deletion and retention, vector indexes, the memory graph, knowledge (cards, pages, quiz facts), the revisit queue, suggestions, backup, and a consent-gated personal context API. |
+| `:recorder` | The capture core: the accessibility service, surface classifier, sensitive-field guard, app resolver, adapter registry, session tracking, the capture foreground service, the boot receiver, the read-only action inventory, and debug-only redacted dumps. |
+| `:recorder-adapters` | One adapter per app: Instagram Reels (by view id) and YouTube Shorts (by content description), plus a generic fallback that is deliberately inert. |
+| `:recorder-projection` | The opt-in screen-reading tier: a MediaProjection foreground service, its consent flow, a power-aware frame sampler, and the frame pipeline. |
+| `:segmenter` | The per-session reel state machine and attention scoring. |
+| `:extractor` | Turns a closed watch span into a memory: realtime extraction, card writing, and the WorkManager workers for deferred extraction, maintenance and model provisioning. |
+| `:observability` | The telemetry bus, live snapshot, persisted audit trail, JSON export, crash log, device vitals, battery budget and compute gate. |
+| `:feature-home` | Home: today's briefing and recent memories, with the setup console on top. |
+| `:feature-observability` | The God View diagnostics screen, and Consumed, the watch history. |
+| `:feature-recall` | Recall: the search screen and the hybrid retrieval engine. |
+| `:feature-knowledge` | Card, creator, topic and entity pages, the knowledge index with suggestions, and the revisit queue. |
+| `:feature-reflection` | Recall Challenge (a quiz), Replay, and What Changed (a weekly comparison). |
+| `:feature-mirror` | Mirror: descriptive statistics about your viewing. |
+| `:feature-settings` | Settings and privacy: per-app capture, app lock, sharing consent, model install, backup and restore, retention, erase. |
+
+### How the modules depend on each other
+
+Feature modules depend on subsystem and core modules and never on each other. Subsystem modules depend on core modules and, where needed, on each other without cycles. Only `:app` depends on everything, because Hilt needs every module on its classpath to assemble the graph.
+
+```mermaid
+flowchart TB
+    app[":app"]
+    subgraph features["Feature modules"]
+        fh[":feature-home"]
+        fr[":feature-recall"]
+        fk[":feature-knowledge"]
+        fm[":feature-mirror"]
+        frf[":feature-reflection"]
+        fo[":feature-observability"]
+        fs[":feature-settings"]
+    end
+    subgraph subsystems["Subsystems"]
+        rec[":recorder"]
+        ra[":recorder-adapters"]
+        rp[":recorder-projection"]
+        seg[":segmenter"]
+        ext[":extractor"]
+        vlt[":vault"]
+        obs[":observability"]
+    end
+    subgraph core["Core"]
+        cm[":core-model"]
+        cc[":core-common"]
+        cr[":core-crypto"]
+        cdb[":core-database"]
+        cds[":core-datastore"]
+        cml[":core-ml"]
+        cui[":core-ui"]
+    end
+    app --> features
+    app --> subsystems
+    features --> subsystems
+    features --> core
+    subsystems --> core
+```
+
+The recorder defines the hooks the capture path needs, and other modules implement them. That keeps the capture core free of storage, settings and scheduling code:
+
+| Hook, defined in `:recorder` | Implemented in | Job |
+| --- | --- | --- |
+| `AdapterRegistry` | `:recorder-adapters` | Picks the adapter for an app, or none if the user switched that app off |
+| `CaptureAppPolicy` | `:app` | Answers "is capture allowed for this app?" from settings |
+| `RealtimeExtractionSink` | `:extractor` | Turns a closed span into a memory |
+| `ExtractionScheduler` | `:extractor` | Schedules the deferred extraction job |
+
+## From screen to memory
+
+```mermaid
+sequenceDiagram
+    participant OS as Android
+    participant S as MuninAccessibilityService
+    participant G as Surface gate
+    participant A as App adapter
+    participant Seg as Segmenter
+    participant V as Vault
+    participant X as Realtime extractor
+    participant W as WorkManager
+
+    OS->>S: accessibility event from Instagram or YouTube
+    Note over S: main thread copies visible nodes into a snapshot
+    S->>S: hand the snapshot to a worker coroutine
+    S->>G: classify the snapshot
+    alt not a player, or a sensitive field is present
+        G-->>S: denied
+        Note over S: snapshot discarded
+    else Reels or Shorts player
+        G-->>S: REEL_PLAYER
+        S->>A: observe the snapshot
+        A-->>S: creator, caption, music, counts, reel key
+        S->>Seg: raw events
+        Seg-->>S: watch span, once the reel closes
+        S->>V: save the span and queue an enrichment job
+        S->>X: span closed
+        X->>V: memory, index entry, vector, graph edges, card fields
+        S->>W: schedule deferred extraction
+    end
+```
+
+### On the main thread
+
+`MuninAccessibilityService.onAccessibilityEvent` first maps the package to a supported app and returns at once for anything else, or when capture is stopped. Content-change events fire many times a second during playback, so they are throttled to one harvest every 300 ms; scrolls and window changes always go through.
+
+The service then walks the active window's node tree, with limits on depth and node count, and keeps only the nodes the framework reports as visible. Instagram keeps all of its bottom-navigation tabs mounted in one window, so without this filter the off-screen inbox would appear in every reel frame. For each visible node it copies the view id, text, content description and class name into an immutable snapshot. In the same walk it notes which controls advertise actions, for the read-only action inventory. The snapshot is stamped with wall-clock time and offered to a bounded channel that drops the oldest entry when it is full.
+
+### On the worker coroutine
+
+A single consumer drains the channel one snapshot at a time:
+
+1. **`SurfaceClassifier`** decides what kind of screen this is. Deny rules run first and always win: comment-sheet markers, then chat and inbox markers, then story markers, then chat-shaped text, then feed markers. On YouTube, an open text-input field next to the Shorts player also counts as a comment sheet, a check that works in any language. Only when every deny rule passes does it look for positive proof of a player: on Instagram, a clips media container plus the clips author component; on YouTube, the Shorts progress bar plus a channel reference. Anything else is `UNKNOWN`, and `UNKNOWN` is denied.
+2. **`SensitiveSurfaceGuard`** drops the snapshot if any field is a password field, a keyboard or a text-entry widget, or contains words such as "password", "OTP", "card number" or "CVV".
+3. **Session tracking** opens and closes capture sessions.
+4. **`AdapterRegistry`** finds the adapter for the app. It returns none when the user has switched that app off, so a disabled app is never read.
+5. **The adapter** runs the same classifier again, then extracts the creator, caption, music line and visible counts. Strings shaped like private messages are rejected as captions, and if one still gets through, the whole observation is flagged and dropped.
+6. **The bridge** turns the observation into raw events for the segmenter. A reel's identity comes from its creator plus a normalized caption, so churn such as relative timestamps or an expanding "more" link doesn't split one reel into several.
+
+### Segmentation
+
+`ReelStateMachine`, one per session, confirms a reel only after its content has been stable for 350 ms, ignores scrolls in the first 150 ms after landing, and closes the span when different content appears or the user scrolls on. Stopping capture or turning off the screen closes the open span with the current time.
+
+Each closed span gets a dwell bucket and an attention score:
+
+| Dwell | Bucket |
+| --- | --- |
+| Up to 1 s | Skipped |
+| Up to 4 s | Brief |
+| Up to 15 s | Engaged |
+| Over 15 s | Deep |
+
+The attention score is a weighted sum of dwell, replays, interaction and device stillness, minus a penalty for flicking away fast, clamped to the range 0 to 1. More dwell never lowers it.
+
+### Persisting a span
+
+Three things happen for every closed span. Each one catches its own failures, so a problem in one can't stall capture.
+
+1. `SpanIngestor` saves the watch span and enqueues an enrichment job in the durable ingestion queue.
+2. The realtime extraction sink builds and saves the memory (next section).
+3. `WorkManagerExtractionScheduler` enqueues a unique deferred job for the span.
+
+## Extraction in two tiers
+
+### Tier 1: realtime
+
+Tier 1 runs straight away on the capture worker and needs no model.
+
+- **Deduplication.** The span's content fingerprint identifies the reel. Watching it again increments the existing memory's watch count instead of creating a second memory.
+- **Fields.** The first line of the caption becomes the summary and the first hashtag becomes the topic, and each is kept only if a grounding check finds it supported by the evidence. A content-type classifier then picks a typed extractor; today there are extractors for recipes and products, and everything else stays untyped.
+- **Sensitivity.** A keyword classifier assigns a category (see [PRIVACY.md](PRIVACY.md#sensitivity)). Content classified as excluded is not saved as a memory.
+- **Confidence and provenance.** Every field records its confidence, the modality it came from, the model or rule that produced it, the runner tier, the extractor version and when it was captured. Confidence falls into four bands:
+
+| Band | Confidence | How it is treated |
+| --- | --- | --- |
+| High | 0.85 and above | Shown as fact |
+| Medium | 0.60 to 0.85 | Shown as inferred |
+| Low | 0.40 to 0.60 | Kept out of the main view, behind a disclosure |
+| Suppressed | Below 0.40 | Never stored |
+
+- **Saving.** The memory, its full-text row and the span-to-memory link are written in a single transaction. After that commit, the memory's text is embedded into the vector index, memory-graph edges are written, and any typed fields are stored as card rows.
+
+### Tier 2: deferred
+
+`ExtractionWorker` drains the ingestion queue in the background. WorkManager runs it only when the phone is charging, idle, not low on battery and on an unmetered network. The network condition was meant for model downloads, which Munin doesn't do; the app has no network permission. Before doing any work, the worker asks the compute gate whether the phone is thermally throttled or over its battery budget, and defers if so.
+
+The queue is built to survive process death. Claims are atomic, a job left running for 15 minutes is reclaimed, failed jobs retry with exponential backoff, and a job is dead-lettered after five attempts. One run handles at most 500 jobs and stops promptly when WorkManager tells it to.
+
+For each job, `Tier2Upgrader` asks the LLM ladder for a summary built only from that memory's own evidence. The new summary is kept only if it passes the grounding check; otherwise the previous one stays. Sensitivity is re-checked over the fuller evidence and can only move up, and a memory that turns out to be excluded is purged. Provenance records which rung of the ladder actually answered.
+
+Tier 2 is built and unit-tested. It has not been proven on a phone.
+
+## Search
+
+`RecallSearch`, in `:feature-recall`, answers a query with four independent ranked lists and then merges them:
+
+```mermaid
+flowchart LR
+    q["Query"] --> sem["Semantic<br/>vector k-nearest neighbours"]
+    q --> lex["Lexical<br/>FTS4 MATCH"]
+    beh["Behavioral<br/>most-attended reels"]
+    sem --> gr["Graph<br/>related to the top hits"]
+    lex --> gr
+    sem --> rrf["Reciprocal Rank Fusion"]
+    lex --> rrf
+    beh --> rrf
+    gr --> rrf
+    rrf --> out["Ranked results<br/>with the legs that matched"]
+```
+
+| Leg | What it does |
+| --- | --- |
+| Semantic | Cosine nearest neighbours over text vectors. Without a model the vectors are hashed bags of words, so this leg rewards shared words; with EmbeddingGemma installed it ranks by meaning, with no code change. |
+| Lexical | An FTS4 `MATCH` over summary, transcript, on-screen text and topic. Query words are stripped of operator characters and OR-ed together. |
+| Behavioral | The reels you gave the most attention. It ignores the query. |
+| Graph | Memories that share a creator, topic, session or content node with the strongest text hits. |
+
+The lists are merged with Reciprocal Rank Fusion: each list contributes `1 / (60 + rank)` for every result it contains. Rank fusion needs no calibration between legs, and a result found by several legs beats one found by a single leg. Each result reports which legs matched it.
+
+## On-device ML
+
+### Device tiers and model selection
+
+`DeviceTierClassifier` puts the phone into a tier from its total RAM, the system's low-RAM flag and whether its ABI is 64-bit. It fails downward: any constraint picks the lower tier, so a phone is never handed a model too heavy for it. `ModelCatalog` maps the tier to model files:
+
+| Tier | Rule | Generative model | Text embedder |
+| --- | --- | --- | --- |
+| Low | Low-RAM flag, a 32-bit ABI, or under 4,000 MB of RAM | None | None (hashed bag of words) |
+| Mid | 64-bit with 4,000 to 7,999 MB | Gemma E2B, `gemma-e2b.task` | EmbeddingGemma, `embeddinggemma.task` |
+| High | 64-bit with 8,000 MB or more | Gemma E4B, `gemma-e4b.task` | EmbeddingGemma, `embeddinggemma.task` |
+
+Capture, realtime extraction and keyword search work the same on every tier. Only the depth of summaries and the quality of semantic search change.
+
+### Getting a model onto the phone
+
+Munin has no network permission, so it never downloads a model. A model file reaches the phone in one of two ways:
+
+- **Settings, under On-device AI** (also reachable from the setup console), lists the files this phone's tier needs and lets you pick each one with the system file picker. A low-tier phone is told it needs none.
+- **The staging folder.** A file placed in `Android/data/app.munin/files/model-staging/` on shared storage, for example with `adb push`, is picked up by a provisioning job that runs on each launch while battery and storage are not low.
+
+Either way, `ModelProvisioner` copies the bytes to a temporary `.part` file, verifies them, and atomically renames the result into the app's private `models/` folder. A file that is present but fails verification is deleted and replaced. Verification checks that the file isn't empty and, when a pin is registered for that model, its exact size and SHA-256 digest. **The pin table is empty today**, so a supplied file is only checked for being non-empty. Pins have to be filled in before any download path is ever added.
+
+### The fallback ladder
+
+```mermaid
+flowchart TD
+    ask["Summary or embedding requested"] --> tier{"Device tier"}
+    tier -->|Low| det["Deterministic rung"]
+    tier -->|"Mid or High"| file{"Model file installed<br/>and verified?"}
+    file -->|no| det
+    file -->|yes| run["Run the model<br/>with a time limit"]
+    run -->|"error, out of memory,<br/>timeout or empty result"| det
+    run -->|result| model["Result labelled with<br/>the model and its tier"]
+    det --> plain["Result labelled<br/>as deterministic"]
+```
+
+- **Text generation.** `LadderLlmService` tries the generative rung, MediaPipe LLM inference over the Gemma file, and falls back to `DeterministicLlmService`, an extractive summarizer that picks the most informative sentences from the evidence and never invents words. Any throwable from the model, including `OutOfMemoryError`, demotes the request to the fallback; coroutine cancellation is always passed through.
+- **Text embeddings.** `GemmaEmbedder` asks EmbeddingGemma for a 768-dimension vector and keeps the first 256 dimensions, re-normalized. When the model can't answer, it produces a deterministic 256-dimension hashed bag-of-words vector instead, so the index dimension never changes. Each embedding call is limited to 8 seconds.
+- **Memory pressure.** On `onTrimMemory` and `onLowMemory`, the app releases the native handles of the LLM and both embedders. They load again on next use.
+- **Labels.** Every result records the rung that produced it, so a fallback summary is never presented as model output.
+
+The provisioning and fallback logic are unit-tested, and the deterministic rungs have carried a full run on a phone. Loading a real model file on hardware has not been proven.
+
+### The screen-reading tier
+
+`:recorder-projection` adds a second, optional capture source that is off by default. Turning it on asks for Android's screen-capture consent each session; declining leaves it off, and a notification is shown while it runs. For each sampled frame:
+
+1. The same surface classifier and sensitive-field guard run over the accessibility nodes captured at the same moment. Anything that isn't a clean player is dropped before any processing.
+2. A brightness check spots blanked, DRM-protected surfaces and marks them unavailable instead of processing them.
+3. OCR and the vision embedder run on the frame in memory.
+4. Only derived data is stored: OCR lines in `media_signal` and a 512-dimension vector in `vector_embedding`. The frame itself is never stored, logged or returned.
+
+The frame sampler respects the battery budget and backs off its cadence. Today OCR is a placeholder that returns no text (ML Kit was left out on purpose, because it brings the INTERNET permission and a telemetry transport with it), the vision model file `vision_embedder.tflite` has no install path, and none of this tier has run on a phone.
+
+## Storage and encryption
+
+### The database
+
+`MuninDatabase` is a Room database, currently at schema version 11, opened through SQLCipher, so the file on disk is ciphertext. Schemas for every version are exported to `core-database/schemas/`, migrations are additive, and an instrumented `MigrationTest` replays them on a device. Every connection sets:
+
+- `foreign_keys = ON`, which Room doesn't enable by default.
+- `journal_mode = WAL` and `synchronous = NORMAL`, so readers never block the single writer.
+- `cipher_memory_security = ON`, so SQLCipher wipes sensitive buffers after use.
+
+| Table | Contents |
+| --- | --- |
+| `memory_object` | One row per memory, with per-field provenance columns and a sensitivity category |
+| `memory_object_fts` | FTS4 index over summary, transcript, on-screen text and topic |
+| `watch_span` | One row per watched reel: timing, dwell bucket, attention score, creator and caption |
+| `capture_session`, `capture_event` | Capture sessions (app, start, end, reel count) and capture events |
+| `memory_embedding`, `vector_embedding` | Text vectors; vectors partitioned by space, including the 512-dimension vision space |
+| `graph_node`, `graph_edge` | The memory graph |
+| `card_field`, `field_redaction` | Typed card fields with provenance; values the user marked as wrong |
+| `revisit_state` | The user's choices in the revisit queue |
+| `media_signal` | Derived output of the screen-reading tier |
+| `ingestion_job` | The durable queue for deferred extraction |
+| `audit_log` | The audit trail |
+
+Settings live separately, in Preferences DataStore.
+
+### Keys
+
+```mermaid
+flowchart TD
+    ks["Android Keystore<br/>StrongBox when available, otherwise TEE"]
+    mk["Master key<br/>AES-256, non-exportable,<br/>works only while the device is unlocked"]
+    dek["Database key<br/>32 random bytes,<br/>stored only in wrapped form"]
+    db[("SQLCipher database")]
+    mkey["Media key<br/>for encrypted blobs"]
+    lk["App-lock key<br/>requires user authentication"]
+    bp["Biometric prompt<br/>for the app lock"]
+    ks --> mk
+    ks --> mkey
+    ks --> lk
+    mk -->|wraps| dek
+    dek -->|opens| db
+    lk -->|backs| bp
+```
+
+- **Database key.** 32 random bytes, generated on first run and written to disk only after being wrapped with AES-GCM by the master key. The file is written atomically. Plaintext copies are zeroed once SQLCipher holds its own.
+- **Master key.** An AES-256 key generated inside the Android Keystore that can't be exported. Generation tries StrongBox first on hardware that advertises it, then the TEE, then retries without an attestation challenge for Keystores that reject one. The key only works while the device is unlocked. The code records the security level it actually obtained (StrongBox, TEE or software) instead of assuming hardware backing, and the debug self-check verifies that it is hardware-backed.
+- **Media key.** A separate Keystore key for encrypted media blobs. No capture path writes blobs today; erasing everything empties the store.
+- **App-lock key.** A separate Keystore key that requires user authentication. It backs a `BiometricPrompt.CryptoObject`, so an unlock can't be faked from the UI. While the app lock is on and hasn't been satisfied, the database key can't be unwrapped.
+
+### Locking and recovery
+
+`VaultLockController` reacts to three situations:
+
+- **Screen off.** The vault session zeroes its copy of the database key and closes the database connection, which drops SQLCipher's decrypted page cache. Room reopens the connection on the next query, using a copy of the key that the database factory keeps for exactly that purpose.
+- **App sent to the background with capture off.** The key copy is zeroed, but the connection stays open. Closing it here raced with capture starting up and crashed the capture service on a real phone.
+- **App sent to the background with capture on.** Nothing is locked, because the capture service is still writing.
+
+Each lock also clears the app-lock authentication, so the next visit prompts again.
+
+If the stored key material becomes permanently unusable (an invalidated Keystore key, a key file that no longer decrypts, a truncated file, or a Keystore that can't generate keys), the app deletes the dead key and the database and starts a fresh, empty vault rather than crashing on every launch. The data was already unrecoverable at that point. The reset is recorded in a flag, but no screen displays it yet. A "device locked" Keystore error is deliberately not treated this way, because resetting would destroy a perfectly good vault; at the moment it causes the crash on launch listed in the README's known issues.
+
+### Search structures
+
+- **Full-text search.** `memory_object_fts` is a Room-managed FTS4 table, written in the same transaction as its memory. It uses FTS4 because that is what the bundled SQLCipher build guarantees.
+- **Vectors.** Text vectors (256 dimensions) are stored as blobs in `memory_embedding`; the screen-reading tier writes 512-dimension vision vectors to `vector_embedding`. Queries are brute-force cosine scans. They are exact, linear in the number of memories, and quick at the size of one person's collection. An approximate index could replace the scan behind the same `VectorIndex` interface.
+- **Memory graph.** Each saved memory gets edges to its creator, topic, session and content fingerprint (`CREATED_BY`, `BELONGS_TO_TOPIC`, `PART_OF_SESSION`, `SAME_CONTENT_AS`). Recall walks these edges to find related memories.
+
+### Deletion and retention
+
+`RetentionEngine` is the one place where memories are deleted.
+
+- **Deleting a memory** removes it in a single transaction, together with its watch spans, queued jobs, full-text row, text and vision vectors, screen-reading signals, card fields, revisit state and rejected-value records. Its capture events go too, once the last memory from that session is gone.
+- **Erasing everything** empties the same tables in one transaction and deletes the encrypted media blob files. Settings, consent choices and the audit trail are kept.
+- **Neither path touches** the memory-graph tables or the capture-session list today. See [PRIVACY.md](PRIVACY.md#known-limits).
+- **Retention** is off by default ("keep everything"). If you pick 30, 90 or 365 days, the daily maintenance job deletes memories captured before the cutoff through the same per-memory cascade, oldest first, 200 per batch and at most 2,000 per run. A missing or unreadable setting means "keep everything", never zero days.
+- **Housekeeping.** The same daily job removes finished and dead queue jobs, and audit rows older than 30 days.
+
+### Backups
+
+`BackupArchive`, in `:core-crypto`, seals the export. `MemoryBackupCodec`, in `:vault`, defines what goes inside.
+
+- **Container.** A cleartext header followed by AES-256-GCM ciphertext. The header holds the magic `MUNINBAK` (8 bytes), a version byte, the PBKDF2 iteration count (4 bytes, big-endian), a 16-byte salt and a 12-byte IV. The whole header is bound to the ciphertext as additional authenticated data, so changing the iteration count or the salt makes the file refuse to open instead of decrypting under weaker settings.
+- **Key derivation.** PBKDF2-HMAC-SHA256, 210,000 iterations by default. The count travels in the header, so raising it later doesn't strand old backups.
+- **Body.** A versioned, tab-separated text format whose first row names the columns. Records are read by column name, so a backup from a newer or older schema still decodes. It carries memories with their per-field provenance, and leaves out media, embeddings, the audit trail and settings.
+- **Restore** merges: a memory whose id already exists is skipped, never overwritten. A wrong passphrase and a tampered file produce the same error on purpose.
+
+## Observability
+
+Every subsystem reports through one interface, `TelemetryBus`. Emitting is fire-and-forget and never throws back into the caller, so reporting can't break the work being reported.
+
+```mermaid
+flowchart LR
+    prod["Capture, segmenter, extractor,<br/>vault, ML engines, workers"] -->|events| bus["TelemetryBus"]
+    bus --> snap["Live snapshot"]
+    bus --> audit[("audit_log<br/>in the encrypted database")]
+    snap --> gv["God View"]
+    audit --> gv
+    audit --> sc["Setup console<br/>activity log"]
+    audit --> ex["JSON export<br/>allowlist-redacted"]
+```
+
+- **Live snapshot.** `ObservabilityCenter` folds events into one state object: the health of each component (unknown, idle, healthy, degraded, failed or stopped), device and session identity, and counters. Components include the capture and accessibility services, the app adapters, the segmenter, the ingestion queue, extractor stages, ML engines, the vault, the key vault, the database and the workers.
+- **Audit trail.** Events are appended to `audit_log`. Heartbeats update the live view but aren't stored.
+- **God View.** A top-level screen showing device and session identity, live device vitals (thermal throttling, app memory, device RAM, battery, and whether capture is on, refreshed every two seconds while the screen is open), counters, the health of every component, the latest audit records, and a read-only list of the controls the current reel advertises. Its Export button writes the audit trail as JSON and passes it to the system share sheet. Attribute values go through an allowlist first, and numbers are scrubbed out of free-text messages.
+- **Consumed.** The watch history, grouped by app, then session, then reel, updating live as you scroll.
+- **Setup console.** The card at the top of Home shows each setup step's actual state and the recent audit records as an activity log.
+- **Crash log.** An uncaught-exception handler, installed first and chained to any existing handler, keeps the last 20 crashes in app-private storage: the exception type, the message cut to 300 characters, and up to 25 stack frames. Nothing is transmitted.
+- **Compute gate.** Before heavy background work, `ComputeGate` checks thermal throttling first, then a battery budget of 6% per day and 1.5% per hour, fed from measured battery drain. Either one defers the work, and the durable queue means deferring loses nothing.
+- **Debug-only tools.** Debuggable builds can dump the current window's structure with every text replaced by its length and a short hash, to check the surface gate against real app layouts. They also include a self-check that confirms the Keystore key is hardware-backed, that SQLCipher rejects a wrong key, and that a cascade delete leaves no orphans, using throwaway databases so the real vault is never touched. Release builds contain neither.
+
+## User interface
+
+- One activity hosts a Compose navigation graph with eight top-level destinations: Home, Consumed, Recall, Knowledge, Mirror, Reflect, God View and Settings. The navigation container follows the window size: a bottom bar with four destinations and a "More" menu on phones, a navigation rail on unfolded foldables and short windows, and a permanent drawer on tablets.
+- The window sets `FLAG_SECURE` for its whole lifetime, so screenshots, screen recordings and the Recents thumbnail show nothing.
+- Feature view models expose their UI state as `StateFlow`.
+- User-facing text lives in string resources. English is the default, Spanish ships as a machine-drafted translation, and `localeConfig` enables per-app language selection on Android 13 and later.
+- Screens have Compose UI tests, including tests of their accessibility semantics, that run on the JVM under Robolectric.
+
+## Build conventions
+
+### Convention plugins
+
+`build-logic` defines the plugins that modules apply instead of repeating configuration:
+
+| Plugin id | Applied by | What it sets up |
+| --- | --- | --- |
+| `munin.android.application` | `:app` | Android application plugin and Kotlin, SDK levels, Java 17 target, quality gates |
+| `munin.android.library` | Android library modules | Android library plugin and Kotlin, SDK levels, Java 17 target, quality gates, base test libraries |
+| `munin.kotlin.library` | `:core-model` | A pure Kotlin/JVM module with quality gates and test libraries |
+| `munin.android.compose` | Modules with UI | The Compose compiler plugin, the Compose BOM and core UI artifacts |
+| `munin.android.hilt` | Modules that use injection | Hilt with KSP |
+| `munin.android.room` | `:core-database` | Room with KSP, exporting schemas to `schemas/` |
+| `munin.android.feature` | `:feature-*` modules | Library, Compose and Hilt together, plus `:core-ui`, `:core-common`, `:core-model` and navigation |
+
+Unit tests run on the debug variant only. The release variant lacks the test activity that Compose UI tests launch into, and there is no release-only code to test.
+
+Module build scripts reach the version catalog through a small `lib("alias")` helper, because type-safe `libs.<library>` accessors aren't bound inside build-script bodies with this Gradle setup. Plugin aliases inside `plugins {}` blocks work normally.
+
+### Quality gates
+
+| Gate | Tool | Configuration |
+| --- | --- | --- |
+| Formatting | ktlint, `ktlint_official` style, 120-character lines | `.editorconfig` |
+| Static analysis | detekt 1.23.7, layered on its default rules | `config/detekt/detekt.yml` |
+| Android lint | Android Gradle Plugin | |
+| Unit tests | JUnit 4 on the JVM | Per module |
+| No acting in other apps | `t3Guard` | Root `build.gradle.kts` |
+
+Every gate fails the build instead of warning. One command runs them all and also compiles the instrumented tests and both APK variants:
+
+```sh
+./gradlew check compileDebugAndroidTestKotlin assembleDebug assembleRelease
+```
+
+### The `t3Guard` gate
+
+`t3Guard` is a task registered in the root build script. It scans every Kotlin file under a `src/` directory (build output excluded), skips comment lines, and fails the build, naming the file and line, if it finds any of:
+
+- `dispatchGesture`
+- `GestureDescription`
+- `performAction(AccessibilityNodeInfo.ACTION_`
+- `performAction(ACTION_`
+- `performAction(AccessibilityNodeInfo.AccessibilityAction.`
+
+It runs as part of `check` and before every module's `preBuild`, so a plain `assembleDebug` can't skip it. Reading a node's `actionList`, which the action inventory does in order to describe a control, is allowed.
+
+### Release builds
+
+- Release builds are not minified. Keep rules are already written in `app/proguard-rules.pro`, but enabling R8 needs a device pass first: Room, SQLCipher, MediaPipe, WorkManager and the accessibility service all rely on reflection or JNI, and those failures only show up at runtime.
+- When a release keystore is configured, the APK is signed with signature schemes v1, v2 and v3. Without one, the release build is debug-signed and Gradle prints a warning. Setup details are in the [README](../README.md#building).

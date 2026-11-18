@@ -8,6 +8,7 @@ build/
 # ─── Android / IDE local config ──────────────────────────────────────────────
 local.properties
 *.iml
+.vscode/
 .cxx/
 .externalNativeBuild/
 captures/
@@ -28,9 +29,10 @@ build-logic/build/
 # ─── Signing / secrets (NEVER commit) ────────────────────────────────────────
 *.jks
 *.keystore
+*.p12
+*.pfx
 keystore.properties
 signing.properties
-!debug.keystore
 
 # ─── ML model weights (large, downloaded not committed) ──────────────────────
 *.task

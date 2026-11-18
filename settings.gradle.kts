@@ -16,7 +16,9 @@ pluginManagement {
 }
 
 plugins {
-    // Auto-provisions the JDK 17 toolchain used by every module.
+    // Lets Gradle download a JDK for any module that declares a Java toolchain. No module declares
+    // one today: every module compiles with the JDK running Gradle (17 or newer) and targets Java 17
+    // bytecode through the convention plugins.
     id("org.gradle.toolchains.foojay-resolver-convention") version "0.8.0"
 }
 

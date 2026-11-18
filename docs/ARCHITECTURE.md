@@ -17,7 +17,7 @@ A few rules shape most of the design:
 | SDK levels | `minSdk` 29 (Android 10); `compileSdk` and `targetSdk` 35 |
 | UI | Jetpack Compose with Material 3, Navigation Compose |
 | Dependency injection | Hilt |
-| Storage | Room 2.6 on SQLCipher for Android 4.6; Preferences DataStore for settings |
+| Storage | Room 2.8 on SQLCipher for Android 4.6; Preferences DataStore for settings |
 | Background work | WorkManager, plus foreground services while capturing |
 | Security | Android Keystore, AndroidX Biometric |
 | On-device ML | MediaPipe Tasks 0.10.29 (text embedder, LLM inference, image embedder) |
@@ -347,6 +347,14 @@ flowchart TD
 - **App sent to the background with capture on.** Nothing is locked, because the capture service is still writing.
 
 Each lock also clears the app-lock authentication, so the next visit prompts again.
+
+The database key is unwrapped on the first query, not when the database object is built. Hilt builds it at every process start, including a start by WorkManager while the phone is locked, when the Keystore refuses the key. `VaultGate` says whether the vault can open right now (phone unlocked, app lock satisfied, key not lost):
+
+- **Background workers** retry while it can't.
+- **The capture pipeline** drops the span it was saving, and reports the drop.
+- **The audit trail** holds records in memory and writes them, in order, once it can.
+
+A locked phone makes the unwrap fail with `VaultLockedException` and changes nothing. Key material that can't be read raises `VaultKeyLostException`. The app then opens the vault once before showing any screen, so a lost key lands on the key-recovery screen, and the vault material is reset only after the user confirms there.
 
 If the stored key material becomes permanently unusable (an invalidated Keystore key, a key file that no longer decrypts, a truncated file, or a Keystore that can't generate keys), the app deletes the dead key and the database and starts a fresh, empty vault rather than crashing on every launch. The data was already unrecoverable at that point. The reset is recorded in a flag, but no screen displays it yet. A "device locked" Keystore error is deliberately not treated this way, because resetting would destroy a perfectly good vault; at the moment it causes the crash on launch listed in the README's known issues.
 

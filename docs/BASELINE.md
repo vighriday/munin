@@ -89,3 +89,4 @@ Work added after the baseline, oldest first.
 | 2026-11-18 | Apache-2.0 license, README, and architecture, privacy, baseline and contributing docs | [#2](https://github.com/vighriday/munin/pull/2) |
 | 2026-11-18 | Raven launcher icon, with a monochrome layer for themed icons | [#3](https://github.com/vighriday/munin/pull/3) |
 | 2026-11-18 | Ignore rules cover PKCS12 keystores and VS Code settings | [#4](https://github.com/vighriday/munin/pull/4) |
+| 2026-11-18 | Hybrid AI design: privacy router, Firebase AI Logic on-device bridge, ledger, web platform and delivery order | [#5](https://github.com/vighriday/munin/pull/5) |

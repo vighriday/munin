@@ -28,6 +28,7 @@ import app.munin.feature.recall.navigation.recallScreen
 import app.munin.feature.reflection.navigation.challengeScreen
 import app.munin.feature.reflection.navigation.replayScreen
 import app.munin.feature.reflection.navigation.weeklyScreen
+import app.munin.feature.settings.navigation.SETTINGS_ROUTE
 import app.munin.feature.settings.navigation.settingsScreen
 import app.munin.security.isAppLockSupported
 import app.munin.selfcheck.SelfCheckBar
@@ -56,6 +57,7 @@ fun MuninNavHost(navController: NavHostController = rememberNavController()) {
     ) {
         NavHost(navController = navController, startDestination = HOME_ROUTE) {
             homeScreen(
+                onOpenSettings = { navController.navigateToTab(SETTINGS_ROUTE, currentRoute) },
                 header = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         // ONE control surface. It replaced the capture bar and the personal-context

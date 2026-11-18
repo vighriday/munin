@@ -2,6 +2,7 @@ package app.munin.feature.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,6 +12,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,11 +30,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun HomeScreen(
+    onOpenSettings: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
     header: @Composable () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeContent(state, header)
+    HomeContent(
+        state = state,
+        header = header,
+        onRestoreBackup = onOpenSettings,
+        onAcknowledgeFreshVault = viewModel::acknowledgeFreshVault,
+    )
 }
 
 /** State-hoisted body. `internal` so the accessibility tests can drive it without a ViewModel. */
@@ -41,6 +49,8 @@ fun HomeScreen(
 internal fun HomeContent(
     state: HomeUiState,
     header: @Composable () -> Unit,
+    onRestoreBackup: () -> Unit = {},
+    onAcknowledgeFreshVault: () -> Unit = {},
 ) {
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.home_title)) }) },
@@ -58,6 +68,9 @@ internal fun HomeContent(
                     .testTag(HOME_LIST_TAG),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (state.freshVault) {
+                item { FreshVaultBanner(onRestoreBackup, onAcknowledgeFreshVault) }
+            }
             item { header() }
             item {
                 Text(
@@ -90,6 +103,32 @@ internal fun HomeContent(
             }
             items(state.recent, key = { it.id }) { memory ->
                 MemoryRow(memory)
+            }
+        }
+    }
+}
+
+/**
+ * Shown once after Munin started a fresh vault because the old one's key could no longer be read: says
+ * what happened in plain words and points at the backup restore, which is the only way back.
+ */
+@Composable
+private fun FreshVaultBanner(
+    onRestoreBackup: () -> Unit,
+    onAcknowledge: () -> Unit,
+) {
+    Card(modifier = Modifier.testTag(HOME_FRESH_VAULT_BANNER)) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.home_fresh_vault_body),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onRestoreBackup) { Text(stringResource(R.string.home_fresh_vault_restore)) }
+                TextButton(onClick = onAcknowledge) { Text(stringResource(R.string.home_fresh_vault_ack)) }
             }
         }
     }
@@ -175,3 +214,4 @@ private fun MemoryRow(memory: MemorySummary) {
 internal const val HOME_LIST_TAG = "home_list"
 internal const val HOME_BRIEFING_TAG = "home_briefing"
 internal const val HOME_RECENT_LABEL_TAG = "home_recent_label"
+internal const val HOME_FRESH_VAULT_BANNER = "home_fresh_vault_banner"

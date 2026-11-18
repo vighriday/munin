@@ -10,10 +10,14 @@ import app.munin.core.model.TopicPage
 import app.munin.vault.KnowledgeRepository
 import app.munin.vault.MemoryRepository
 import app.munin.vault.QuizFact
+import app.munin.vault.VaultCheck
+import app.munin.vault.VaultHealth
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -129,6 +133,7 @@ class HomeViewModelTest {
                     FakeKnowledge(listOf("cooking", "finance")),
                     clock,
                     dispatchers,
+                    FakeVaultHealth(),
                 )
             // Collect into a list; the briefing is a cold flow in the graph, so the LAST emission carries it.
             val states = mutableListOf<HomeUiState>()
@@ -174,6 +179,7 @@ class HomeViewModelTest {
                     FakeKnowledge(emptyList()),
                     clock,
                     dispatchers,
+                    FakeVaultHealth(),
                 )
             val states = mutableListOf<HomeUiState>()
             val job = launch { vm.uiState.collect { states += it } }
@@ -186,11 +192,50 @@ class HomeViewModelTest {
     fun `no watches today yields no fabricated insight`() =
         runTest {
             Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-            val vm = HomeViewModel(FakeMemory(todayCount = 0), FakeKnowledge(emptyList()), clock, dispatchers)
+            val vm =
+                HomeViewModel(
+                    FakeMemory(todayCount = 0),
+                    FakeKnowledge(emptyList()),
+                    clock,
+                    dispatchers,
+                    FakeVaultHealth(),
+                )
             val states = mutableListOf<HomeUiState>()
             val job = launch { vm.uiState.collect { states += it } }
             testScheduler.advanceUntilIdle()
             assertThat(states.last().mirrorInsight).isNull()
             job.cancel()
         }
+
+    @Test
+    fun `a fresh vault shows the notice once until it is acknowledged`() =
+        runTest {
+            Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+            val health = FakeVaultHealth(fresh = true)
+            val vm = HomeViewModel(FakeMemory(todayCount = 0), FakeKnowledge(emptyList()), clock, dispatchers, health)
+            val states = mutableListOf<HomeUiState>()
+            val job = launch { vm.uiState.collect { states += it } }
+            testScheduler.advanceUntilIdle()
+            assertThat(states.last().freshVault).isTrue()
+
+            vm.acknowledgeFreshVault()
+            testScheduler.advanceUntilIdle()
+
+            assertThat(states.last().freshVault).isFalse()
+            job.cancel()
+        }
+
+    private class FakeVaultHealth(
+        fresh: Boolean = false,
+    ) : VaultHealth {
+        private val freshFlow = MutableStateFlow(fresh)
+
+        override suspend fun check(): VaultCheck = VaultCheck.Ready
+
+        override val freshVaultStarted: StateFlow<Boolean> = freshFlow
+
+        override fun acknowledgeFreshVault() {
+            freshFlow.value = false
+        }
+    }
 }

@@ -12,6 +12,8 @@ data class HomeUiState(
     val topTopics: List<String> = emptyList(),
     val freshCards: List<Card> = emptyList(),
     val mirrorInsight: String? = null,
+    // True once after a fresh vault replaced one whose key could no longer be read.
+    val freshVault: Boolean = false,
 )
 
 /** A minimal, presentation-ready projection of a Memory Object for the list. */

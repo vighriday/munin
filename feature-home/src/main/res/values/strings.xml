@@ -18,6 +18,9 @@
     <string name="home_loading">Loading your on-device memory…</string>
     <string name="home_empty">Nothing captured yet. Turn on capture and start scrolling — everything stays on this device.</string>
     <string name="home_recent">Recent</string>
+    <string name="home_fresh_vault_body">Munin started a fresh, empty vault. Your earlier memories couldn't be read on this phone anymore.</string>
+    <string name="home_fresh_vault_restore">Restore from a backup</string>
+    <string name="home_fresh_vault_ack">Got it</string>
 
     <string name="home_today_title">Today</string>
     <plurals name="home_today_count">

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The locales Munin ships. Declaring these enables Android 13+ per-app language
+  selection: the user can set Munin to Spanish while the rest of the phone stays English.
+
+  A locale belongs here ONLY once it has a real values-<lang>/strings.xml — listing an untranslated
+  locale offers the user a language the app cannot actually speak.
+-->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="es" />
+</locale-config>

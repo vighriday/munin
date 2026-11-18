@@ -1,0 +1,252 @@
+package app.munin.feature.knowledge.card
+
+import androidx.lifecycle.SavedStateHandle
+import app.munin.core.model.Asserted
+import app.munin.core.model.Card
+import app.munin.core.model.CardField
+import app.munin.core.model.CardKind
+import app.munin.core.model.Confidence
+import app.munin.core.model.CreatorPage
+import app.munin.core.model.MemoryId
+import app.munin.core.model.Modality
+import app.munin.core.model.Provenance
+import app.munin.core.model.RunnerTier
+import app.munin.core.model.SignalState
+import app.munin.core.model.TopicPage
+import app.munin.vault.KnowledgeRepository
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import java.time.Instant
+
+/**
+ * The Card ViewModel loads a memory's typed Card from [KnowledgeRepository.card] into UI state, and
+ * distinguishes an honest not-found (null) from a loaded Card. The `memoryId` nav arg is read from a
+ * [SavedStateHandle], so tests seed it directly.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class CardViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `a present card is loaded into state with loading cleared`() =
+        runTest {
+            val card =
+                Card(
+                    memoryId = MemoryId("mem1"),
+                    kind = CardKind.RECIPE,
+                    title = "Cacio e Pepe",
+                    fields = listOf(CardField("ingredient", listOf(assertedStr("pasta")))),
+                )
+            val vm = CardViewModel(FakeKnowledge(card = card), FakeRetention(), savedState("mem1"))
+
+            advanceUntilIdle()
+
+            val state = vm.uiState.value
+            assertThat(state.loading).isFalse()
+            assertThat(state.notFound).isFalse()
+            assertThat(state.card).isEqualTo(card)
+        }
+
+    @Test
+    fun `a missing card resolves to notFound`() =
+        runTest {
+            val vm = CardViewModel(FakeKnowledge(card = null), FakeRetention(), savedState("ghost"))
+
+            advanceUntilIdle()
+
+            val state = vm.uiState.value
+            assertThat(state.loading).isFalse()
+            assertThat(state.notFound).isTrue()
+            assertThat(state.card).isNull()
+        }
+
+    // --- Deletion ---
+
+    @Test
+    fun `confirming a delete targets this memory and reports success`() =
+        runTest {
+            val retention = FakeRetention()
+            val vm = CardViewModel(FakeKnowledge(card = null), retention, savedState("mem1"))
+            advanceUntilIdle()
+
+            vm.confirmDelete()
+            advanceUntilIdle()
+
+            assertThat(retention.deleted).isEqualTo(MemoryId("mem1"))
+            assertThat(vm.uiState.value.deleted).isTrue()
+            assertThat(vm.uiState.value.deleting).isFalse()
+        }
+
+    @Test
+    fun `requesting a delete does not delete anything on its own`() =
+        runTest {
+            val retention = FakeRetention()
+            val vm = CardViewModel(FakeKnowledge(card = null), retention, savedState("mem1"))
+            advanceUntilIdle()
+
+            vm.requestDelete()
+            advanceUntilIdle()
+
+            // Irreversible, so the first tap only asks.
+            assertThat(retention.deleted).isNull()
+            assertThat(vm.uiState.value.confirmingDelete).isTrue()
+            assertThat(vm.uiState.value.deleted).isFalse()
+        }
+
+    @Test
+    fun `cancelling leaves the memory alone`() =
+        runTest {
+            val retention = FakeRetention()
+            val vm = CardViewModel(FakeKnowledge(card = null), retention, savedState("mem1"))
+            advanceUntilIdle()
+
+            vm.requestDelete()
+            vm.cancelDelete()
+            advanceUntilIdle()
+
+            assertThat(retention.deleted).isNull()
+            assertThat(vm.uiState.value.confirmingDelete).isFalse()
+        }
+
+    @Test
+    fun `a failed delete is reported as failed, not as deleted`() =
+        runTest {
+            // The cascade is one transaction, so a failure means nothing was removed. Reporting
+            // success here would tell a user their data is gone when it is still on the device.
+            val vm = CardViewModel(FakeKnowledge(card = null), FakeRetention(fail = true), savedState("mem1"))
+            advanceUntilIdle()
+
+            vm.confirmDelete()
+            advanceUntilIdle()
+
+            assertThat(vm.uiState.value.deleted).isFalse()
+            assertThat(vm.uiState.value.deleteFailed).isTrue()
+            assertThat(vm.uiState.value.deleting).isFalse()
+        }
+
+    @Test
+    fun `a screen opened without a memory id deletes nothing`() =
+        runTest {
+            // The nav arg can be missing. Deleting on a blank id would be a delete with no target.
+            val retention = FakeRetention()
+            val vm = CardViewModel(FakeKnowledge(card = null), retention, SavedStateHandle())
+            advanceUntilIdle()
+
+            vm.requestDelete()
+            vm.confirmDelete()
+            advanceUntilIdle()
+
+            assertThat(retention.deleted).isNull()
+            assertThat(vm.uiState.value.deleted).isFalse()
+        }
+
+    private fun savedState(memoryId: String) = SavedStateHandle(mapOf("memoryId" to memoryId))
+
+    private fun assertedStr(v: String) =
+        Asserted(
+            value = v,
+            confidence = Confidence(0.9f),
+            signalState = SignalState.OK,
+            provenance = testProvenance(),
+        )
+}
+
+private fun testProvenance() =
+    Provenance(
+        modality = Modality.CAPTION,
+        modelId = null,
+        runnerTier = RunnerTier.ON_DEVICE_HIGH,
+        evidenceSpan = null,
+        extractorVersion = "tier1@1",
+        capturedAt = Instant.ofEpochMilli(0),
+    )
+
+/** A [KnowledgeRepository] fake returning fixed values for the surfaces under test. */
+class FakeKnowledge(
+    private val card: Card? = null,
+    private val creator: CreatorPage? = null,
+    private val topic: TopicPage? = null,
+    private val creators: List<String> = emptyList(),
+    private val topics: List<String> = emptyList(),
+) : KnowledgeRepository {
+    override suspend fun card(memoryId: MemoryId): Card? = card
+
+    val rejected = mutableListOf<Triple<String, String, String>>()
+
+    override suspend fun redactField(
+        memoryId: MemoryId,
+        fieldKey: String,
+        valueText: String,
+    ) {
+        rejected += Triple(memoryId.value, fieldKey, valueText)
+    }
+
+    override suspend fun restoreRedactedFields(memoryId: MemoryId) {
+        rejected.removeAll { it.first == memoryId.value }
+    }
+
+    override suspend fun redactedFieldCount(memoryId: MemoryId): Int = rejected.count { it.first == memoryId.value }
+
+    override suspend fun creatorPage(handle: String): CreatorPage =
+        creator ?: CreatorPage(handle, null, 0, emptyList(), emptyList())
+
+    override suspend fun topicPage(topic: String): TopicPage =
+        this.topic ?: TopicPage(topic, 0, emptyList(), emptyList(), emptyList())
+
+    override suspend fun observeCreators(limit: Int): List<String> = creators
+
+    override suspend fun observeTopics(limit: Int): List<String> = topics
+
+    override suspend fun highConfidenceFacts(limit: Int): List<app.munin.vault.QuizFact> = emptyList()
+
+    override suspend fun recentCards(limit: Int): List<app.munin.core.model.Card> = emptyList()
+}
+
+/**
+ * A [RetentionEngine] fake. Records what it was asked to delete so the ViewModel tests can assert the
+ * right memory was targeted, and can be made to fail on demand.
+ */
+class FakeRetention(
+    private val fail: Boolean = false,
+) : app.munin.vault.RetentionEngine {
+    var deleted: MemoryId? = null
+        private set
+
+    override suspend fun hardDelete(id: MemoryId): app.munin.core.common.AppResult<Unit> {
+        if (fail) {
+            return app.munin.core.common.AppResult.Failure(
+                app.munin.core.common.MuninError.Storage("boom", null),
+            )
+        }
+        deleted = id
+        return app.munin.core.common.AppResult.Success(Unit)
+    }
+
+    override suspend fun eraseEverything(): app.munin.core.common.AppResult<Int> =
+        app.munin.core.common.AppResult.Success(0)
+
+    override suspend fun purgeCapturedBefore(cutoffEpochMillis: Long): app.munin.core.common.AppResult<Int> =
+        app.munin.core.common.AppResult.Success(0)
+
+    override suspend fun purgeTransient(olderThanEpochMillis: Long): app.munin.core.common.AppResult<Int> =
+        app.munin.core.common.AppResult.Success(0)
+}

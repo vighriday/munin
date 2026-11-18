@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spanish (es). MACHINE-DRAFTED, pending native review — see app values-es/strings.xml. -->
+<resources>
+    <string name="settings_title">Ajustes y privacidad</string>
+
+    <string name="settings_capture_title">Qué captura Munin</string>
+    <string name="settings_capture_body">Solo los reproductores de Reels y Shorts en las aplicaciones que permitas abajo. Las historias, los mensajes directos, los chats, los comentarios y cualquier otra aplicación nunca se leen.</string>
+    <string name="settings_capture_app_description">Capturar lo que ves en %1$s.</string>
+    <string name="settings_capture_enforcement">Desactivar una aplicación impide que se lea por completo: la ruta de captura no resuelve ningún lector para ella, así que no se recoge nada, no es que solo se oculte.</string>
+
+    <string name="settings_security_title">Seguridad</string>
+    <string name="settings_app_lock_title">Requerir desbloqueo para abrir Munin</string>
+    <string name="settings_app_lock_available">Se necesita tu huella, tu cara o el PIN del dispositivo antes de poder descifrar tus recuerdos. La clave permanece bloqueada hasta que te autentiques.</string>
+    <string name="settings_app_lock_unavailable">No disponible: este dispositivo no tiene huella, desbloqueo facial ni bloqueo de pantalla configurado. Añade un bloqueo de pantalla en los ajustes del sistema para usar esta opción.</string>
+
+    <string name="settings_sharing_title">Compartir con otras aplicaciones de este teléfono</string>
+    <string name="settings_personal_context_title">Permitir que otras aplicaciones del dispositivo consulten tu contexto</string>
+    <string name="settings_personal_context_description">Desactivado por defecto. Cuando está activado, otra aplicación de este teléfono puede pedir a Munin datos derivados (como tus temas recurrentes), nunca tus capturas originales.</string>
+
+    <string name="settings_storage_title">Dónde se guardan tus datos</string>
+    <string name="settings_storage_body">Todo permanece en este teléfono, en una base de datos cifrada. Munin no tiene cuenta, ni servidor, ni permiso de red: no hay ningún lugar al que puedan enviarse tus recuerdos, ni siquiera por accidente.</string>
+
+    <string name="backup_title">Copia de seguridad y restauración</string>
+    <string name="backup_why">Tus recuerdos existen solo en este teléfono. Si lo pierdes, lo restableces, reinstalas Munin o vuelves a registrar tu huella, desaparecen para siempre. Una copia de seguridad es la única forma de recuperarlos.</string>
+    <string name="backup_passphrase_warning">El archivo se cifra con una contraseña que tú eliges. Nadie —ni siquiera Munin— puede abrirlo sin esa contraseña, y no hay forma de recuperarla si la olvidas. Apúntala en un lugar seguro.</string>
+    <string name="backup_passphrase_label">Contraseña de la copia de seguridad</string>
+    <string name="backup_passphrase_hint">Al menos %1$d caracteres</string>
+    <string name="backup_action_export">Crear copia ahora</string>
+    <string name="backup_action_restore">Restaurar</string>
+    <string name="backup_passphrase_cleared_export">Munin se reinició mientras el selector de archivos estaba abierto, así que se borró tu contraseña. No se hizo ninguna copia de seguridad, y el archivo recién creado está vacío y se puede eliminar. Escribe tu contraseña de nuevo y vuelve a intentarlo.</string>
+    <string name="backup_passphrase_cleared_restore">Munin se reinició mientras el selector de archivos estaba abierto, así que se borró tu contraseña. No se restauró nada y tu archivo de copia de seguridad está bien. Escribe tu contraseña de nuevo y vuelve a intentarlo.</string>
+    <string name="backup_merge_note">Al restaurar, la copia se combina con lo que ya hay aquí: los recuerdos capturados desde que se hizo la copia se conservan, no se sobrescriben.</string>
+    <string name="backup_working">Procesando: puede tardar un rato si la colección es grande.</string>
+
+    <string name="model_title">IA en el dispositivo</string>
+    <string name="model_why">Munin no tiene permiso de internet, así que no puede descargar su propio modelo de IA: eso es lo que le permite prometer que nada sale de tu teléfono. Para usar las funciones más avanzadas, descarga tú el archivo del modelo y entrégaselo a Munin aquí.</string>
+    <string name="model_not_needed">Este teléfono usa el modo ligero de Munin, que no necesita ninguna descarga. La captura y la búsqueda funcionan por completo; solo se omiten los resúmenes más elaborados, porque un modelo de ese tamaño iría demasiado lento aquí.</string>
+    <string name="model_status_ready">Instalado y verificado</string>
+    <string name="model_status_absent">Todavía no instalado</string>
+    <string name="model_status_corrupt">Dañado: vuelve a instalarlo</string>
+    <string name="model_action_install">Elegir archivo</string>
+    <string name="model_installed">Instalado. Las funciones avanzadas empezarán a usarlo enseguida.</string>
+    <string name="model_rejected">Ese archivo no era lo que debía ser este modelo, así que no se ha instalado. No se ha cambiado nada.</string>
+    <string name="model_unreadable">No se ha podido leer ese archivo.</string>
+    <string name="model_not_for_this_device">Este teléfono no usa ese modelo.</string>
+
+    <string name="app_other">Otras aplicaciones</string>
+    <string name="app_unknown">Desconocido</string>
+    <string name="erase_title">Borrarlo todo</string>
+    <string name="erase_body">Elimina todos los recuerdos de este dispositivo y todo lo derivado de ellos: fichas, transcripciones, el índice de búsqueda, el historial de visionado y los archivos guardados. Se conservan tus ajustes y tus decisiones de consentimiento.</string>
+    <string name="erase_action">Borrar todos los recuerdos</string>
+    <string name="erase_confirm_title">¿Borrar todos los recuerdos?</string>
+    <string name="erase_confirm_body">Esto no se puede deshacer. Si no has hecho una copia de seguridad, todo lo que Munin ha aprendido se perderá para siempre. Haz una copia primero si tienes dudas.</string>
+    <string name="erase_confirm_action">Borrarlo todo</string>
+    <string name="erase_cancel">Cancelar</string>
+    <string name="erase_working">Borrando…</string>
+    <plurals name="erase_done">
+        <item quantity="one">1 recuerdo borrado. No queda nada en este dispositivo.</item>
+        <item quantity="other">%1$d recuerdos borrados. No queda nada en este dispositivo.</item>
+    </plurals>
+    <string name="erase_failed">No se ha podido borrar. No se ha eliminado nada: inténtalo de nuevo en un momento.</string>
+    <string name="retention_title">Cuánto tiempo conservar los recuerdos</string>
+    <string name="retention_body">Munin lo conserva todo hasta que tú lo elimines. Si prefieres que olvide por su cuenta, elige un periodo: todo lo más antiguo se eliminará automáticamente.</string>
+    <string name="retention_forever">Conservarlo todo (predeterminado)</string>
+    <plurals name="retention_days">
+        <item quantity="one">Eliminar los recuerdos de más de 1 día</item>
+        <item quantity="other">Eliminar los recuerdos de más de %1$d días</item>
+    </plurals>
+    <string name="retention_active_warning">La eliminación se ejecuta en segundo plano y no se puede deshacer. Haz una copia de seguridad primero si quieres conservar lo que está a punto de caducar.</string>
+</resources>

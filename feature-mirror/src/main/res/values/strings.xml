@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Attention Mirror strings.
+
+  Duration and percentage formats are resources too. Unit suffixes ("2h 15m") are language-specific,
+  and building them by concatenation in Kotlin is exactly the pattern that cannot be translated.
+-->
+<resources>
+    <string name="mirror_title">The Mirror</string>
+    <string name="mirror_loading">Reading your attention…</string>
+    <string name="mirror_empty">Nothing to reflect yet. Once you\'ve watched some reels, the Mirror shows what your feed is doing to your attention.</string>
+
+    <string name="mirror_window_title">This window</string>
+    <string name="mirror_stat_reels_watched">Reels watched</string>
+    <string name="mirror_stat_total_dwell">Total dwell</string>
+    <string name="mirror_stat_avg_attention">Avg attention</string>
+    <string name="mirror_stat_rewatched">Rewatched</string>
+    <string name="mirror_stat_ads">Ads</string>
+    <string name="mirror_stat_late_night">Late-night (00–05h)</string>
+    <string name="mirror_stat_peak_hour">Peak scroll hour</string>
+    <string name="mirror_stat_became_memories">Became memories</string>
+
+    <string name="mirror_attention_title">Where your attention went</string>
+    <string name="mirror_rabbit_holes_title">Rabbit holes</string>
+    <string name="mirror_creators_title">Creator dominance</string>
+    <string name="mirror_dwell_title">Dwell distribution</string>
+    <string name="mirror_topics_title">Topic dominance</string>
+    <string name="mirror_topics_unavailable">Topic breakdown needs on-device extraction, which isn\'t running yet. This stays blank until it does — the Mirror won\'t invent topics.</string>
+
+    <!--
+      "@handle". Not translated: the whole string is an "@" and a placeholder, so there is no word for
+      a translator to change. Text DIRECTION under RTL is a layout concern and is handled by the layout,
+      not by rewriting this string - which is why the earlier note about RTL adjustment did not survive
+      contact with lint, and why this is now explicit rather than implied by absence from values-es.
+    -->
+    <string name="mirror_handle" translatable="false">\@%1$s</string>
+    <plurals name="mirror_in_a_row">
+        <item quantity="one">%1$d in a row · %2$s</item>
+        <item quantity="other">%1$d in a row · %2$s</item>
+    </plurals>
+    <string name="mirror_watch_count" translatable="false">%1$d× · %2$s</string>
+
+    <string name="mirror_dwell_skipped">Skipped</string>
+    <string name="mirror_dwell_brief">Brief</string>
+    <string name="mirror_dwell_engaged">Engaged</string>
+    <string name="mirror_dwell_deep">Deep</string>
+
+    <string name="mirror_app_other">Other</string>
+
+    <!-- Formats -->
+    <string name="format_percent" translatable="false">%1$d%%</string>
+    <string name="format_hour_of_day" translatable="false">%1$d:00</string>
+    <string name="format_duration_hours_minutes">%1$dh %2$dm</string>
+    <string name="format_duration_minutes">%1$dm</string>
+    <string name="format_duration_seconds">%1$ds</string>
+    <!-- Reads a metric row as one unit; unmerged it is two disconnected stops. -->
+    <string name="mirror_stat_description">%1$s: %2$s</string>
+    <!-- Spoken variants of the two values above. "12x . 30m" is compact on screen and is read out
+         as its punctuation, so speech gets words instead. -->
+    <plurals name="mirror_watch_count_spoken">
+        <item quantity="one">%1$d watch, %2$s</item>
+        <item quantity="other">%1$d watches, %2$s</item>
+    </plurals>
+    <plurals name="mirror_in_a_row_spoken">
+        <item quantity="one">%1$d in a row, %2$s</item>
+        <item quantity="other">%1$d in a row, %2$s</item>
+    </plurals>
+</resources>

@@ -1,0 +1,52 @@
+# ─── Gradle ─────────────────────────────────────────────────────────────────
+.gradle/
+.kotlin/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/**/build/
+
+# ─── Android / IDE local config ──────────────────────────────────────────────
+local.properties
+*.iml
+.cxx/
+.externalNativeBuild/
+captures/
+release/
+
+# ─── Android Studio / IntelliJ ───────────────────────────────────────────────
+.idea/*
+!.idea/codeStyles/
+!.idea/inspectionProfiles/
+*.hprof
+
+# ─── Kotlin / build outputs ──────────────────────────────────────────────────
+*.class
+out/
+bin/
+build-logic/build/
+
+# ─── Signing / secrets (NEVER commit) ────────────────────────────────────────
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+!debug.keystore
+
+# ─── ML model weights (large, downloaded not committed) ──────────────────────
+*.task
+*.tflite
+*.gguf
+*.bin
+*.onnx
+/models/
+
+# ─── OS / misc ───────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.log
+!provision.log
+
+# ─── Test / coverage ─────────────────────────────────────────────────────────
+**/test-results/
+**/reports/
+*.exec

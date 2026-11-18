@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Reflection strings: Recall Challenge, What Changed, Replay.
+
+  NOTE the "more/less" split below. The old copy built one sentence from a swapped fragment
+  ("You watched 12m $direction than last week"), which cannot be translated: languages differ in
+  word order, agreement, and whether a comparative is even expressed the same way. Each variant is a
+  COMPLETE sentence so a translator can render it naturally.
+-->
+<resources>
+    <!-- Recall Challenge -->
+    <string name="challenge_title">Recall Challenge</string>
+    <string name="challenge_loading">Building your quiz from what you\'ve learned…</string>
+    <string name="challenge_insufficient">Not enough confirmed knowledge yet to build a quiz. Watch a bit more — the quiz only tests things Munin is sure about.</string>
+    <string name="challenge_score">Score: %1$d / %2$d</string>
+    <string name="challenge_question_progress">Question %1$d of %2$d</string>
+    <string name="challenge_correct">Correct.</string>
+    <string name="challenge_incorrect">The answer was \"%1$s\".</string>
+    <string name="challenge_see_source">See the source reel</string>
+    <string name="challenge_next">Next</string>
+
+    <!-- What Changed This Week -->
+    <string name="weekly_title">What Changed</string>
+    <string name="weekly_loading">Comparing your weeks…</string>
+    <string name="weekly_insufficient">Two weeks of history unlocks comparison. Keep watching — this fills in on its own.</string>
+    <string name="weekly_biggest_changes">Biggest changes</string>
+    <string name="weekly_watched_more">You watched %1$d minutes more than last week.</string>
+    <string name="weekly_watched_less">You watched %1$d minutes less than last week.</string>
+    <string name="weekly_reels_more">%1$d more reels than last week.</string>
+    <string name="weekly_reels_fewer">%1$d fewer reels than last week.</string>
+    <string name="weekly_reels_same">The same number of reels as last week.</string>
+    <string name="weekly_new_creators">New creators this week</string>
+    <string name="weekly_dropped_creators">Dropped off this week</string>
+
+    <!-- Replay -->
+    <string name="replay_title">Replay</string>
+    <string name="replay_loading">Loading the session…</string>
+    <string name="replay_empty">Nothing to replay here.</string>
+    <string name="replay_watched_seconds">Watched %1$ds</string>
+    <string name="replay_open">Open</string>
+    <!-- A first-class failure state: without it a failed read leaves the screen loading forever
+         and reads as missing history rather than unreadable history. -->
+    <string name="weekly_failed">Could not compare your weeks just now. Your history is safe — try again in a moment.</string>
+    <!-- "@handle" — the handle is not translated, but the format lives here so RTL layouts can adjust. -->
+    <string name="weekly_handle">\@%1$s</string>
+    <!-- Said out loud rather than truncating silently, which would read as a complete answer. -->
+    <string name="weekly_creators_truncated">Showing the first %1$d of %2$d.</string>
+    <!-- A first-class failure state; without it a failed read leaves the screen loading forever. -->
+    <string name="replay_failed">Could not load this session. Your memories are safe — try again in a moment.</string>
+    <!-- Position in the session. A pager conveys no position to a screen reader at all. -->
+    <string name="replay_position">%1$d of %2$d</string>
+    <!-- Was a hardcoded English literal carrying a box glyph that got read aloud by name. -->
+    <string name="replay_frame_placeholder">Frame preview arrives with visual capture</string>
+    <!-- "@handle" — the handle is not translated, but the format lives here so RTL layouts can adjust. -->
+    <string name="replay_handle">\@%1$s</string>
+</resources>

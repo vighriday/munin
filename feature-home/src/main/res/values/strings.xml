@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Home strings.
+
+  Counts use <plurals>, not string concatenation. "Memories captured: 1" reads wrong in English and
+  breaks outright in languages with more than two plural forms (Polish has three, Arabic six) — a
+  concatenated count cannot be made correct by translation alone.
+-->
+<resources>
+    <!-- Product name, not copy. -->
+    <string name="home_title" translatable="false">Munin</string>
+
+    <plurals name="home_memories_captured">
+        <item quantity="one">%1$d memory captured</item>
+        <item quantity="other">%1$d memories captured</item>
+    </plurals>
+
+    <string name="home_loading">Loading your on-device memory…</string>
+    <string name="home_empty">Nothing captured yet. Turn on capture and start scrolling — everything stays on this device.</string>
+    <string name="home_recent">Recent</string>
+
+    <string name="home_today_title">Today</string>
+    <plurals name="home_today_count">
+        <item quantity="one">%1$d reel captured today</item>
+        <item quantity="other">%1$d reels captured today</item>
+    </plurals>
+    <string name="home_top_topics">Top topics: %1$s</string>
+    <plurals name="home_fresh_cards">
+        <item quantity="one">%1$d fresh card ready in Knowledge</item>
+        <item quantity="other">%1$d fresh cards ready in Knowledge</item>
+    </plurals>
+    <!-- Read as one unit per memory row: what it was, then where it came from. -->
+    <string name="home_memory_description">%1$s. From %2$s.</string>
+</resources>

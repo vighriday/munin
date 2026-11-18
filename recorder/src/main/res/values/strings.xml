@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capture_channel_name">Capture</string>
+    <string name="capture_notification_title">Munin is remembering</string>
+    <string name="capture_notification_text">Capturing what you watch — on your device only.</string>
+    <string name="accessibility_description">Munin reads on-screen text from short-form video apps to build your private, on-device memory. Nothing you watch ever leaves your device.</string>
+</resources>

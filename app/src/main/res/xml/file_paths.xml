@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  FileProvider path config for sharing the exported audit trail (God View → Export).
+  Only the app's private `files/audit` directory is exposed, under the name "audit-export".
+-->
+<paths>
+    <files-path
+        name="audit-export"
+        path="audit/" />
+</paths>

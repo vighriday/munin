@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Knowledge surfaces: index, card, creator, topic, entity, revisit. -->
+<resources>
+    <string name="knowledge_loading">Loading…</string>
+    <string name="knowledge_action_open">Open</string>
+    <string name="knowledge_action_dismiss">Dismiss</string>
+    <string name="knowledge_none_yet">None yet.</string>
+
+    <string name="knowledge_index_title">Knowledge</string>
+    <string name="knowledge_index_empty">Nothing yet — as you watch, creators and topics will collect here.</string>
+
+    <string name="card_title">Card</string>
+    <string name="card_empty">Nothing structured here yet — Munin builds a card as it learns from a reel.</string>
+
+    <string name="creator_none_selected">No creator selected.</string>
+    <string name="creator_empty">No memories from this creator yet.</string>
+
+    <string name="topic_none_selected">No topic selected.</string>
+    <string name="topic_empty">No memories on this topic yet.</string>
+    <string name="topic_primer_pending">Watch more on this and Munin will assemble a primer.</string>
+
+    <string name="entity_none_selected">No entity selected.</string>
+    <string name="entity_pending">Typed entity details are coming. Once Munin links reels to this, they\'ll appear here.</string>
+
+    <string name="revisit_title">Revisit</string>
+    <string name="revisit_loading">Finding reels worth a second look…</string>
+    <string name="revisit_empty">Inbox zero for your attention — nothing waiting to revisit.</string>
+    <string name="revisit_action_reviewed">Reviewed</string>
+    <!-- Was a hardcoded English literal: `memoryTitle` was a plain function and so could not reach a
+         resource, which is exactly why it survived the localization pass unnoticed. -->
+    <string name="knowledge_untitled">Untitled memory</string>
+    <!-- Creator and topic on one line. A resource, not a "$a · $b" concatenation. -->
+    <string name="knowledge_subtitle">%1$s · %2$s</string>
+    <!-- "@handle" — the handle is not translated, but the format lives here so RTL layouts can adjust. -->
+    <string name="knowledge_handle">\@%1$s</string>
+
+    <!-- Spoken labels for the Revisit row actions. Three identically-labelled buttons per row leave a
+         screen reader reciting "Open, Reviewed, Dismiss" down the queue with nothing saying which
+         memory each belongs to, and one of them is permanent. -->
+    <string name="revisit_action_open_item">Open %1$s</string>
+    <string name="revisit_action_reviewed_item">Mark %1$s reviewed</string>
+    <string name="revisit_action_dismiss_item">Dismiss %1$s from the queue</string>
+
+    <!-- Deletion. The RetentionEngine's transactional hard-delete existed and had no
+         caller anywhere, so a privacy app offered no way to remove a single memory. -->
+    <string name="card_delete">Delete this memory</string>
+    <string name="card_delete_confirm_title">Delete this memory?</string>
+    <string name="card_delete_confirm_body">This removes the memory and everything derived from it — its card, transcript, search index and watch history — from this device. It cannot be undone. A backup taken before now is the only way to get it back.</string>
+    <string name="card_delete_confirm_action">Delete</string>
+    <string name="card_delete_cancel">Cancel</string>
+    <string name="card_deleting">Deleting…</string>
+    <string name="card_deleted">Deleted. This memory and everything derived from it are gone from this device.</string>
+    <string name="card_delete_failed">Could not delete this memory. Nothing was removed — try again in a moment.</string>
+
+    <!-- Per-value rejection. Says how many are hidden WITHOUT re-listing them. -->
+    <plurals name="card_rejected_hidden">
+        <item quantity="one">1 value hidden because you marked it wrong.</item>
+        <item quantity="other">%1$d values hidden because you marked them wrong.</item>
+    </plurals>
+    <string name="card_restore_rejected">Show them again</string>
+</resources>

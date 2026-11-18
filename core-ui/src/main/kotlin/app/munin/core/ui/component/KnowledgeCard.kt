@@ -1,0 +1,179 @@
+package app.munin.core.ui.component
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import app.munin.core.model.Asserted
+import app.munin.core.model.CardField
+import app.munin.core.model.CardKind
+import app.munin.core.model.ConfidenceBand
+import app.munin.core.model.MemoryId
+import app.munin.core.ui.R
+import app.munin.core.model.Card as CardModel
+
+/**
+ * The shared Card surface: a reel's typed knowledge rendered under the under-claim discipline
+ * HIGH values read plain, MEDIUM values read soft with an "inferred" chip, LOW values
+ * are quarantined behind an expandable "low confidence" disclosure (never inline), and SUPPRESSED
+ * values are dropped defensively. A [ProvenanceLink] at the bottom taps back to the source memory,
+ * so every claim keeps a receipt.
+ */
+@Composable
+fun KnowledgeCard(
+    card: CardModel,
+    onOpenSource: (MemoryId) -> Unit,
+    modifier: Modifier = Modifier,
+    /**
+     * Reject one extracted value as wrong (the user can always confirm or reject a value).
+     * Null (the default) renders the Card read-only, so the surfaces that merely display a Card
+     * are unchanged and only the screen that owns the memory offers to change it.
+     */
+    onRejectValue: ((fieldKey: String, value: String) -> Unit)? = null,
+) {
+    Card(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = card.title ?: kindLabel(card.kind),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+
+            card.fields.forEach { field -> FieldBlock(field, onRejectValue) }
+
+            ProvenanceLink(onClick = { onOpenSource(card.memoryId) })
+        }
+    }
+}
+
+/**
+ * One field's key + its values. Values split by band: HIGH/MEDIUM render inline (MEDIUM soft +
+ * "inferred" chip), LOW values are collected into a collapsed disclosure, SUPPRESSED are dropped.
+ */
+@Composable
+private fun FieldBlock(
+    field: CardField,
+    onRejectValue: ((fieldKey: String, value: String) -> Unit)?,
+) {
+    val inline = field.values.filter { it.band == ConfidenceBand.HIGH || it.band == ConfidenceBand.MEDIUM }
+    val low = field.values.filter { it.band == ConfidenceBand.LOW }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = field.key,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        inline.forEach { value -> ValueRow(value, field.key, onRejectValue) }
+        if (low.isNotEmpty()) {
+            LowConfidenceDisclosure(low, field.key, onRejectValue)
+        }
+    }
+}
+
+/** A single asserted value with its confidence chip after it (HIGH plain, MEDIUM soft + chip). */
+@Composable
+private fun ValueRow(
+    value: Asserted<String>,
+    fieldKey: String,
+    onRejectValue: ((fieldKey: String, value: String) -> Unit)?,
+) {
+    val text = value.value ?: return
+    val soft = value.band == ConfidenceBand.MEDIUM
+    val rejectDescription = stringResource(R.string.card_value_reject_description, text)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color =
+                if (soft) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+        )
+        ConfidenceChip(value.band)
+        if (onRejectValue != null) {
+            // Labelled with the value it acts on. A row of identical "Wrong" buttons down a Card
+            // would leave a screen-reader user unable to tell which claim they were rejecting —
+            // the same defect the Revisit queue had, where the ambiguous action was destructive.
+            Text(
+                text = stringResource(R.string.card_value_reject),
+                modifier =
+                    Modifier
+                        .clickable { onRejectValue(fieldKey, text) }
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                        .semantics {
+                            contentDescription = rejectDescription
+                        }
+                        .testTag(rejectTag(text)),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+/** Test handle for the per-value reject action. */
+fun rejectTag(value: String) = "reject_$value"
+
+/**
+ * The LOW-confidence quarantine: values below the assert threshold are hidden by default behind a
+ * tappable "low confidence" header, surfaced only on explicit expand (never inline).
+ */
+@Composable
+private fun LowConfidenceDisclosure(
+    values: List<Asserted<String>>,
+    fieldKey: String,
+    onRejectValue: ((fieldKey: String, value: String) -> Unit)?,
+) {
+    // Saveable so the disclosure does not silently re-close on every rotation or fold.
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = if (expanded) "Hide low confidence" else "Show ${values.size} low confidence",
+            modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 2.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (expanded) {
+            values.forEach { value -> ValueRow(value, fieldKey, onRejectValue) }
+        }
+    }
+}
+
+private fun kindLabel(kind: CardKind): String =
+    when (kind) {
+        CardKind.RECIPE -> "Recipe"
+        CardKind.WORKOUT -> "Workout"
+        CardKind.PRODUCT -> "Product"
+        CardKind.PLACE -> "Place"
+        CardKind.TUTORIAL -> "Tutorial"
+        CardKind.OPINION -> "Opinion"
+        CardKind.GENERIC -> "Note"
+    }

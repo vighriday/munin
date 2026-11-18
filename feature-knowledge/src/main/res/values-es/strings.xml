@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spanish (es). MACHINE-DRAFTED, pending native review. -->
+<resources>
+    <string name="knowledge_loading">Cargando…</string>
+    <string name="knowledge_action_open">Abrir</string>
+    <string name="knowledge_action_dismiss">Descartar</string>
+    <string name="knowledge_none_yet">Todavía no hay nada.</string>
+
+    <string name="knowledge_index_title">Conocimiento</string>
+    <string name="knowledge_index_empty">Aún no hay nada: a medida que veas contenido, los creadores y los temas se irán reuniendo aquí.</string>
+
+    <string name="card_title">Ficha</string>
+    <string name="card_empty">Aquí todavía no hay nada estructurado: Munin crea una ficha a medida que aprende de un reel.</string>
+
+    <string name="creator_none_selected">No hay ningún creador seleccionado.</string>
+    <string name="creator_empty">Todavía no hay recuerdos de este creador.</string>
+
+    <string name="topic_none_selected">No hay ningún tema seleccionado.</string>
+    <string name="topic_empty">Todavía no hay recuerdos sobre este tema.</string>
+    <string name="topic_primer_pending">Mira más contenido sobre esto y Munin preparará un resumen.</string>
+
+    <string name="entity_none_selected">No hay ninguna entidad seleccionada.</string>
+    <string name="entity_pending">Los detalles de entidades están en camino. Cuando Munin enlace reels con esto, aparecerán aquí.</string>
+
+    <string name="revisit_title">Revisar</string>
+    <string name="revisit_loading">Buscando reels que merecen una segunda mirada…</string>
+    <string name="revisit_empty">Bandeja vacía para tu atención: no hay nada pendiente de revisar.</string>
+    <string name="revisit_action_reviewed">Revisado</string>
+    <string name="knowledge_untitled">Recuerdo sin título</string>
+    <string name="knowledge_subtitle">%1$s · %2$s</string>
+    <string name="knowledge_handle">\@%1$s</string>
+    <string name="revisit_action_open_item">Abrir %1$s</string>
+    <string name="revisit_action_reviewed_item">Marcar %1$s como revisado</string>
+    <string name="revisit_action_dismiss_item">Descartar %1$s de la cola</string>
+    <string name="card_delete">Eliminar este recuerdo</string>
+    <string name="card_delete_confirm_title">¿Eliminar este recuerdo?</string>
+    <string name="card_delete_confirm_body">Esto elimina el recuerdo y todo lo derivado de él (su ficha, transcripción, índice de búsqueda e historial de visionado) de este dispositivo. No se puede deshacer. Una copia de seguridad hecha antes de ahora es la única forma de recuperarlo.</string>
+    <string name="card_delete_confirm_action">Eliminar</string>
+    <string name="card_delete_cancel">Cancelar</string>
+    <string name="card_deleting">Eliminando…</string>
+    <string name="card_deleted">Eliminado. Este recuerdo y todo lo derivado de él ya no están en este dispositivo.</string>
+    <string name="card_delete_failed">No se ha podido eliminar este recuerdo. No se ha borrado nada: inténtalo de nuevo en un momento.</string>
+    <plurals name="card_rejected_hidden">
+        <item quantity="one">1 valor oculto porque lo marcaste como incorrecto.</item>
+        <item quantity="other">%1$d valores ocultos porque los marcaste como incorrectos.</item>
+    </plurals>
+    <string name="card_restore_rejected">Volver a mostrarlos</string>
+</resources>

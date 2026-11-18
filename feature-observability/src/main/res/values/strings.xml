@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  God View + Consumed strings.
+
+  These two screens were the last surfaces in the app with no string resources at all. The earlier
+  note in app/values/strings.xml excused them as "diagnostic readouts, not consumer copy" — that was
+  half right, and being half right made it wrong: it drew the line around a MODULE instead of around
+  the strings. Both are top-level destinations whose nav labels are already translated, so a Spanish
+  user taps "Vista global" or "Consumido" and lands on a wall of English.
+
+  The line that actually holds is drawn per string:
+
+    * PROSE a person reads — titles, empty states, section headings, spoken descriptions, snackbars —
+      is localized. It is ordinary UI copy that happens to sit on a diagnostic screen.
+
+    * MACHINE TOKENS are never translated: component names, health and severity states, metric keys,
+      device model, session and correlation ids. These are the same tokens that appear in the audit
+      export and in the source, and the panel exists so that what you read on screen is what you grep
+      afterwards. They arrive as enum `.name` from telemetry and so cannot be translated by accident;
+      the few that are literals here are marked translatable="false".
+
+  Consumed is not diagnostics at all — it is "what you watched", read from the Vault. It is consumer
+  copy that was living in the observability module, which is how a module-shaped exclusion swallowed
+  a consumer screen.
+
+  Strings whose internal runs of spaces are load-bearing are wrapped in quotes: aapt collapses
+  whitespace in an unquoted string, which would silently close up the columns in the vitals rows.
+-->
+<resources>
+
+    <!-- ===================== God View ===================== -->
+
+    <string name="god_view_title">God View</string>
+    <string name="god_view_action_export">Export</string>
+
+    <!-- Section headings. Real headings for a screen reader, so the panel can be skimmed. -->
+    <string name="god_view_section_identity">Device / Session</string>
+    <string name="god_view_section_vitals">Device vitals (live)</string>
+    <string name="god_view_section_counters">Counters</string>
+    <string name="god_view_section_processes">Processes (%1$d)</string>
+    <string name="god_view_section_audit">Audit trail (latest %1$d)</string>
+
+    <!-- Empty states. The panel must say why it is empty, never merely look broken. -->
+    <string name="god_view_waiting_title">Waiting for the first signal</string>
+    <string name="god_view_waiting_body">Every subsystem is listed below as idle. Start capture and scroll Reels or Shorts — processes light up and the audit trail fills in real time.</string>
+    <string name="god_view_audit_empty">No audit lines yet — they appear the moment capture produces a signal.</string>
+
+    <!-- Export. The chooser title and subject are rendered by the share sheets of OTHER apps. -->
+    <string name="god_view_export_chooser">Export audit trail</string>
+    <plurals name="god_view_export_subject">
+        <item quantity="one">Munin audit trail — %1$d record</item>
+        <item quantity="other">Munin audit trail — %1$d records</item>
+    </plurals>
+    <plurals name="god_view_export_done">
+        <item quantity="one">Exported %1$d record → %2$s</item>
+        <item quantity="other">Exported %1$d records → %2$s</item>
+    </plurals>
+    <string name="god_view_export_failed">Export failed: %1$s</string>
+
+    <!-- Device vitals -->
+    <string name="god_view_vitals_capture">Capture</string>
+    <string name="god_view_vitals_capturing">● capturing</string>
+    <string name="god_view_vitals_capture_idle">idle</string>
+    <string name="god_view_vitals_thermal">Thermal</string>
+    <!-- CPU / GPU / SoC are universal hardware acronyms; there is no word here to translate. -->
+    <string name="god_view_vitals_thermal_value" translatable="false">"CPU %1$s  GPU %2$s  SoC %3$s"</string>
+    <string name="god_view_vitals_throttling">Throttling</string>
+    <string name="god_view_vitals_throttling_yes">YES — device is throttling</string>
+    <string name="god_view_vitals_throttling_no">no</string>
+    <string name="god_view_vitals_app_memory">App memory</string>
+    <string name="god_view_vitals_app_memory_value">"PSS %1$s  (java %2$s, native %3$s)"</string>
+    <string name="god_view_vitals_device_ram">Device RAM</string>
+    <string name="god_view_vitals_device_ram_value">%1$s free of %2$s</string>
+    <string name="god_view_vitals_low_memory">"  ⚠ LOW"</string>
+    <string name="god_view_vitals_battery">Battery</string>
+    <string name="god_view_vitals_battery_value" translatable="false">"%1$s  %2$s  %3$s"</string>
+    <string name="god_view_vitals_charging">charging</string>
+    <string name="god_view_vitals_on_battery">on battery</string>
+
+    <!-- Device / session identity -->
+    <string name="god_view_identity_device">Device</string>
+    <string name="god_view_identity_device_id">Device ID</string>
+    <string name="god_view_identity_android" translatable="false">Android</string>
+    <string name="god_view_identity_session">Session</string>
+    <string name="god_view_identity_foreground">Foreground</string>
+    <string name="god_view_identity_foreground_value" translatable="false">%1$s (%2$s)</string>
+    <string name="god_view_identity_adapter">Adapter</string>
+    <string name="god_view_identity_adapter_value" translatable="false">%1$s v%2$s</string>
+    <string name="god_view_identity_grants">Grants</string>
+
+    <!-- Counters -->
+    <string name="god_view_counter_data">Data</string>
+    <string name="god_view_counter_stages">Stages</string>
+    <string name="god_view_counter_lifecycle">Lifecycle</string>
+    <string name="god_view_counter_components">Components</string>
+    <!--
+      Spoken form of one counter. A resource, not a concatenation of the number and the label: a big
+      number stacked over a word is two screen-reader stops, so a row of four counters became eight
+      alternating fragments with nothing tying any pair together. Label-first ("Data: 5") also lets a
+      translator put the number where their language wants it.
+    -->
+    <string name="god_view_counter_description">%1$s: %2$d</string>
+
+    <!-- Component rows -->
+    <plurals name="god_view_component_events">
+        <item quantity="one">%1$d event</item>
+        <item quantity="other">%1$d events</item>
+    </plurals>
+    <!--
+      The dots carry health and severity by COLOR alone — invisible to TalkBack, and indistinguishable
+      for red/green color-blind users. The state itself stays an untranslated enum name so it matches
+      the export; only the word introducing it is localized.
+    -->
+    <string name="god_view_health_description">health: %1$s</string>
+    <string name="god_view_severity_description">severity: %1$s</string>
+
+    <!-- Formatted values -->
+    <string name="god_view_megabytes" translatable="false">%1$d MB</string>
+    <string name="god_view_celsius" translatable="false">%1$s°C</string>
+    <string name="god_view_percent" translatable="false">%1$d%%</string>
+    <!-- A metric this device does not expose. Never a fabricated number. -->
+    <string name="god_view_value_unknown" translatable="false">—</string>
+    <!-- A foreground app whose package the system did not report. -->
+    <string name="god_view_value_unknown_short" translatable="false">?</string>
+    <string name="god_view_metric_pair" translatable="false">%1$s=%2$s</string>
+    <string name="god_view_metric_separator" translatable="false">"  "</string>
+    <string name="god_view_grant_separator" translatable="false">", "</string>
+
+    <!-- ===================== Action inventory (read-only) ===================== -->
+
+    <!--
+      What the reel on screen advertises it can do. Munin reads this and performs nothing.
+      The wording below is deliberate about that: it says what
+      was FOUND, never what could be done, because a panel that reads like a set of buttons would
+      misrepresent what the app is willing to do.
+    -->
+    <string name="god_view_section_actions">Actions this reel offers</string>
+    <string name="god_view_actions_disclaimer">Read only. Munin looks at what the app says its controls can do and never touches them.</string>
+    <string name="god_view_actions_never_observed">Nothing seen yet. Start capture and open a reel — what its controls advertise appears here.</string>
+    <string name="god_view_actions_none_found">This reel advertised no controls Munin could recognise.</string>
+    <string name="god_view_actions_denied">Not read: the last screen was %1$s, not a reel player.</string>
+    <plurals name="god_view_actions_scanned">
+        <item quantity="one">%1$d node scanned</item>
+        <item quantity="other">%1$d nodes scanned</item>
+    </plurals>
+    <plurals name="god_view_actions_unaddressable">
+        <item quantity="one">%1$d more can be acted on but has no id or label to aim at</item>
+        <item quantity="other">%1$d more can be acted on but have no id or label to aim at</item>
+    </plurals>
+    <!--
+      A control whose handler sits on an ancestor, not on itself. A real plurals resource rather than
+      "level(s)": the parenthesised-s hack is the exact thing this pass exists to remove, and it does
+      not survive translation into a language with more than two plural forms.
+    -->
+    <plurals name="god_view_actions_via_parent">
+        <item quantity="one">via a container %1$d level up</item>
+        <item quantity="other">via a container %1$d levels up</item>
+    </plurals>
+    <string name="god_view_actions_not_addressable">nothing here would receive a tap</string>
+    <string name="god_view_actions_disabled">disabled</string>
+    <string name="god_view_actions_no_id">no id — only this label identifies it</string>
+    <string name="god_view_actions_label_redacted">label too long to be a control name, so it is fingerprinted rather than shown</string>
+
+    <!-- ===================== Consumed ===================== -->
+
+    <string name="consumed_title">Consumed</string>
+    <string name="consumed_empty_title">No sessions yet</string>
+    <string name="consumed_empty_body">Turn on capture and scroll Reels or Shorts — what you watch shows up here, grouped by app and session.</string>
+
+    <plurals name="consumed_app_header">
+        <item quantity="one">%1$s · %2$d reel</item>
+        <item quantity="other">%1$s · %2$d reels</item>
+    </plurals>
+
+    <string name="consumed_session_header" translatable="false">%1$s · %2$s</string>
+    <string name="consumed_session_count" translatable="false">%1$d</string>
+    <!-- A session still running. The dot is the same "live" mark used across the panel. -->
+    <string name="consumed_session_count_active" translatable="false">● %1$d</string>
+    <string name="consumed_time_range" translatable="false">%1$s–%2$s</string>
+    <!-- The end of a session that has not ended. -->
+    <string name="consumed_time_now">now</string>
+    <string name="consumed_day_today">Today</string>
+    <string name="consumed_day_yesterday">Yesterday</string>
+
+    <!--
+      Spoken state of a session block. The header is a toggle, and without this a screen-reader user
+      taps it and is told nothing changed.
+    -->
+    <string name="consumed_session_expanded">Expanded</string>
+    <string name="consumed_session_collapsed">Collapsed</string>
+    <string name="consumed_session_toggle_description">Session %1$s</string>
+
+    <string name="consumed_untitled_reel">Untitled reel</string>
+    <string name="consumed_reel_stats">watched %1$s · %2$s · attention %3$s</string>
+    <string name="consumed_dwell_ms" translatable="false">%1$dms</string>
+    <string name="consumed_dwell_s" translatable="false">%1$ds</string>
+    <string name="consumed_reel_title_separator" translatable="false">" · "</string>
+</resources>

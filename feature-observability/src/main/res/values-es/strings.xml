@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Spanish (es). MACHINE-DRAFTED, pending native review — see app values-es/strings.xml.
+
+  Strings that carry no translatable content — product names, SI symbols, and formats that are only
+  placeholders and punctuation — are marked translatable="false" in the default file and so are absent
+  here by declaration rather than by omission. That distinction matters: an absence cannot be told
+  apart from an oversight, which is why lint refuses to accept one.
+
+  "Vista global" and "Consumido" match the nav labels in app/values-es/strings.xml on purpose: a
+  destination whose title disagrees with the menu entry that opened it reads as the wrong screen.
+-->
+<resources>
+
+    <!-- God View -->
+    <string name="god_view_title">Vista global</string>
+    <string name="god_view_action_export">Exportar</string>
+
+    <string name="god_view_section_identity">Dispositivo / Sesión</string>
+    <string name="god_view_section_vitals">Constantes del dispositivo (en vivo)</string>
+    <string name="god_view_section_counters">Contadores</string>
+    <string name="god_view_section_processes">Procesos (%1$d)</string>
+    <string name="god_view_section_audit">Registro de auditoría (últimos %1$d)</string>
+
+    <string name="god_view_waiting_title">Esperando la primera señal</string>
+    <string name="god_view_waiting_body">Todos los subsistemas aparecen abajo como inactivos. Activa la captura y desplázate por Reels o Shorts: los procesos se encienden y el registro de auditoría se llena en tiempo real.</string>
+    <string name="god_view_audit_empty">Aún no hay líneas de auditoría: aparecen en cuanto la captura produce una señal.</string>
+
+    <string name="god_view_export_chooser">Exportar registro de auditoría</string>
+    <plurals name="god_view_export_subject">
+        <item quantity="one">Registro de auditoría de Munin — %1$d entrada</item>
+        <item quantity="other">Registro de auditoría de Munin — %1$d entradas</item>
+    </plurals>
+    <plurals name="god_view_export_done">
+        <item quantity="one">Se exportó %1$d entrada → %2$s</item>
+        <item quantity="other">Se exportaron %1$d entradas → %2$s</item>
+    </plurals>
+    <string name="god_view_export_failed">Error al exportar: %1$s</string>
+
+    <string name="god_view_vitals_capture">Captura</string>
+    <string name="god_view_vitals_capturing">● capturando</string>
+    <string name="god_view_vitals_capture_idle">inactiva</string>
+    <string name="god_view_vitals_thermal">Temperatura</string>
+    <string name="god_view_vitals_throttling">Limitación térmica</string>
+    <string name="god_view_vitals_throttling_yes">SÍ: el dispositivo está limitando</string>
+    <string name="god_view_vitals_throttling_no">no</string>
+    <string name="god_view_vitals_app_memory">Memoria de la app</string>
+    <string name="god_view_vitals_app_memory_value">"PSS %1$s  (java %2$s, nativa %3$s)"</string>
+    <string name="god_view_vitals_device_ram">RAM del dispositivo</string>
+    <string name="god_view_vitals_device_ram_value">%1$s libres de %2$s</string>
+    <string name="god_view_vitals_low_memory">"  ⚠ BAJA"</string>
+    <string name="god_view_vitals_battery">Batería</string>
+    <string name="god_view_vitals_charging">cargando</string>
+    <string name="god_view_vitals_on_battery">con batería</string>
+
+    <string name="god_view_identity_device">Dispositivo</string>
+    <string name="god_view_identity_device_id">ID del dispositivo</string>
+    <string name="god_view_identity_session">Sesión</string>
+    <string name="god_view_identity_foreground">En primer plano</string>
+    <string name="god_view_identity_adapter">Adaptador</string>
+    <string name="god_view_identity_grants">Permisos</string>
+
+    <string name="god_view_counter_data">Datos</string>
+    <string name="god_view_counter_stages">Etapas</string>
+    <string name="god_view_counter_lifecycle">Ciclo de vida</string>
+    <string name="god_view_counter_components">Componentes</string>
+
+    <plurals name="god_view_component_events">
+        <item quantity="one">%1$d evento</item>
+        <item quantity="other">%1$d eventos</item>
+    </plurals>
+    <string name="god_view_health_description">estado: %1$s</string>
+    <string name="god_view_severity_description">gravedad: %1$s</string>
+
+    <!-- Inventario de acciones (solo lectura) -->
+    <string name="god_view_section_actions">Acciones que ofrece este reel</string>
+    <string name="god_view_actions_disclaimer">Solo lectura. Munin mira lo que la aplicación dice que pueden hacer sus controles y nunca los toca.</string>
+    <string name="god_view_actions_never_observed">Todavía no se ha visto nada. Activa la captura y abre un reel: aquí aparecerá lo que anuncian sus controles.</string>
+    <string name="god_view_actions_none_found">Este reel no anunció ningún control que Munin pudiera reconocer.</string>
+    <string name="god_view_actions_denied">No se leyó: la última pantalla era %1$s, no un reproductor de reels.</string>
+    <plurals name="god_view_actions_scanned">
+        <item quantity="one">%1$d nodo analizado</item>
+        <item quantity="other">%1$d nodos analizados</item>
+    </plurals>
+    <plurals name="god_view_actions_unaddressable">
+        <item quantity="one">%1$d más admite acciones pero no tiene id ni etiqueta a la que apuntar</item>
+        <item quantity="other">%1$d más admiten acciones pero no tienen id ni etiqueta a la que apuntar</item>
+    </plurals>
+    <plurals name="god_view_actions_via_parent">
+        <item quantity="one">a través de un contenedor %1$d nivel más arriba</item>
+        <item quantity="other">a través de un contenedor %1$d niveles más arriba</item>
+    </plurals>
+    <string name="god_view_actions_not_addressable">nada aquí recibiría un toque</string>
+    <string name="god_view_actions_disabled">desactivado</string>
+    <string name="god_view_actions_no_id">sin id: solo esta etiqueta lo identifica</string>
+    <string name="god_view_actions_label_redacted">etiqueta demasiado larga para ser el nombre de un control, así que se muestra su huella en vez del texto</string>
+
+    <!-- Consumed -->
+    <string name="consumed_title">Consumido</string>
+    <string name="consumed_empty_title">Aún no hay sesiones</string>
+    <string name="consumed_empty_body">Activa la captura y desplázate por Reels o Shorts: lo que ves aparece aquí, agrupado por aplicación y sesión.</string>
+
+    <plurals name="consumed_app_header">
+        <item quantity="one">%1$s · %2$d reel</item>
+        <item quantity="other">%1$s · %2$d reels</item>
+    </plurals>
+
+    <string name="consumed_time_now">ahora</string>
+    <string name="consumed_day_today">Hoy</string>
+    <string name="consumed_day_yesterday">Ayer</string>
+
+    <string name="consumed_session_expanded">Desplegada</string>
+    <string name="consumed_session_collapsed">Plegada</string>
+    <string name="consumed_session_toggle_description">Sesión %1$s</string>
+
+    <string name="consumed_untitled_reel">Reel sin título</string>
+    <string name="consumed_reel_stats">visto %1$s · %2$s · atención %3$s</string>
+    <string name="god_view_counter_description">%1$s: %2$d</string>
+</resources>

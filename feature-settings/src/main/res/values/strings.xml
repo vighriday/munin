@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings / Privacy Center + Backup strings. See app strings.xml for the rule. -->
+<resources>
+    <string name="settings_title">Settings &amp; Privacy</string>
+
+    <!-- What Munin captures -->
+    <string name="settings_capture_title">What Munin captures</string>
+    <string name="settings_capture_body">Only the Reels and Shorts players in the apps you allow below. Stories, DMs, chats, comments, and every other app are never read.</string>
+    <string name="settings_capture_app_description">Capture what you watch in %1$s.</string>
+    <string name="settings_capture_enforcement">Turning an app off stops it being read at all — the capture path resolves no reader for it, so nothing is collected, not merely hidden.</string>
+
+    <!-- Security -->
+    <string name="settings_security_title">Security</string>
+    <string name="settings_app_lock_title">Require unlock to open Munin</string>
+    <string name="settings_app_lock_available">Your fingerprint, face, or device PIN is needed before your memories can be decrypted. The key stays locked until you authenticate.</string>
+    <string name="settings_app_lock_unavailable">Unavailable — this device has no fingerprint, face unlock, or screen lock set up. Add a screen lock in system settings to use this.</string>
+
+    <!-- On-device sharing -->
+    <string name="settings_sharing_title">Sharing with other apps on this phone</string>
+    <string name="settings_personal_context_title">Allow on-device apps to ask for your context</string>
+    <string name="settings_personal_context_description">Off by default. When on, another app on this phone can ask Munin for derived facts (like your recurring topics) — never your raw captures.</string>
+
+    <!-- Where data lives -->
+    <string name="settings_storage_title">Where your data lives</string>
+    <string name="settings_storage_body">Everything stays on this phone, in an encrypted database. Munin has no account, no server, and no network permission — there is nowhere for your memories to be sent, even by accident.</string>
+
+    <!-- Backup &amp; restore -->
+    <string name="backup_title">Backup &amp; restore</string>
+    <string name="backup_why">Your memories live only on this phone. If you lose it, reset it, reinstall Munin, or re-register your fingerprint, they are gone permanently. A backup is the only way back.</string>
+    <string name="backup_passphrase_warning">The file is encrypted with a passphrase you choose. Nobody — including Munin — can open it without that passphrase, and there is no way to recover it if you forget it. Write it down somewhere safe.</string>
+    <string name="backup_passphrase_label">Backup passphrase</string>
+    <string name="backup_passphrase_hint">At least %1$d characters</string>
+    <string name="backup_action_export">Back up now</string>
+    <string name="backup_action_restore">Restore</string>
+    <!-- Shown when an activity recreation (fold, rotate, low-memory kill) cleared the passphrase while
+         the system file picker was open. Says what did NOT happen, because the generic failures are
+         actively misleading here — see the note in BackupCard. -->
+    <string name="backup_passphrase_cleared_export">Munin restarted while the file picker was open, so your passphrase was cleared. Nothing was backed up, and the file just created is empty and can be deleted. Type your passphrase again and retry.</string>
+    <string name="backup_passphrase_cleared_restore">Munin restarted while the file picker was open, so your passphrase was cleared. Nothing was restored and your backup file is fine. Type your passphrase again and retry.</string>
+    <string name="backup_merge_note">Restoring merges the backup into what\'s already here — memories captured since the backup was taken are kept, not overwritten.</string>
+    <string name="backup_working">Working — this can take a while for a large collection.</string>
+
+    <!-- On-device AI model install (offline, user-picked file) -->
+    <string name="model_title">On-device AI</string>
+    <string name="model_why">Munin has no internet permission, so it cannot download its own AI model &#8212; that is what lets it promise nothing leaves your phone. To use the smarter features, download the model file yourself and hand it to Munin here.</string>
+    <string name="model_not_needed">This phone runs Munin\x27s lightweight mode, which needs no download. Capture and search work fully; only the deeper summaries are skipped, because a model that size would run too slowly here to be worth it.</string>
+    <string name="model_status_ready">Installed and verified</string>
+    <string name="model_status_absent">Not installed yet</string>
+    <string name="model_status_corrupt">Damaged &#8212; please install it again</string>
+    <string name="model_action_install">Choose file</string>
+    <string name="model_installed">Installed. The smarter features will start using it right away.</string>
+    <string name="model_rejected">That file was not what this model should be, so it was not installed. Nothing was changed.</string>
+    <string name="model_unreadable">That file could not be read.</string>
+    <string name="model_not_for_this_device">This phone does not use that model.</string>
+
+    <!-- App display names. Product names, deliberately NOT translated. -->
+    <string name="app_instagram_reels" translatable="false">Instagram Reels</string>
+    <string name="app_youtube_shorts" translatable="false">YouTube Shorts</string>
+    <string name="app_tiktok" translatable="false">TikTok</string>
+    <string name="app_snapchat_spotlight" translatable="false">Snapchat Spotlight</string>
+    <string name="app_facebook_reels" translatable="false">Facebook Reels</string>
+    <string name="app_other">Other apps</string>
+    <string name="app_unknown">Unknown</string>
+
+    <!-- Erase everything — the complement to backup. -->
+    <string name="erase_title">Erase everything</string>
+    <string name="erase_body">Removes every memory on this device and everything derived from it — cards, transcripts, the search index, watch history, and stored media. Your settings and consent choices are kept.</string>
+    <string name="erase_action">Erase all memories</string>
+    <string name="erase_confirm_title">Erase every memory?</string>
+    <string name="erase_confirm_body">This cannot be undone. If you have not made a backup, everything Munin has learned is gone for good. Back up first if you are unsure.</string>
+    <string name="erase_confirm_action">Erase everything</string>
+    <string name="erase_cancel">Cancel</string>
+    <string name="erase_working">Erasing…</string>
+    <plurals name="erase_done">
+        <item quantity="one">Erased 1 memory. Nothing is left on this device.</item>
+        <item quantity="other">Erased %1$d memories. Nothing is left on this device.</item>
+    </plurals>
+    <string name="erase_failed">Could not erase. Nothing was removed — try again in a moment.</string>
+
+    <!-- Retention policy. The only setting that deletes data on a timer. -->
+    <string name="retention_title">How long to keep memories</string>
+    <string name="retention_body">Munin keeps everything until you remove it. If you would rather it forgot on its own, choose a window — anything older is deleted automatically.</string>
+    <string name="retention_forever">Keep everything (default)</string>
+    <plurals name="retention_days">
+        <item quantity="one">Delete memories older than 1 day</item>
+        <item quantity="other">Delete memories older than %1$d days</item>
+    </plurals>
+    <string name="retention_active_warning">Deletion runs in the background and cannot be undone. Back up first if you want a copy of what is about to expire.</string>
+</resources>

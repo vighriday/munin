@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Shared UI component strings. Kept here rather than in a feature module because
+  KnowledgeCard is rendered by several of them.
+-->
+<resources>
+    <!-- Per-value rejection: the user can confirm or reject any value. Short on screen. -->
+    <string name="card_value_reject">Wrong</string>
+    <!-- Spoken label: a column of identical "Wrong" buttons says nothing about which claim it rejects. -->
+    <string name="card_value_reject_description">Mark \"%1$s\" as wrong and hide it</string>
+</resources>

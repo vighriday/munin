@@ -1,0 +1,22 @@
+package app.munin.feature.home
+
+import app.munin.core.model.Card
+
+/** MVI state for the Home screen. Immutable; rendered by `HomeScreen`. */
+data class HomeUiState(
+    val memoryCount: Int = 0,
+    val recent: List<MemorySummary> = emptyList(),
+    val loading: Boolean = true,
+    // Daily briefing: today's count, top topics, fresh Cards, one Mirror insight.
+    val todayCount: Int = 0,
+    val topTopics: List<String> = emptyList(),
+    val freshCards: List<Card> = emptyList(),
+    val mirrorInsight: String? = null,
+)
+
+/** A minimal, presentation-ready projection of a Memory Object for the list. */
+data class MemorySummary(
+    val id: String,
+    val title: String,
+    val sourceApp: String,
+)

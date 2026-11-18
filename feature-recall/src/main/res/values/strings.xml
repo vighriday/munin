@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Recall (search) strings. -->
+<resources>
+    <string name="recall_title">Recall</string>
+    <string name="recall_search_label">Search your memories</string>
+    <string name="recall_hint_idle">Type to search everything you\'ve watched — by what it was about.</string>
+    <string name="recall_searching">Searching…</string>
+    <string name="recall_empty">No matches for \"%1$s\".</string>
+    <string name="recall_failed">Search hit a problem. Your memories are safe — try again in a moment.</string>
+    <string name="recall_untitled">Untitled memory</string>
+    <!-- The result count doubles as the success announcement for a screen reader. -->
+    <plurals name="recall_results_count">
+        <item quantity="one">1 result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+    <!-- Read as one unit per result row: what it is, then why it matched. -->
+    <string name="recall_result_description">%1$s. Matched on %2$s.</string>
+</resources>

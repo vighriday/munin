@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Resume capture after reboot IF the user had it on (fail-closed otherwise). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- ZERO-EGRESS ENFORCEMENT.
+         MediaPipe (and ML Kit) transitively inject INTERNET + ACCESS_NETWORK_STATE + a Google Clearcut/CCT
+         telemetry transport into the merged manifest. Munin's core invariant is that nothing leaves the
+         device, ever. We strip the network permissions at merge time: an app with no INTERNET permission
+         physically cannot open a socket, regardless of any bundled telemetry components. On-device model
+         inference (MediaPipe over locally-provisioned model files) needs no network. Re-add ONLY behind
+         explicit, opt-in user consent if the future cloud "power mode" ships — and then with certificate
+         pinning + a deny-by-default network_security_config. The CCT telemetry components are stripped
+         below as defense-in-depth. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+
+    <application
+        android:name=".MuninApplication"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Munin"
+        android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.Munin">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Resumes the capture foreground service after reboot (only if capture was enabled). -->
+        <receiver
+            android:name="app.munin.recorder.service.BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- On-demand WorkManager init; Hilt provides the worker factory. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
+        <!-- Shares the exported audit trail JSON with a temporary read grant (God View → Export).
+             Nothing is made world-readable; only the app's private audit dir is exposed. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- Strip the Google Clearcut/CCT telemetry transport injected transitively by MediaPipe/ML Kit
+             (defense-in-depth alongside the INTERNET-permission removal above). With no
+             INTERNET permission these are already inert; removing them leaves no telemetry surface at all.
+
+             tools:ignore="MissingClass" because lint reads THIS file, where the class name appears only
+             inside a removal directive, and reports the class as missing. It is missing on purpose. The
+             merged manifests for both debug and release contain zero `datatransport` references, which
+             is the strip working rather than failing - verified, not assumed. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:ignore="MissingClass"
+            tools:node="remove" />
+        <service
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+            tools:ignore="MissingClass"
+            tools:node="remove" />
+        <receiver
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+            tools:ignore="MissingClass"
+            tools:node="remove" />
+
+    </application>
+</manifest>

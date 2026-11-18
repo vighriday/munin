@@ -1,0 +1,183 @@
+package app.munin.feature.knowledge.card
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.munin.core.model.MemoryId
+import app.munin.core.ui.component.KnowledgeCard
+import app.munin.feature.knowledge.R
+
+/**
+ * Card — a single reel's typed knowledge rendered via the shared [KnowledgeCard] (under-claim
+ * discipline lives in that component). Honest states: loading, not-found (no persisted fields yet),
+ * and the Card itself. Tapping a provenance link calls [onOpenSource] with the source memory id.
+ *
+ * This is also where a memory can be deleted.
+ */
+@Composable
+fun CardScreen(
+    onOpenSource: (MemoryId) -> Unit,
+    viewModel: CardViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    CardContent(
+        state = state,
+        onOpenSource = onOpenSource,
+        onRejectValue = viewModel::rejectValue,
+        onRestoreRejected = viewModel::restoreRejected,
+        onRequestDelete = viewModel::requestDelete,
+        onCancelDelete = viewModel::cancelDelete,
+        onConfirmDelete = viewModel::confirmDelete,
+    )
+}
+
+/** State-hoisted body. `internal` so the accessibility tests can drive it without a ViewModel. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun CardContent(
+    state: CardUiState,
+    onOpenSource: (MemoryId) -> Unit,
+    onRejectValue: (String, String) -> Unit = { _, _ -> },
+    onRestoreRejected: () -> Unit = {},
+    onRequestDelete: () -> Unit = {},
+    onCancelDelete: () -> Unit = {},
+    onConfirmDelete: () -> Unit = {},
+) {
+    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.card_title)) }) }) { padding ->
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 16.dp)
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            when {
+                // Deletion is terminal for this screen, so it is checked first: there is no card left
+                // to render, and re-showing one would be a lie about what just happened.
+                state.deleted -> Hint(stringResource(R.string.card_deleted), CARD_DELETED_TAG)
+                state.loading -> Hint(stringResource(R.string.knowledge_loading))
+                state.card != null ->
+                    KnowledgeCard(
+                        card = state.card,
+                        onOpenSource = onOpenSource,
+                        onRejectValue = onRejectValue,
+                    )
+                else -> Hint(stringResource(R.string.card_empty))
+            }
+
+            if (state.deleting) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Hint(stringResource(R.string.card_deleting))
+            }
+
+            if (state.rejectedCount > 0) {
+                // Reversible, and says how many without putting the rejected values back on screen —
+                // re-listing them to pick from would be the opposite of what the user asked for.
+                Text(
+                    text =
+                        pluralStringResource(
+                            R.plurals.card_rejected_hidden,
+                            state.rejectedCount,
+                            state.rejectedCount,
+                        ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag(CARD_REJECTED_COUNT_TAG),
+                )
+                TextButton(onClick = onRestoreRejected, modifier = Modifier.testTag(CARD_RESTORE_TAG)) {
+                    Text(stringResource(R.string.card_restore_rejected))
+                }
+            }
+
+            if (state.deleteFailed) {
+                Text(
+                    text = stringResource(R.string.card_delete_failed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag(CARD_DELETE_ERROR_TAG),
+                )
+            }
+
+            // Offered whenever there is still something to delete. A memory with no typed Card is
+            // still a memory — it has a transcript, watch spans and an embedding — so "no card here"
+            // must not mean "nothing to remove".
+            if (!state.deleted && !state.loading) {
+                OutlinedButton(
+                    onClick = onRequestDelete,
+                    enabled = !state.deleting,
+                    modifier = Modifier.testTag(CARD_DELETE_TAG),
+                ) {
+                    Text(stringResource(R.string.card_delete))
+                }
+            }
+        }
+
+        if (state.confirmingDelete) {
+            // Irreversible, so never one tap. The dialog states exactly what goes and that a backup
+            // taken beforehand is the only way back — the user should not discover that afterwards.
+            AlertDialog(
+                onDismissRequest = onCancelDelete,
+                title = { Text(stringResource(R.string.card_delete_confirm_title)) },
+                text = { Text(stringResource(R.string.card_delete_confirm_body)) },
+                confirmButton = {
+                    TextButton(onClick = onConfirmDelete, modifier = Modifier.testTag(CARD_DELETE_CONFIRM_TAG)) {
+                        Text(stringResource(R.string.card_delete_confirm_action))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onCancelDelete, modifier = Modifier.testTag(CARD_DELETE_CANCEL_TAG)) {
+                        Text(stringResource(R.string.card_delete_cancel))
+                    }
+                },
+                modifier = Modifier.testTag(CARD_DELETE_DIALOG_TAG),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Hint(
+    text: String,
+    tag: String? = null,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = if (tag != null) Modifier.testTag(tag) else Modifier,
+    )
+}
+
+// Test handles.
+internal const val CARD_DELETE_TAG = "card_delete"
+internal const val CARD_DELETE_DIALOG_TAG = "card_delete_dialog"
+internal const val CARD_DELETE_CONFIRM_TAG = "card_delete_confirm"
+internal const val CARD_DELETE_CANCEL_TAG = "card_delete_cancel"
+internal const val CARD_DELETED_TAG = "card_deleted"
+internal const val CARD_DELETE_ERROR_TAG = "card_delete_error"
+internal const val CARD_REJECTED_COUNT_TAG = "card_rejected_count"
+internal const val CARD_RESTORE_TAG = "card_restore"

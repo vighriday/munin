@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spanish (es). MACHINE-DRAFTED, pending native review. -->
+<resources>
+    <string name="challenge_title">Desafío de memoria</string>
+    <string name="challenge_loading">Creando tu cuestionario a partir de lo que has aprendido…</string>
+    <string name="challenge_insufficient">Todavía no hay suficiente conocimiento confirmado para crear un cuestionario. Mira un poco más: el cuestionario solo pregunta cosas de las que Munin está seguro.</string>
+    <string name="challenge_score">Puntuación: %1$d / %2$d</string>
+    <string name="challenge_question_progress">Pregunta %1$d de %2$d</string>
+    <string name="challenge_correct">Correcto.</string>
+    <string name="challenge_incorrect">La respuesta era \"%1$s\".</string>
+    <string name="challenge_see_source">Ver el reel de origen</string>
+    <string name="challenge_next">Siguiente</string>
+
+    <string name="weekly_title">Qué ha cambiado</string>
+    <string name="weekly_loading">Comparando tus semanas…</string>
+    <string name="weekly_insufficient">Con dos semanas de historial se desbloquea la comparación. Sigue mirando: se completará solo.</string>
+    <string name="weekly_biggest_changes">Mayores cambios</string>
+    <string name="weekly_watched_more">Has visto %1$d minutos más que la semana pasada.</string>
+    <string name="weekly_watched_less">Has visto %1$d minutos menos que la semana pasada.</string>
+    <string name="weekly_reels_more">%1$d reels más que la semana pasada.</string>
+    <string name="weekly_reels_fewer">%1$d reels menos que la semana pasada.</string>
+    <string name="weekly_reels_same">Los mismos reels que la semana pasada.</string>
+    <string name="weekly_new_creators">Creadores nuevos esta semana</string>
+    <string name="weekly_dropped_creators">Has dejado de ver esta semana</string>
+
+    <string name="replay_title">Repetición</string>
+    <string name="replay_loading">Cargando la sesión…</string>
+    <string name="replay_empty">No hay nada que repetir aquí.</string>
+    <string name="replay_watched_seconds">Visto %1$d s</string>
+    <string name="replay_open">Abrir</string>
+    <string name="weekly_failed">No se han podido comparar tus semanas ahora mismo. Tu historial está a salvo: inténtalo de nuevo en un momento.</string>
+    <string name="weekly_handle">\@%1$s</string>
+    <string name="weekly_creators_truncated">Mostrando los %1$d primeros de %2$d.</string>
+    <string name="replay_failed">No se ha podido cargar esta sesión. Tus recuerdos están a salvo: inténtalo de nuevo en un momento.</string>
+    <string name="replay_position">%1$d de %2$d</string>
+    <string name="replay_frame_placeholder">La vista previa del fotograma llegará con la captura visual</string>
+    <string name="replay_handle">\@%1$s</string>
+</resources>

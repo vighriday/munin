@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spanish (es). MACHINE-DRAFTED, pending native review. -->
+<resources>
+    <string name="recall_title">Recuerdo</string>
+    <string name="recall_search_label">Busca en tus recuerdos</string>
+    <string name="recall_hint_idle">Escribe para buscar en todo lo que has visto, por el tema del que trataba.</string>
+    <string name="recall_searching">Buscando…</string>
+    <string name="recall_empty">No hay resultados para \"%1$s\".</string>
+    <string name="recall_failed">La búsqueda ha tenido un problema. Tus recuerdos están a salvo: inténtalo de nuevo en un momento.</string>
+    <string name="recall_untitled">Recuerdo sin título</string>
+    <plurals name="recall_results_count">
+        <item quantity="one">1 resultado</item>
+        <item quantity="other">%1$d resultados</item>
+    </plurals>
+    <string name="recall_result_description">%1$s. Coincide con %2$s.</string>
+</resources>

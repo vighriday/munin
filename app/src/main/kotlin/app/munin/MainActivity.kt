@@ -1,0 +1,134 @@
+package app.munin
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.munin.core.common.MuninLogger
+import app.munin.core.crypto.AppLockController
+import app.munin.core.crypto.AppLockState
+import app.munin.core.ui.theme.MuninTheme
+import app.munin.core.ui.window.LocalWindowSize
+import app.munin.core.ui.window.currentWindowSize
+import app.munin.navigation.MuninNavHost
+import app.munin.onboarding.OnboardingScreen
+import app.munin.onboarding.OnboardingViewModel
+import app.munin.security.BiometricGate
+import app.munin.security.LockedScreen
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+
+/**
+ * The single Activity host. Renders the Compose UI tree inside the app theme. Extends [FragmentActivity]
+ * (a `ComponentActivity` subclass) because `BiometricPrompt` requires it.
+ */
+@AndroidEntryPoint
+class MainActivity : FragmentActivity() {
+    @Inject lateinit var appLockState: AppLockState
+
+    @Inject lateinit var appLockController: AppLockController
+
+    @Inject lateinit var logger: MuninLogger
+
+    private val biometricGate by lazy { BiometricGate(appLockState, logger) }
+
+    // Drives the lock gate in Compose. True = vault content may render. Reset on resume so returning
+    // from background (which de-authenticates via VaultLockController) re-locks the UI.
+    private var unlocked by mutableStateOf(true)
+
+    // The grant result isn't handled here — the true permission state surfaces in the God View.
+    private val requestNotifications =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        // Every screen in this single-activity app renders vault content (memories, reels,
+        // attention signals), so the window is FLAG_SECURE for its whole lifetime: no
+        // screenshots, no screen-recording, and a blank Recents thumbnail. This is the
+        // control against over-the-shoulder + screen-capture exfiltration.
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE,
+        )
+        ensureNotificationPermission()
+        setContent {
+            MuninTheme {
+                // Form factor is resolved once, here, and published to the whole tree.
+                // This is the only place that owns a window, and reading it from the configuration
+                // means folding, unfolding, rotating, or resizing a multi-window app re-derives every
+                // layout below with no listener to register and none to leak.
+                CompositionLocalProvider(LocalWindowSize provides currentWindowSize()) {
+                    if (unlocked) {
+                        // First run shows onboarding instead of dropping the user straight onto Home
+                        // with no explanation of what Munin does or why it needs accessibility.
+                        val onboardingViewModel: OnboardingViewModel = hiltViewModel()
+                        val complete by onboardingViewModel.onboardingComplete.collectAsStateWithLifecycle()
+                        when (complete) {
+                            // Still reading the persisted flag — render nothing rather than flashing
+                            // onboarding at a user who finished it long ago.
+                            null -> Unit
+                            false -> OnboardingScreen(onFinished = { }, viewModel = onboardingViewModel)
+                            true -> MuninNavHost()
+                        }
+                    } else {
+                        // While locked, NO vault content is composed — the nav host (which reads
+                        // memories) is never attached until auth succeeds, so a bypass cannot render
+                        // vault data.
+                        LockedScreen(
+                            canAuthenticate = biometricGate.canAuthenticate(this),
+                            onUnlockClick = { promptUnlock() },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Re-derive lock state on every foreground: if app-lock is on and the session isn't
+        // authenticated, lock the UI and immediately present the prompt.
+        if (appLockController.isUnlockRequired()) {
+            unlocked = false
+            promptUnlock()
+        } else {
+            unlocked = true
+        }
+    }
+
+    private fun promptUnlock() {
+        // Bind the prompt to a user-auth-required Keystore cipher so a successful unlock is
+        // cryptographically anchored to hardware, not a boolean the UI could flip. On a device that
+        // can't supply an auth-bound key, cryptoObject is null and BiometricGate falls back to gating on
+        // a genuine prompt RESULT (still fail-closed — never UI state alone).
+        biometricGate.prompt(this, cryptoObject = app.munin.security.AppLockKey.cryptoObject(logger)) { ok ->
+            unlocked = ok
+        }
+    }
+
+    /**
+     * The ongoing capture notification is the required, honest "capture is on" indicator. On API 33+
+     * it is silently suppressed without POST_NOTIFICATIONS, so request it once — otherwise the
+     * privacy invariant (a visible indicator whenever capture runs) can't hold.
+     */
+    private fun ensureNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val granted =
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
+        if (!granted) requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+}

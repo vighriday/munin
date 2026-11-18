@@ -1,0 +1,154 @@
+## Munin version catalog — the single source of truth for all dependency & plugin
+## versions. No module may hardcode a version.
+
+[versions]
+agp = "8.7.3"
+kotlin = "2.0.21"
+ksp = "2.0.21-1.0.28"
+coroutines = "1.9.0"
+hilt = "2.52"
+hiltExt = "1.2.0"
+androidxCore = "1.13.1"
+lifecycle = "2.8.7"
+activityCompose = "1.9.3"
+navigationCompose = "2.8.3"
+composeBom = "2024.10.01"
+room = "2.6.1"
+sqlcipher = "4.6.1"
+sqlite = "2.4.0"
+datastore = "1.1.1"
+work = "2.9.1"
+biometric = "1.1.0"
+junit = "4.13.2"
+turbine = "1.1.0"
+truth = "1.4.4"
+mockk = "1.13.13"
+robolectric = "4.13"
+androidxTestExt = "1.2.1"
+androidxTestCore = "1.6.1"
+androidxTestRunner = "1.6.2"
+espresso = "3.6.1"
+ktlintPlugin = "12.1.1"
+detekt = "1.23.7"
+foojay = "0.8.0"
+
+# ─── On-device ML (Google AI Edge / MediaPipe Tasks) ──────────────────────────
+# MediaPipe Tasks Text — the on-device TextEmbedder runtime that loads an EmbeddingGemma
+# `.task` (bundled LiteRT model + tokenizer) and produces text embeddings.
+mediapipeTasksText = "0.10.29"
+# MediaPipe Tasks GenAI — the on-device LLM Inference runtime that runs Gemma on LiteRT-LM in the
+# BACKGROUND (not AICore/Gemini Nano, which are foreground-only). Powers the Tier-2 generative
+# summariser (top rung of the fallback ladder).
+mediapipeTasksGenai = "0.10.29"
+# MediaPipe Tasks Vision — the on-device Image Embedder runtime that produces the 512-d vision vector
+# for the MediaProjection pixel tier. Same MediaPipe Tasks family as text/genai.
+mediapipeTasksVision = "0.10.29"
+# ML Kit Text Recognition v2 — on-device OCR over a captured frame for the pixel tier.
+mlkitTextRecognition = "16.0.1"
+
+# ─── Compile SDK / device floor (referenced by convention plugins) ────────────
+compileSdk = "35"
+minSdk = "29"
+targetSdk = "35"
+
+[libraries]
+# On-device ML — MediaPipe Tasks Text embedder (EmbeddingGemma via LiteRT).
+mediapipe-tasks-text = { group = "com.google.mediapipe", name = "tasks-text", version.ref = "mediapipeTasksText" }
+# On-device ML — MediaPipe Tasks GenAI LLM Inference (Gemma on LiteRT-LM, background).
+mediapipe-tasks-genai = { group = "com.google.mediapipe", name = "tasks-genai", version.ref = "mediapipeTasksGenai" }
+# On-device ML — MediaPipe Tasks Vision Image Embedder (512-d vision vector for the pixel tier).
+mediapipe-tasks-vision = { group = "com.google.mediapipe", name = "tasks-vision", version.ref = "mediapipeTasksVision" }
+# On-device ML — ML Kit Text Recognition v2 (OCR over a captured frame for the pixel tier).
+mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
+
+# Gradle plugin artifacts — compileOnly on the build-logic classpath so convention
+# plugins can apply/configure them.
+android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
+kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
+compose-gradlePlugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }
+ksp-gradlePlugin = { group = "com.google.devtools.ksp", name = "com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
+detekt-gradlePlugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }
+ktlint-gradlePlugin = { group = "org.jlleitschuh.gradle", name = "ktlint-gradle", version.ref = "ktlintPlugin" }
+
+# ─── Runtime libraries ───────────────────────────────────────────────────────
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "androidxCore" }
+kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+
+lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
+lifecycle-process = { group = "androidx.lifecycle", name = "lifecycle-process", version.ref = "lifecycle" }
+lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
+activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
+
+compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+compose-ui = { group = "androidx.compose.ui", name = "ui" }
+compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
+compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+compose-material-icons = { group = "androidx.compose.material", name = "material-icons-extended" }
+
+hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
+hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
+hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hiltExt" }
+hilt-work = { group = "androidx.hilt", name = "hilt-work", version.ref = "hiltExt" }
+hilt-ext-compiler = { group = "androidx.hilt", name = "hilt-compiler", version.ref = "hiltExt" }
+
+room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
+room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+room-testing = { group = "androidx.room", name = "room-testing", version.ref = "room" }
+sqlcipher-android = { group = "net.zetetic", name = "sqlcipher-android", version.ref = "sqlcipher" }
+androidx-sqlite = { group = "androidx.sqlite", name = "sqlite-ktx", version.ref = "sqlite" }
+
+datastore = { group = "androidx.datastore", name = "datastore", version.ref = "datastore" }
+datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
+
+work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
+
+# Biometric / device-credential auth — CryptoObject-bound app-lock.
+biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
+
+# ─── Test libraries ──────────────────────────────────────────────────────────
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
+turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
+truth = { group = "com.google.truth", name = "truth", version.ref = "truth" }
+mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
+mockk-android = { group = "io.mockk", name = "mockk-android", version.ref = "mockk" }
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestExt" }
+androidx-test-core = { group = "androidx.test", name = "core", version.ref = "androidxTestCore" }
+# The instrumentation runner artifact — contains androidx.test.runner.AndroidJUnitRunner, which the
+# testInstrumentationRunner references. ext-junit alone does NOT bundle it.
+androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }
+espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espresso" }
+compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+hilt-android-testing = { group = "com.google.dagger", name = "hilt-android-testing", version.ref = "hilt" }
+
+[bundles]
+compose = ["compose-ui", "compose-ui-graphics", "compose-ui-tooling-preview", "compose-material3", "compose-material-icons"]
+compose-test = ["compose-ui-test-junit4"]
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintPlugin" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+
+# Convention plugins (defined in :build-logic:convention).
+munin-android-application = { id = "munin.android.application" }
+munin-android-library = { id = "munin.android.library" }
+munin-android-compose = { id = "munin.android.compose" }
+munin-kotlin-library = { id = "munin.kotlin.library" }
+munin-android-hilt = { id = "munin.android.hilt" }
+munin-android-room = { id = "munin.android.room" }
+munin-android-feature = { id = "munin.android.feature" }

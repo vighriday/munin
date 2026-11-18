@@ -1,0 +1,98 @@
+package app.munin.vault.internal
+
+import app.munin.core.common.AppResult
+import app.munin.core.common.MuninClock
+import app.munin.core.common.MuninError
+import app.munin.core.common.asSuccess
+import app.munin.core.database.dao.AuditDao
+import app.munin.core.database.dao.IngestionJobDao
+import app.munin.core.database.dao.MemoryDao
+import app.munin.core.model.MemoryId
+import app.munin.observability.TelemetryBus
+import app.munin.observability.data
+import app.munin.observability.model.ComponentType
+import app.munin.vault.RetentionEngine
+import javax.inject.Inject
+
+/**
+ * Room-backed [RetentionEngine]. Hard-delete delegates to the single transactional DAO
+ * method so the object and all dependents vanish atomically (zero orphans); the deletion is
+ * recorded on the audit trail — deleting is itself an audited action.
+ */
+internal class RetentionEngineImpl
+    @Inject
+    constructor(
+        private val memoryDao: MemoryDao,
+        private val mediaBlobStore: MediaBlobStore,
+        private val ingestionJobDao: IngestionJobDao,
+        private val auditDao: AuditDao,
+        private val telemetry: TelemetryBus,
+        private val clock: MuninClock,
+    ) : RetentionEngine {
+        override suspend fun hardDelete(id: MemoryId): AppResult<Unit> =
+            runCatching { memoryDao.deleteWithDependents(id.value) }.fold(
+                onSuccess = {
+                    telemetry.data(
+                        component = ComponentType.VAULT,
+                        label = "retention.delete",
+                        now = clock.now(),
+                        message = "hard-deleted ${id.value} + dependents",
+                        correlationId = id.value,
+                    )
+                    Unit.asSuccess()
+                },
+                onFailure = { AppResult.Failure(MuninError.Storage("failed to hard-delete memory", it)) },
+            )
+
+        override suspend fun eraseEverything(): AppResult<Int> =
+            runCatching {
+                val removed = memoryDao.eraseEverything()
+                // Blobs after the transaction commits: if the database erase fails, the media must
+                // still belong to memories that still exist.
+                val blobs = mediaBlobStore.deleteAll()
+                removed to blobs
+            }.fold(
+                onSuccess = { (removed, blobs) ->
+                    telemetry.data(
+                        component = ComponentType.VAULT,
+                        label = "retention.erase_all",
+                        now = clock.now(),
+                        message = "erased $removed memories and $blobs media blobs",
+                        correlationId = null,
+                    )
+                    removed.asSuccess()
+                },
+                onFailure = { AppResult.Failure(MuninError.Storage("failed to erase the vault", it)) },
+            )
+
+        override suspend fun purgeCapturedBefore(cutoffEpochMillis: Long): AppResult<Int> =
+            runCatching {
+                memoryDao.deleteCapturedBefore(cutoffEpochMillis, RetentionEngine.RETENTION_SWEEP_LIMIT)
+            }.fold(
+                onSuccess = { removed ->
+                    // Only speak when something happened. A daily no-op sweep writing an audit row
+                    // every day would bury the entries that matter under entries that do not.
+                    if (removed > 0) {
+                        telemetry.data(
+                            component = ComponentType.VAULT,
+                            label = "retention.purge_expired",
+                            now = clock.now(),
+                            message = "retention removed $removed memories captured before $cutoffEpochMillis",
+                            correlationId = null,
+                        )
+                    }
+                    removed.asSuccess()
+                },
+                onFailure = { AppResult.Failure(MuninError.Storage("failed to apply the retention policy", it)) },
+            )
+
+        override suspend fun purgeTransient(olderThanEpochMillis: Long): AppResult<Int> =
+            runCatching {
+                val jobs = ingestionJobDao.purgeCompletedBefore(olderThanEpochMillis)
+                val audit = auditDao.purgeOlderThan(olderThanEpochMillis)
+                jobs + audit
+            }.fold(
+                onSuccess = { it.asSuccess() },
+                onFailure = { AppResult.Failure(MuninError.Storage("failed to purge transient rows", it)) },
+            )
+    }

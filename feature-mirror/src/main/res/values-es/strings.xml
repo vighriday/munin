@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spanish (es). MACHINE-DRAFTED, pending native review. -->
+<resources>
+    <string name="mirror_title">El Espejo</string>
+    <string name="mirror_loading">Analizando tu atención…</string>
+    <string name="mirror_empty">Todavía no hay nada que reflejar. Cuando hayas visto algunos reels, el Espejo te mostrará lo que tu feed le está haciendo a tu atención.</string>
+
+    <string name="mirror_window_title">Este periodo</string>
+    <string name="mirror_stat_reels_watched">Reels vistos</string>
+    <string name="mirror_stat_total_dwell">Tiempo total</string>
+    <string name="mirror_stat_avg_attention">Atención media</string>
+    <string name="mirror_stat_rewatched">Revistos</string>
+    <string name="mirror_stat_ads">Anuncios</string>
+    <string name="mirror_stat_late_night">De madrugada (00–05 h)</string>
+    <string name="mirror_stat_peak_hour">Hora de mayor uso</string>
+    <string name="mirror_stat_became_memories">Convertidos en recuerdos</string>
+
+    <string name="mirror_attention_title">A dónde fue tu atención</string>
+    <string name="mirror_rabbit_holes_title">Espirales de contenido</string>
+    <string name="mirror_creators_title">Dominio de creadores</string>
+    <string name="mirror_dwell_title">Distribución del tiempo</string>
+    <string name="mirror_topics_title">Dominio de temas</string>
+    <string name="mirror_topics_unavailable">El desglose por temas necesita la extracción en el dispositivo, que aún no está funcionando. Esto permanecerá vacío hasta entonces: el Espejo no se inventa temas.</string>
+
+    <plurals name="mirror_in_a_row">
+        <item quantity="one">%1$d seguido · %2$s</item>
+        <item quantity="other">%1$d seguidos · %2$s</item>
+    </plurals>
+
+    <string name="mirror_dwell_skipped">Saltados</string>
+    <string name="mirror_dwell_brief">Breves</string>
+    <string name="mirror_dwell_engaged">Con interés</string>
+    <string name="mirror_dwell_deep">En profundidad</string>
+
+    <string name="mirror_app_other">Otras</string>
+    <string name="mirror_stat_description">%1$s: %2$s</string>
+    <plurals name="mirror_watch_count_spoken">
+        <item quantity="one">%1$d visualización, %2$s</item>
+        <item quantity="other">%1$d visualizaciones, %2$s</item>
+    </plurals>
+    <plurals name="mirror_in_a_row_spoken">
+        <item quantity="one">%1$d seguido, %2$s</item>
+        <item quantity="other">%1$d seguidos, %2$s</item>
+    </plurals>
+    <string name="format_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="format_duration_minutes">%1$d min</string>
+    <string name="format_duration_seconds">%1$d s</string>
+</resources>

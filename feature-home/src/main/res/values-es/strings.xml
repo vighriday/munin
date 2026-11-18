@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spanish (es). MACHINE-DRAFTED, pending native review. -->
+<resources>
+    <plurals name="home_memories_captured">
+        <item quantity="one">%1$d recuerdo capturado</item>
+        <item quantity="other">%1$d recuerdos capturados</item>
+    </plurals>
+
+    <string name="home_loading">Cargando tu memoria en el dispositivo…</string>
+    <string name="home_empty">Aún no se ha capturado nada. Activa la captura y empieza a desplazarte: todo se queda en este dispositivo.</string>
+    <string name="home_recent">Recientes</string>
+
+    <string name="home_today_title">Hoy</string>
+    <plurals name="home_today_count">
+        <item quantity="one">%1$d reel capturado hoy</item>
+        <item quantity="other">%1$d reels capturados hoy</item>
+    </plurals>
+    <string name="home_top_topics">Temas principales: %1$s</string>
+    <plurals name="home_fresh_cards">
+        <item quantity="one">%1$d ficha nueva lista en Conocimiento</item>
+        <item quantity="other">%1$d fichas nuevas listas en Conocimiento</item>
+    </plurals>
+    <string name="home_memory_description">%1$s. De %2$s.</string>
+</resources>

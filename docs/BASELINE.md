@@ -87,3 +87,4 @@ Work added after the baseline, oldest first.
 | --- | --- | --- |
 | 2026-11-18 | CI runs the full verification gate; debug APKs are uploaded only from `main`, for three days | [#1](https://github.com/vighriday/munin/pull/1) |
 | 2026-11-18 | Apache-2.0 license, README, and architecture, privacy, baseline and contributing docs | [#2](https://github.com/vighriday/munin/pull/2) |
+| 2026-11-18 | Raven launcher icon, with a monochrome layer for themed icons | [#3](https://github.com/vighriday/munin/pull/3) |

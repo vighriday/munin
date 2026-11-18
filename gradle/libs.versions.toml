@@ -2,18 +2,18 @@
 ## versions. No module may hardcode a version.
 
 [versions]
-agp = "8.7.3"
-kotlin = "2.0.21"
-ksp = "2.0.21-1.0.28"
+agp = "8.13.2"
+kotlin = "2.3.21"
+ksp = "2.3.14"
 coroutines = "1.9.0"
-hilt = "2.52"
+hilt = "2.58"
 hiltExt = "1.2.0"
 androidxCore = "1.13.1"
 lifecycle = "2.8.7"
 activityCompose = "1.9.3"
 navigationCompose = "2.8.3"
 composeBom = "2024.10.01"
-room = "2.6.1"
+room = "2.8.5"
 sqlcipher = "4.6.1"
 sqlite = "2.4.0"
 datastore = "1.1.1"
@@ -29,7 +29,7 @@ androidxTestCore = "1.6.1"
 androidxTestRunner = "1.6.2"
 espresso = "3.6.1"
 ktlintPlugin = "12.1.1"
-detekt = "1.23.7"
+detekt = "1.23.8"
 foojay = "0.8.0"
 
 # ─── On-device ML (Google AI Edge / MediaPipe Tasks) ──────────────────────────
@@ -66,7 +66,6 @@ mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition"
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
 compose-gradlePlugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }
-ksp-gradlePlugin = { group = "com.google.devtools.ksp", name = "com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
 detekt-gradlePlugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }
 ktlint-gradlePlugin = { group = "org.jlleitschuh.gradle", name = "ktlint-gradle", version.ref = "ktlintPlugin" }
 

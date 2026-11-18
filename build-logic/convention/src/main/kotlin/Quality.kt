@@ -28,4 +28,15 @@ fun Project.configureQuality() {
             config.setFrom(projectConfig)
         }
     }
+
+    // detekt 1.23 embeds the Kotlin 2.0.21 compiler and refuses to run against any other version.
+    // The project's Kotlin plugin would otherwise align detekt's own classpath to the project's
+    // newer Kotlin, so pin detekt's configuration back to the compiler it was built with.
+    configurations.matching { it.name == "detekt" }.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "org.jetbrains.kotlin") useVersion(DETEKT_KOTLIN_VERSION)
+        }
+    }
 }
+
+private const val DETEKT_KOTLIN_VERSION = "2.0.21"

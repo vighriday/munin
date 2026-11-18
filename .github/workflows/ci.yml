@@ -25,11 +25,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # setup-android's default package list still names the retired `tools` package, which
+      # makes sdkmanager fail, so list exactly what the build needs.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-
-      - name: Install SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4

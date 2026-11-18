@@ -25,32 +25,29 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # setup-android's default package list still names the retired `tools` package, which
+      # makes sdkmanager fail, so list exactly what the build needs.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-
-      - name: Install SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # ─── Gates. Each blocks merge. ───
-      - name: ktlint (format)
-        run: ./gradlew ktlintCheck --stacktrace
+      # ─── The gate. The same command every change must pass locally. ───
+      # `check` runs ktlint, detekt, the unit tests, Android lint and t3Guard.
+      - name: Verify
+        run: ./gradlew check compileDebugAndroidTestKotlin assembleDebug assembleRelease --stacktrace
 
-      - name: detekt (static analysis)
-        run: ./gradlew detekt --stacktrace
-
-      - name: Unit tests
-        run: ./gradlew test --stacktrace
-
-      - name: Assemble debug APK
-        run: ./gradlew assembleDebug --stacktrace
-
+      # Only pushes to main publish the APK, and only for three days: at about
+      # 200 MB per upload, keeping one per run soon fills the account's Actions
+      # storage, and every upload after that fails the job.
       - name: Upload debug APK
-        if: success()
+        if: success() && github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: munin-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: warn
+          retention-days: 3

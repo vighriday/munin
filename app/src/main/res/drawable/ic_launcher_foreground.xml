@@ -3,8 +3,21 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- A ring — a simple placeholder mark for the "memory loop". -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,32 C41.85,32 32,41.85 32,54 C32,66.15 41.85,76 54,76 C66.15,76 76,66.15 76,54 C76,41.85 66.15,32 54,32 Z M54,44 C59.52,44 64,48.48 64,54 C64,59.52 59.52,64 54,64 C48.48,64 44,59.52 44,54 C44,48.48 48.48,44 54,44 Z" />
+    <!--
+        Munin, the raven of memory, perched on a branch. Drawn on a 108 grid, then scaled into the
+        66dp adaptive-icon safe zone by the group below, so no launcher mask clips the beak or tail.
+        Even-odd fill cuts the eye and the folded-wing line out of the silhouette.
+    -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.84"
+        android:scaleY="0.84"
+        android:translateX="-0.84"
+        android:translateY="-3.696">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M62,30 C71,29 81,33 86,40 C82,41.5 75,42 70,43.5 L69,46 L67.5,45.8 L68.5,48.5 L66.8,48.4 L67.6,51 C73,56 72,64 66,70 C61,75 54,77 47,77 L31,85.5 L25.5,82.5 L29,79 L38,70 C40,58 44,44 51,36 C54,30.5 57,29 62,30 Z M62.7,35.5 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0 Z M58,48 C60.5,59 54.5,68.5 42,74.5 C52.5,66.5 57,58.5 56.4,48.4 Z M54,76 h2.4 v9 h-2.4 Z M59.5,75 h2.4 v10 h-2.4 Z M38,85 h36 a1.4,1.4 0 0,1 0,2.8 h-36 a1.4,1.4 0 0,1 0,-2.8 Z" />
+    </group>
 </vector>

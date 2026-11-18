@@ -39,10 +39,14 @@ jobs:
       - name: Verify
         run: ./gradlew check compileDebugAndroidTestKotlin assembleDebug assembleRelease --stacktrace
 
+      # Only pushes to main publish the APK, and only for three days: at about
+      # 200 MB per upload, keeping one per run soon fills the account's Actions
+      # storage, and every upload after that fails the job.
       - name: Upload debug APK
-        if: success()
+        if: success() && github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: munin-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: warn
+          retention-days: 3

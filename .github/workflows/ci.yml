@@ -34,18 +34,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # ─── Gates. Each blocks merge. ───
-      - name: ktlint (format)
-        run: ./gradlew ktlintCheck --stacktrace
-
-      - name: detekt (static analysis)
-        run: ./gradlew detekt --stacktrace
-
-      - name: Unit tests
-        run: ./gradlew test --stacktrace
-
-      - name: Assemble debug APK
-        run: ./gradlew assembleDebug --stacktrace
+      # ─── The gate. The same command every change must pass locally. ───
+      # `check` runs ktlint, detekt, the unit tests, Android lint and t3Guard.
+      - name: Verify
+        run: ./gradlew check compileDebugAndroidTestKotlin assembleDebug assembleRelease --stacktrace
 
       - name: Upload debug APK
         if: success()

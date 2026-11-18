@@ -1,0 +1,89 @@
+# Baseline and hackathon work
+
+This page records which parts of Munin existed before this repository was created, and what has been built since.
+
+## The baseline
+
+The repository's first commit, [`8c85610`](https://github.com/vighriday/munin/commit/8c856104541f764bb6b532dfd6d358b3a3703cee), imports code written between July and September 2026 in an earlier private project by the same author. It was brought over under the new name, Munin, with mechanical changes only:
+
+- package, class, build-plugin, resource and identifier names were renamed;
+- code comments that pointed at documents which weren't carried over were removed or rewritten in plain words;
+- test fixtures that held real account handles or messages now use synthetic values of the same shape.
+
+None of these changes alter how the app behaves. Everything in that commit predates this repository; every later commit is new work.
+
+## What the baseline contains
+
+### Capture
+
+- A read-only accessibility service limited to the Instagram and YouTube apps.
+- A fail-closed surface classifier that denies comment sheets, chats and inboxes, stories, chat-shaped text and feeds before it will accept positive proof of a Reels or Shorts player.
+- A guard that skips any window with password, one-time-code, payment-card or text-entry fields.
+- Adapters for Instagram Reels (by view id) and YouTube Shorts (by content description, independent of UI language), plus a generic fallback that is deliberately disabled.
+- Per-app capture switches enforced inside the capture path, a foreground capture service with a notification, and resume-after-reboot only when capture was already on.
+- An opt-in screen-reading tier (MediaProjection) that keeps only derived data. Its OCR step is still a placeholder.
+
+### Segmentation
+
+- A per-session reel state machine that confirms, times and closes each reel, with dwell buckets and a transparent attention score.
+
+### Extraction
+
+- Realtime, deterministic extraction: a caption-based summary and topic behind a grounding check, content-type classification, typed extractors for recipes and products, a keyword sensitivity classifier, and per-field confidence and provenance.
+- Deduplication by content fingerprint, so watching a reel again updates one memory.
+- A deferred worker that upgrades summaries through an LLM ladder with a deterministic fallback, behind thermal and battery checks.
+- Device tiering, a model catalog, and offline model installation with integrity checking.
+
+### Vault
+
+- A Room database on SQLCipher (schema version 11) with a Keystore-wrapped key, full-text search, text and vision vector indexes, a memory graph and a crash-safe ingestion queue.
+- Deleting a single memory, erasing everything, and an optional retention window.
+
+### Recall search
+
+- Four-leg hybrid retrieval (semantic, lexical, behavioral and graph) merged with Reciprocal Rank Fusion.
+
+### Mirror
+
+- Descriptive viewing statistics: top creators, an hour-of-day pattern and peak hour, the dwell distribution, replay rate, late-night share, the split between apps, runs of reels from the same creator, and the share of watched reels that became memories.
+
+### Knowledge surfaces
+
+- Cards with confidence chips and links back to the source reel, where any value can be marked as wrong.
+- Creator, topic and entity pages, a knowledge index with suggestions, and a revisit queue.
+
+### Reflection surfaces
+
+- Recall Challenge, a quiz built only from high-confidence facts, with real values from other memories as the wrong answers.
+- Replay, which steps through a session's reels with their extracted text.
+- What Changed, a week-over-week comparison.
+
+### Settings and privacy controls
+
+- Start and stop capture, per-app switches, a biometric app lock, retention, erase everything, on-device model install, and a consent switch for on-device sharing.
+- Onboarding, including help with Android's restricted-settings prompt for sideloaded apps, and a setup console that shows what is switched on and what the app has just done.
+
+### Backup and restore
+
+- Passphrase-encrypted export (PBKDF2-HMAC-SHA256 and AES-256-GCM, with an authenticated header) and merge-only restore.
+
+### Observability
+
+- A telemetry bus, a live health snapshot and an audit trail stored in the encrypted database.
+- The God View diagnostics screen, the Consumed watch history, allowlist-redacted JSON export, a local crash log, and debug-only structure dumps and self-checks.
+
+### Platform and build
+
+- Adaptive navigation for phones, foldables and tablets; English plus a machine-drafted Spanish translation; Compose UI tests that run on the JVM.
+- Gradle convention plugins, ktlint, detekt, Android lint, the `t3Guard` build gate, and a release signing configuration.
+
+What has and hasn't been proven on a real phone is listed in the status table in the [README](../README.md#status).
+
+## Built during the Firebase #BuildHybridAI hackathon
+
+Work added after the baseline, oldest first.
+
+| Date | Change | PR |
+| --- | --- | --- |
+| 2026-11-18 | CI runs the full verification gate; debug APKs are uploaded only from `main`, for three days | [#1](https://github.com/vighriday/munin/pull/1) |
+| 2026-11-18 | Apache-2.0 license, README, and architecture, privacy, baseline and contributing docs | [#2](https://github.com/vighriday/munin/pull/2) |

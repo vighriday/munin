@@ -88,6 +88,8 @@ cd munin
   sdk.dir=<path to your Android SDK>
   ```
 
+Cloud AI is optional. A build without a Firebase project runs entirely on the phone; [CONTRIBUTING.md](CONTRIBUTING.md#build-environment) lists the values that connect one.
+
 The pinned Gradle version comes from the [wrapper](gradle/wrapper/gradle-wrapper.properties), so there is no separate Gradle installation.
 
 **Install on a phone.** By default the APK carries native libraries for four ABIs and comes close to 200 MB. The opt-in ABI filter builds a much smaller APK for your device:
@@ -103,7 +105,7 @@ Accepted values are `arm64-v8a`, `armeabi-v7a`, `x86` and `x86_64`, comma-separa
 
 ### First run
 
-1. Unlock your phone before opening Munin, then complete onboarding.
+1. Open Munin and complete onboarding.
 2. Enable Munin's accessibility service and start capture from the setup console. On Android 13 and later, Android may ask you to allow restricted settings for the sideloaded app first.
 3. Watch a few Instagram Reels and return to Munin. Check Consumed for watch history and Mirror for viewing patterns, then try a word from a captured caption in Recall.
 4. Leave model installation and visual capture off for this first pass. Caption-based capture works without them; OCR is still a placeholder.
@@ -152,6 +154,7 @@ This is early software. "Proven on a phone" means the feature has run end to end
 | YouTube Shorts capture | Unit-tested | Language-independent detection, tested against constructed fixtures; not yet proven on a phone. |
 | Recall, knowledge pages, Recall Challenge, Replay, weekly view | Unit-tested | |
 | Onboarding, setup console, Settings, app lock | Unit-tested | Screens are covered by Compose UI tests that run on the JVM. |
+| Privacy modes and the Firebase connection | Unit-tested | Sealed is the default. Remote Config and App Check have not yet run against a live Firebase project. |
 | Delete, erase, retention sweep, backup and restore | Unit-tested | Not yet run against a real encrypted database on a phone. |
 | Deferred extraction and on-device models | Unit-tested | Installing and verifying a model file is tested; loading a real model on hardware is not proven. |
 | Opt-in screen reading (MediaProjection) | Partial | Frames pass the same gates and are then discarded, but OCR is a placeholder that returns no text, and the vision model has no install path yet. |
@@ -170,8 +173,9 @@ Known issues:
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Modules, data flow, on-device ML, storage and encryption, observability, build conventions |
 | [docs/PRIVACY.md](docs/PRIVACY.md) | What is read and what never is, encryption, your controls, known limits |
 | [docs/BASELINE.md](docs/BASELINE.md) | What existed before this repository, and what has been built since |
-| [docs/design/hybrid-ai.md](docs/design/hybrid-ai.md) | Proposed consent-aware hybrid AI and web architecture; a design for review, not shipped features |
+| [docs/design/hybrid-ai.md](docs/design/hybrid-ai.md) | The consent-aware hybrid AI and web design and its delivery order. The privacy router, the privacy modes and the Firebase foundation are built; the rest is still to come |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Build setup, project rules, device testing, commit style |
+| [web/README.md](web/README.md) | The web workspace: the TypeScript privacy router and its checks |
 
 ## Contributing
 

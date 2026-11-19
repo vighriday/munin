@@ -31,7 +31,7 @@ The full picture is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 - **Only the player.** Munin reads the Reels and Shorts players inside Instagram and YouTube. DMs and chats, stories, comment threads, feeds, search, profiles and every other app are never captured. When it isn't sure, it captures nothing.
 - **Read-only.** The accessibility service never taps, types, scrolls or acts in any app. A build task, `t3Guard`, fails the build if gesture or node-action code shows up in the source.
-- **Nothing can leave.** The app declares no INTERNET permission, so it has no way to send data. There is no account, no server and no analytics.
+- **You choose what can leave.** In Sealed mode, the default, nothing leaves the phone. In Balanced or Boost, a build connected to a Firebase project fetches Munin's AI settings from Firebase Remote Config, and nothing from your memories goes with them. There is no account, no server of Munin's own and no analytics.
 - **Encrypted at rest.** Memories live in a SQLCipher database whose key is wrapped by a key held in the Android Keystore.
 - **You decide.** Start and stop capture, switch either app off, choose how long memories are kept, delete one memory or all of them, put the app behind biometrics or your screen lock, and export an encrypted backup.
 

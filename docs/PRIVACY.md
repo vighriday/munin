@@ -1,12 +1,12 @@
 # Privacy
 
-Munin exists to remember what you watched, so it has to read your screen. This document explains exactly what it reads, what it never reads, why nothing leaves the phone, how stored data is protected, what you control, and where the current code falls short. It describes the code as it is today. Anything unproven or incomplete is marked as such.
+Munin exists to remember what you watched, so it has to read your screen. This document explains exactly what it reads, what it never reads, what may leave the phone and when, how stored data is protected, what you control, and where the current code falls short. It describes the code as it is today. Anything unproven or incomplete is marked as such.
 
 ## Summary
 
 - Munin reads only the Reels player in Instagram and the Shorts player in YouTube, and only while you have capture switched on.
 - It never acts inside another app: no taps, typing, scrolling or gestures. A build check enforces this.
-- It declares no INTERNET permission, so it can't send anything off the phone.
+- Its only network service is Firebase, and in Sealed mode, the default, it contacts nothing. Your memories, searches and images are never sent anywhere.
 - Memories are kept in an encrypted database whose key is protected by the Android Keystore.
 - You can stop capture, switch either app off, set a retention window, delete memories, lock the app and make encrypted backups.
 
@@ -109,18 +109,22 @@ These are the permissions in the app's merged manifest:
 
 Accessibility access is a separate grant that you give in system settings.
 
-### No network
+### Network
 
-- The bundled ML libraries add `INTERNET` and `ACCESS_NETWORK_STATE` to the manifest. Munin's manifest removes both at merge time (`tools:node="remove"`). Without the INTERNET permission, an app can't open network sockets.
-- The telemetry transport components that those libraries inject are removed as well.
+- Munin holds `INTERNET` and `ACCESS_NETWORK_STATE` for one service, Firebase. Firebase is initialized in code; its automatic startup provider is removed from the manifest, so nothing starts on its own.
+- **Privacy modes.** Settings offers Sealed, Balanced and Boost.
+  - **Sealed** is the default until you choose otherwise. In Sealed, no Firebase cloud app is created and nothing is contacted.
+  - In **Balanced** or **Boost**, a build that carries a Firebase project fetches its AI settings from Firebase Remote Config (which cloud model to use, whether cloud and on-device AI are on, and the daily and input budgets), at most every 12 hours while online. Before the first fetch, Firebase registers an installation ID, a random identifier for this install of the app. These requests carry that ID, the app's package name, version and signing-certificate fingerprint, the store it was installed from, the Firebase library versions, and the phone's brand, model, Android version, language, region and time zone. They carry nothing from your memories.
+- The telemetry transport components that the bundled ML libraries inject are removed.
 - Cleartext traffic is disabled.
-- There is no account, no server, no analytics library and no crash reporter. Crashes go to a local log.
+- There is no account, no server of Munin's own, no analytics library and no crash reporter. Crashes go to a local log.
 
 ### What can leave the phone, and only when you do it
 
 | When you | What leaves | Protection |
 | --- | --- | --- |
 | Back up | A `.munin` file, saved through the system file picker wherever you choose | Encrypted with your passphrase (see [Backups](#backups)) |
+| Choose Balanced or Boost | Firebase installation and Remote Config requests, as described under [Network](#network) | HTTPS |
 | Export the audit trail from the God View | A JSON file, handed to the system share sheet | Not encrypted. The audit trail records what components did (health changes, counts, refused screens) rather than memory content; attribute values pass an allowlist and numbers are scrubbed from messages before export |
 
 ### Model files

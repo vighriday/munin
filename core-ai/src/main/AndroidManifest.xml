@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- NetworkStateMonitor reads whether the phone is online and whether the connection is metered, so
+         Remote Config is never tried offline. Reading the network's state sends nothing anywhere. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+</manifest>

@@ -210,8 +210,9 @@ class KeystorePassphraseProviderTest {
         val provider = provider(ctx, vault = vault, enc = enc)
         assertThrows(VaultKeyLostException::class.java) { provider.getOrCreatePassphrase() }
 
+        // The old key file is still unreadable when the confirmed reset runs; the reset writes a new one
+        // without reading it.
         recovery.confirmReset()
-        enc.decryptFailure = null // the fresh key file written by the reset reads normally
         val dek = provider.getOrCreatePassphrase()
 
         assertThat(dek).hasLength(32)
@@ -221,11 +222,38 @@ class KeystorePassphraseProviderTest {
         assertThat(recovery.state.value).isEqualTo(VaultRecoveryState.Healthy)
 
         // Later opens read the fresh key; nothing is deleted again.
+        enc.decryptFailure = null
         vault.deleted = false
         dbFile().writeText("new pages")
         assertThat(provider.getOrCreatePassphrase()).isEqualTo(dek)
         assertThat(vault.deleted).isFalse()
         assertThat(dbFile().exists()).isTrue()
+    }
+
+    @Test
+    fun `a reset confirmed for a key that reads again is dropped, so a later loss asks again`() {
+        val ctx = context()
+        provider(ctx).getOrCreatePassphrase()
+        dbFile().writeText("encrypted pages")
+        val vault = FakeKeyVault(fixedKey)
+        val enc = ProgrammableEncryptor().apply { decryptFailure = AEADBadTagException("bad tag") }
+        val provider = provider(ctx, vault = vault, enc = enc)
+        assertThrows(VaultKeyLostException::class.java) { provider.getOrCreatePassphrase() }
+        recovery.confirmReset()
+
+        // The key reads again before the reset ran (a passing Keystore fault): nothing is deleted.
+        enc.decryptFailure = null
+        provider.getOrCreatePassphrase()
+        assertThat(vault.deleted).isFalse()
+        assertThat(dbFile().exists()).isTrue()
+        assertThat(recovery.state.value).isEqualTo(VaultRecoveryState.Healthy)
+
+        // A later loss is reported again instead of wiping on the stale confirmation.
+        enc.decryptFailure = AEADBadTagException("bad tag")
+        assertThrows(VaultKeyLostException::class.java) { provider.getOrCreatePassphrase() }
+        assertThat(vault.deleted).isFalse()
+        assertThat(dbFile().exists()).isTrue()
+        assertThat(recovery.state.value).isEqualTo(VaultRecoveryState.KeyLost(KeyLossReason.WRAPPED_KEY_UNREADABLE))
     }
 
     @Test

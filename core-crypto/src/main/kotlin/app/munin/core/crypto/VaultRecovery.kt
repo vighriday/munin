@@ -49,4 +49,13 @@ class VaultRecovery
         /** Takes the confirmation, if there is one, so the reset runs once; the state returns to healthy. */
         internal fun consumeResetConfirmation(): Boolean =
             _state.compareAndSet(VaultRecoveryState.ResetConfirmed, VaultRecoveryState.Healthy)
+
+        /**
+         * The key material opened. A loss reported earlier was a passing fault and no longer holds, and a
+         * reset confirmed for it no longer applies: dropping the confirmation means a later loss is
+         * reported to the user again, instead of wiping the vault on a stale answer.
+         */
+        internal fun markOpened() {
+            _state.value = VaultRecoveryState.Healthy
+        }
     }

@@ -29,4 +29,17 @@ class VaultRecoveryTest {
         assertThat(recovery.consumeResetConfirmation()).isFalse()
         assertThat(recovery.state.value).isEqualTo(VaultRecoveryState.Healthy)
     }
+
+    @Test
+    fun `an open key clears a reported loss and a pending confirmation`() {
+        recovery.reportKeyLost(KeyLossReason.KEY_INVALIDATED)
+        recovery.markOpened()
+        assertThat(recovery.state.value).isEqualTo(VaultRecoveryState.Healthy)
+
+        recovery.reportKeyLost(KeyLossReason.KEY_INVALIDATED)
+        recovery.confirmReset()
+        recovery.markOpened()
+        assertThat(recovery.state.value).isEqualTo(VaultRecoveryState.Healthy)
+        assertThat(recovery.consumeResetConfirmation()).isFalse()
+    }
 }

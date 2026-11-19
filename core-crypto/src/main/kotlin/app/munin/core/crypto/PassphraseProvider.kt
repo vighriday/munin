@@ -76,7 +76,7 @@ class KeystorePassphraseProvider
             // key material and the whole vault was reset. Refuse without touching the Keystore or a file.
             if (deviceLock.isDeviceLocked()) throw VaultLockedException()
             return try {
-                unwrapOrCreate()
+                unwrapOrCreate().also { recovery.markOpened() }
             } catch (e: RecoverableCryptoFailure) {
                 // The phone may have locked between the check above and the unwrap: still not key loss.
                 if (deviceLock.isDeviceLocked()) throw VaultLockedException(e)

@@ -71,10 +71,15 @@
         </provider>
 
         <!-- Firebase is initialized in code, and only as the privacy mode allows, so its automatic startup
-             provider must not run. -->
+             provider must not run.
+
+             tools:ignore="MissingClass" because Firebase is an implementation detail of :core-ai, so the
+             provider class is on the app's runtime classpath (where the manifest merger adds the provider
+             and this directive removes it) but not on the compile classpath that lint checks. -->
         <provider
             android:name="com.google.firebase.provider.FirebaseInitProvider"
             android:authorities="${applicationId}.firebaseinitprovider"
+            tools:ignore="MissingClass"
             tools:node="remove" />
 
         <!-- Strip the Google Clearcut/CCT telemetry transport injected transitively by MediaPipe/ML Kit.

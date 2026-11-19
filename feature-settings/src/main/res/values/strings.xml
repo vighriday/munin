@@ -3,6 +3,20 @@
 <resources>
     <string name="settings_title">Settings &amp; Privacy</string>
 
+    <!-- AI and your privacy -->
+    <string name="privacy_mode_title">AI and your privacy</string>
+    <string name="privacy_mode_sealed_title">Sealed</string>
+    <string name="privacy_mode_sealed_body">Nothing leaves this phone. AI runs on the phone, or Munin answers with its built-in rules.</string>
+    <string name="privacy_mode_balanced_title">Balanced (recommended)</string>
+    <string name="privacy_mode_balanced_body">A creator\'s public words, such as captions, may go to Gemini in the cloud when it does the job better. Your history, searches and images stay on this phone.</string>
+    <string name="privacy_mode_boost_title">Boost</string>
+    <string name="privacy_mode_boost_body">Balanced, plus: when this phone has no AI model, a reduced form of a personal request may go to Gemini: totals only, or the question you typed and nothing from your history.</string>
+    <string name="cloud_status_ready">Cloud: ready · %1$s</string>
+    <string name="cloud_status_not_configured">Cloud: not configured in this build</string>
+    <string name="cloud_status_sealed">Cloud: off in Sealed mode</string>
+    <string name="cloud_status_switched_off">Cloud: switched off remotely</string>
+    <string name="privacy_mode_terms">Cloud AI requests use the free tier of the Gemini Developer API. Under its terms, Google may use what is sent, and the answers, to improve its products, and people may review it. That is why your history and your images never go there.</string>
+
     <!-- What Munin captures -->
     <string name="settings_capture_title">What Munin captures</string>
     <string name="settings_capture_body">Only the Reels and Shorts players in the apps you allow below. Stories, DMs, chats, comments, and every other app are never read.</string>
@@ -22,7 +36,7 @@
 
     <!-- Where data lives -->
     <string name="settings_storage_title">Where your data lives</string>
-    <string name="settings_storage_body">Everything stays on this phone, in an encrypted database. Munin has no account, no server, and no network permission — there is nowhere for your memories to be sent, even by accident.</string>
+    <string name="settings_storage_body">Everything Munin saves stays on this phone, in an encrypted database. There is no account and no copy on any server, and your history and your images are never sent anywhere.</string>
 
     <!-- Backup &amp; restore -->
     <string name="backup_title">Backup &amp; restore</string>
@@ -42,7 +56,7 @@
 
     <!-- On-device AI model install (offline, user-picked file) -->
     <string name="model_title">On-device AI</string>
-    <string name="model_why">Munin has no internet permission, so it cannot download its own AI model &#8212; that is what lets it promise nothing leaves your phone. To use the smarter features, download the model file yourself and hand it to Munin here.</string>
+    <string name="model_why">The smarter on-device features need an AI model file. Download it yourself and hand it to Munin here; the file stays on this phone and the model runs entirely on it.</string>
     <string name="model_not_needed">This phone runs Munin\x27s lightweight mode, which needs no download. Capture and search work fully; only the deeper summaries are skipped, because a model that size would run too slowly here to be worth it.</string>
     <string name="model_status_ready">Installed and verified</string>
     <string name="model_status_absent">Not installed yet</string>

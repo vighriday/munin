@@ -17,6 +17,10 @@ import javax.inject.Singleton
  * unwrapped, handed to SQLCipher, mirrored into the [VaultSession] RAM boundary, and
  * the provider's own transient copy is zeroized before this call returns. Nothing here
  * retains the plaintext DEK for the process lifetime.
+ *
+ * Unwrapping never destroys data on its own. A locked phone throws [VaultLockedException] and changes
+ * nothing; unreadable key material throws [VaultKeyLostException] and is reset only after the user
+ * confirms a fresh vault through [VaultRecovery].
  */
 interface PassphraseProvider {
     /**
@@ -24,6 +28,9 @@ interface PassphraseProvider {
      * caller MUST zeroize the returned array once SQLCipher has copied it. The same DEK
      * is also installed into [VaultSession] so the lock lifecycle can wipe it on
      * background / screen-off / panic.
+     *
+     * @throws VaultLockedException while the phone is locked.
+     * @throws VaultKeyLostException when the key material can't be read and no reset is confirmed.
      */
     fun getOrCreatePassphrase(): ByteArray
 
@@ -45,6 +52,8 @@ class KeystorePassphraseProvider
         private val session: VaultSession,
         private val appLock: AppLockController,
         private val resetSignal: VaultResetSignal,
+        private val deviceLock: DeviceLockProbe,
+        private val recovery: VaultRecovery,
     ) : PassphraseProvider {
         @Volatile override var keySecurityLevel: KeySecurityLevel? = null
             private set
@@ -62,20 +71,33 @@ class KeystorePassphraseProvider
             check(appLock.isVaultAccessPermitted()) {
                 "vault is app-locked — authenticate before the DEK can be unwrapped"
             }
+            // A locked phone is not a broken key. The DEK-wrap key requires an unlocked device, so any
+            // Keystore call now would fail, and before this check that failure was mistaken for lost
+            // key material and the whole vault was reset. Refuse without touching the Keystore or a file.
+            if (deviceLock.isDeviceLocked()) throw VaultLockedException()
             return try {
-                unwrapOrCreate()
+                unwrapOrCreate().also { recovery.markOpened() }
             } catch (e: RecoverableCryptoFailure) {
+                // The phone may have locked between the check above and the unwrap: still not key loss.
+                if (deviceLock.isDeviceLocked()) throw VaultLockedException(e)
                 // The crypto-open recovery boundary. The key material became permanently unreadable
-                // (invalidated Keystore key, bad-tag from a restored/corrupt key file, unusable
-                // Keystore, or a truncated key file). Rather than let this escape the Hilt @Provides
-                // and crash on EVERY launch forever with no reset path, we reset the vault: wipe the
-                // poisoned key + the now-undecryptable DB, re-provision a fresh empty vault, and latch
-                // a signal so the UI can tell the user their old memories were lost. The old data was
-                // ALREADY unrecoverable — the key that decrypts it is gone — so this loses nothing that
-                // was still readable; it just lets the app open.
+                // (invalidated Keystore key, bad-tag from a restored/corrupt key file, unusable Keystore,
+                // or a truncated key file). The old data can no longer be decrypted on this phone, but
+                // whether to start over is the user's decision: report the loss and stop, unless the user
+                // has already confirmed a fresh vault on the key-recovery screen.
+                if (!recovery.consumeResetConfirmation()) {
+                    recovery.reportKeyLost(e.reason)
+                    throw VaultKeyLostException(e.reason, e)
+                }
                 resetVaultMaterial()
                 resetSignal.markReset()
-                unwrapOrCreate() // fresh key + fresh DEK — cannot recurse (nothing to fail-to-decrypt)
+                try {
+                    unwrapOrCreate() // fresh key + fresh DEK
+                } catch (fresh: RecoverableCryptoFailure) {
+                    // Even a brand-new key can't be made (a fundamentally broken Keystore): report it.
+                    recovery.reportKeyLost(fresh.reason)
+                    throw VaultKeyLostException(fresh.reason, fresh)
+                }
             }
         }
 
@@ -92,7 +114,7 @@ class KeystorePassphraseProvider
                 } catch (e: KeyGenerationException) {
                     // This device's Keystore cannot produce a usable key with the existing alias —
                     // a reset (which deletes the alias) is the only way forward.
-                    throw RecoverableCryptoFailure("key generation failed", e)
+                    throw RecoverableCryptoFailure(KeyLossReason.KEYSTORE_UNUSABLE, "key generation failed", e)
                 }
             // Report the REAL backing level instead of assuming hardware. On an
             // emulator/rooted/broken Keystore the key may be SOFTWARE-backed; surfacing it here (and via
@@ -107,13 +129,25 @@ class KeystorePassphraseProvider
                         encryptor.decrypt(key, file.readBytes())
                     } catch (e: AEADBadTagException) {
                         // Wrong key (restored file under a new Keystore key) or corrupt/truncated file.
-                        throw RecoverableCryptoFailure("wrapped DEK failed authentication", e)
+                        throw RecoverableCryptoFailure(
+                            KeyLossReason.WRAPPED_KEY_UNREADABLE,
+                            "wrapped DEK failed authentication",
+                            e,
+                        )
                     } catch (e: GeneralSecurityException) {
                         // KeyPermanentlyInvalidatedException (lock-credential change) and friends.
-                        throw RecoverableCryptoFailure("wrapped DEK could not be unwrapped", e)
+                        throw RecoverableCryptoFailure(
+                            KeyLossReason.KEY_INVALIDATED,
+                            "wrapped DEK could not be unwrapped",
+                            e,
+                        )
                     } catch (e: IllegalArgumentException) {
                         // Envelope too short to hold IV+ciphertext — a partial write from a past crash.
-                        throw RecoverableCryptoFailure("wrapped DEK file is truncated", e)
+                        throw RecoverableCryptoFailure(
+                            KeyLossReason.WRAPPED_KEY_TRUNCATED,
+                            "wrapped DEK file is truncated",
+                            e,
+                        )
                     }
                 } else {
                     ByteArray(PASSPHRASE_BYTES)
@@ -181,6 +215,11 @@ class KeystorePassphraseProvider
 
 /**
  * Internal signal that the stored vault key material is permanently unreadable and the only forward
- * path is a vault reset. Never escapes [KeystorePassphraseProvider] — the recovery boundary catches it.
+ * path is a vault reset. Never escapes [KeystorePassphraseProvider] — the recovery boundary catches it
+ * and turns it into a [VaultKeyLostException] carrying [reason].
  */
-private class RecoverableCryptoFailure(message: String, cause: Throwable) : Exception(message, cause)
+private class RecoverableCryptoFailure(
+    val reason: KeyLossReason,
+    message: String,
+    cause: Throwable,
+) : Exception(message, cause)

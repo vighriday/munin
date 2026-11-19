@@ -534,6 +534,19 @@ class FakeMemoryDao : MemoryDao {
 
     override suspend fun deleteIngestionJobs(id: String) = Unit
 
+    override suspend fun linkIngestionJobToMemory(
+        spanId: String,
+        memoryId: String,
+    ) = Unit
+
+    override suspend fun deleteCaptureSessionIfEmpty(id: String) = Unit
+
+    override suspend fun deleteGraphEdgesForNode(nodeId: String) = Unit
+
+    override suspend fun deleteGraphNode(nodeId: String) = Unit
+
+    override suspend fun deleteOrphanGraphNodes() = Unit
+
     // --- Erase everything ---
     // `deleteAllMemories` clears the backing store so eraseEverything count-then-clear order is
     // actually exercised; the rest are no-ops for the same reason the per-id versions above are.
@@ -557,6 +570,12 @@ class FakeMemoryDao : MemoryDao {
     override suspend fun deleteAllFieldRedactions() = Unit
 
     override suspend fun deleteAllIngestionJobs() = Unit
+
+    override suspend fun deleteAllCaptureSessions() = Unit
+
+    override suspend fun deleteAllGraphEdges() = Unit
+
+    override suspend fun deleteAllGraphNodes() = Unit
 
     override suspend fun deleteAllMemories() {
         rows.clear()

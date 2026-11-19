@@ -59,6 +59,15 @@
     <string name="lock_prompt_title">Unlock Munin</string>
     <string name="lock_prompt_subtitle">Your memories are locked</string>
     <string name="lock_prompt_cancel">Cancel</string>
+    <string name="key_lost_title">Munin can\'t open your memories</string>
+    <string name="key_lost_reason_invalidated">Android reset the key that protects your memories. This happens when the phone\'s screen lock is removed or changed, and it means the memories saved before can\'t be decrypted on this phone anymore.</string>
+    <string name="key_lost_reason_unreadable">The key file that protects your memories can\'t be read. This happens after this phone is restored from another device\'s backup, or when the file is damaged.</string>
+    <string name="key_lost_reason_truncated">The key file that protects your memories was cut short, most likely by a crash while it was being saved.</string>
+    <string name="key_lost_reason_keystore">This phone\'s secure key storage isn\'t working, so Munin can\'t create a key to protect your memories.</string>
+    <string name="key_lost_way_forward">You can start a fresh, empty vault. If you made a backup, you can restore it afterwards from Settings.</string>
+    <string name="key_lost_confirm_body">This can\'t be undone. The memories that can no longer be read will be deleted from this phone.</string>
+    <string name="key_lost_action_start_fresh">Start a fresh vault</string>
+    <string name="key_lost_action_confirm">Delete them and start fresh</string>
 
     <!-- Top-level navigation. Presented as a bottom bar, a rail, or a drawer depending on the
          window size — the labels are the same words in every one. -->

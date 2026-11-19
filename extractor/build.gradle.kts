@@ -17,6 +17,7 @@ android {
 dependencies {
     api(project(":core-model"))
     implementation(project(":core-common"))
+    implementation(project(":core-crypto"))
     implementation(project(":core-ml"))
     implementation(project(":vault"))
     // The maintenance worker reads the user's retention window.

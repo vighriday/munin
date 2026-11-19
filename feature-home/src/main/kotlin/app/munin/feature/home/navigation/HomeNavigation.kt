@@ -12,6 +12,9 @@ const val HOME_ROUTE = "home"
  * (kept out of `:feature-home` to avoid depending on the Recorder's Android services). Top-level
  * navigation is handled by the bottom bar in the app's nav host, so Home takes no navigation callback.
  */
-fun NavGraphBuilder.homeScreen(header: @Composable () -> Unit = {}) {
-    composable(HOME_ROUTE) { HomeScreen(header = header) }
+fun NavGraphBuilder.homeScreen(
+    onOpenSettings: () -> Unit,
+    header: @Composable () -> Unit = {},
+) {
+    composable(HOME_ROUTE) { HomeScreen(onOpenSettings = onOpenSettings, header = header) }
 }

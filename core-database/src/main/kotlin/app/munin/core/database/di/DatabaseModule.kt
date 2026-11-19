@@ -6,6 +6,7 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import app.munin.core.crypto.PassphraseProvider
 import app.munin.core.crypto.VaultSession
+import app.munin.core.database.DeferredOpenHelperFactory
 import app.munin.core.database.MuninDatabase
 import app.munin.core.database.dao.AuditDao
 import app.munin.core.database.dao.CaptureEventDao
@@ -57,24 +58,24 @@ object DatabaseModule {
         passphraseProvider: PassphraseProvider,
         session: VaultSession,
     ): MuninDatabase {
-        ensureSqlCipherLoaded()
-        // SupportOpenHelperFactory retains the passphrase so it can (re)open the native connection —
-        // including reopening after a lock-driven close() below. We therefore hand it its OWN copy and
-        // do NOT wipe that copy: Room reopens through this same factory on the next DB access, and a
-        // zeroed key would corrupt that reopen. The separately-wiped RAM-boundary copy lives in
-        // VaultSession (zeroized on lock); this factory copy is the minimum key material an on-demand
-        // reopen requires. The material win of close-on-lock is flushing the *decrypted page cache*
-        // (megabytes of memories) from RAM, which is what the connection teardown achieves.
+        // The key is NOT unwrapped here. Hilt builds this database at every process start, including a
+        // start by WorkManager while the phone is locked, when the Keystore refuses the key. The deferred
+        // factory unwraps on the first real query instead, and a locked or lost key fails that query
+        // (callers check VaultGate first) rather than the whole process.
         //
-        // Accepted, by design: this resident factory copy is NOT the RAM-boundary
-        // guarantee and does not undermine it — SQLCipher itself keeps the key in native memory for the
-        // life of the open connection anyway, so wiping this JVM copy while a connection can reopen would
-        // be cosmetic. The guarantee is the *decrypted page cache* eviction on lock (above), now also on
-        // background-with-capture-off. Removing the on-demand-reopen capability to wipe this
-        // copy would break foreground use after a background lock; not worth a non-guarantee.
-        val dek = passphraseProvider.getOrCreatePassphrase()
-        val factory = SupportOpenHelperFactory(dek.copyOf())
-        java.util.Arrays.fill(dek, 0)
+        // SupportOpenHelperFactory retains its own copy of the key so it can reopen the native
+        // connection after a lock-driven close() below; the provider's copy is wiped once that copy
+        // exists. The material win of close-on-lock is flushing the decrypted page cache from RAM, which
+        // the connection teardown achieves. SQLCipher keeps the key in native memory for the life of an
+        // open connection anyway, so wiping the factory's JVM copy would be cosmetic.
+        val factory =
+            DeferredOpenHelperFactory(
+                passphrase = passphraseProvider::getOrCreatePassphrase,
+                delegate = { key ->
+                    ensureSqlCipherLoaded()
+                    SupportOpenHelperFactory(key)
+                },
+            )
         // The FTS index is now a Room-managed @Fts4 entity (created automatically on fresh
         // install, migrated in MIGRATION_2_3), so no onCreate callback is needed here.
         val db =

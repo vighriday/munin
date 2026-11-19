@@ -1,0 +1,9 @@
+{
+  // The tests read the shared vectors with Node's APIs. The router itself sees no Node or DOM types, so it stays free
+  // to run in a browser, an extension or Node.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["."]
+}

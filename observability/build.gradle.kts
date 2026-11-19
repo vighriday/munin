@@ -18,6 +18,7 @@ android {
 dependencies {
     api(project(":core-model"))
     implementation(project(":core-common"))
+    implementation(project(":core-crypto"))
     // The audit_log table lives in :core-database (single owner of Room / the encrypted DB);
     // this module maps over its AuditDao. No Room compiler needed here.
     implementation(project(":core-database"))

@@ -6,6 +6,9 @@ agp = "8.13.2"
 kotlin = "2.3.21"
 ksp = "2.3.14"
 coroutines = "1.9.0"
+kotlinxSerialization = "1.11.0"
+# Firebase BoM 35.2.0 pins App Check 20.1.0, Remote Config 24.0.1 and Firebase AI Logic 18.2.0.
+firebaseBom = "35.2.0"
 hilt = "2.58"
 hiltExt = "1.2.0"
 androidxCore = "1.13.1"
@@ -73,6 +76,16 @@ ktlint-gradlePlugin = { group = "org.jlleitschuh.gradle", name = "ktlint-gradle"
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "androidxCore" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+# Awaits Firebase's Task results from coroutines.
+kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "coroutines" }
+
+# ─── Firebase (versions from the BoM) ─────────────────────────────────────────
+firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
+firebase-appcheck = { group = "com.google.firebase", name = "firebase-appcheck" }
+firebase-appcheck-debug = { group = "com.google.firebase", name = "firebase-appcheck-debug" }
+firebase-appcheck-playintegrity = { group = "com.google.firebase", name = "firebase-appcheck-playintegrity" }
+firebase-config = { group = "com.google.firebase", name = "firebase-config" }
 
 lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
 lifecycle-process = { group = "androidx.lifecycle", name = "lifecycle-process", version.ref = "lifecycle" }

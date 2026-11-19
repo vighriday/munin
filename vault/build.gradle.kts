@@ -11,7 +11,8 @@ dependencies {
     api(project(":core-model"))
     implementation(project(":core-common"))
     implementation(project(":core-database"))
-    implementation(project(":core-crypto"))
+    // api: VaultHealth reports a lost key with its crypto-level reason.
+    api(project(":core-crypto"))
     implementation(project(":core-ml"))
     implementation(project(":observability"))
 

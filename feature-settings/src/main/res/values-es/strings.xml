@@ -3,6 +3,20 @@
 <resources>
     <string name="settings_title">Ajustes y privacidad</string>
 
+    <!-- La IA y tu privacidad -->
+    <string name="privacy_mode_title">La IA y tu privacidad</string>
+    <string name="privacy_mode_sealed_title">Sellado</string>
+    <string name="privacy_mode_sealed_body">Nada sale de este teléfono. La IA funciona en el teléfono, o Munin responde con sus reglas integradas.</string>
+    <string name="privacy_mode_balanced_title">Equilibrado (recomendado)</string>
+    <string name="privacy_mode_balanced_body">Las palabras públicas de un creador, como los subtítulos, pueden ir a Gemini en la nube cuando lo hace mejor. Tu historial, tus búsquedas y tus imágenes se quedan en este teléfono.</string>
+    <string name="privacy_mode_boost_title">Impulso</string>
+    <string name="privacy_mode_boost_body">Equilibrado y, además: cuando este teléfono no tiene un modelo de IA, una versión reducida de una solicitud personal puede ir a Gemini: solo totales, o la pregunta que escribiste y nada de tu historial.</string>
+    <string name="cloud_status_ready">Nube: lista · %1$s</string>
+    <string name="cloud_status_not_configured">Nube: no configurada en esta versión</string>
+    <string name="cloud_status_sealed">Nube: desactivada en modo Sellado</string>
+    <string name="cloud_status_switched_off">Nube: desactivada de forma remota</string>
+    <string name="privacy_mode_terms">Las solicitudes de IA a la nube usan el nivel gratuito de la API de Gemini para desarrolladores. Según sus términos, Google puede usar lo que se envía, y las respuestas, para mejorar sus productos, y algunas personas pueden revisarlo. Por eso tu historial y tus imágenes nunca van allí.</string>
+
     <string name="settings_capture_title">Qué captura Munin</string>
     <string name="settings_capture_body">Solo los reproductores de Reels y Shorts en las aplicaciones que permitas abajo. Las historias, los mensajes directos, los chats, los comentarios y cualquier otra aplicación nunca se leen.</string>
     <string name="settings_capture_app_description">Capturar lo que ves en %1$s.</string>
@@ -18,7 +32,7 @@
     <string name="settings_personal_context_description">Desactivado por defecto. Cuando está activado, otra aplicación de este teléfono puede pedir a Munin datos derivados (como tus temas recurrentes), nunca tus capturas originales.</string>
 
     <string name="settings_storage_title">Dónde se guardan tus datos</string>
-    <string name="settings_storage_body">Todo permanece en este teléfono, en una base de datos cifrada. Munin no tiene cuenta, ni servidor, ni permiso de red: no hay ningún lugar al que puedan enviarse tus recuerdos, ni siquiera por accidente.</string>
+    <string name="settings_storage_body">Todo lo que Munin guarda se queda en este teléfono, en una base de datos cifrada. No hay cuenta ni copia en ningún servidor, y tu historial y tus imágenes nunca se envían a ningún sitio.</string>
 
     <string name="backup_title">Copia de seguridad y restauración</string>
     <string name="backup_why">Tus recuerdos existen solo en este teléfono. Si lo pierdes, lo restableces, reinstalas Munin o vuelves a registrar tu huella, desaparecen para siempre. Una copia de seguridad es la única forma de recuperarlos.</string>
@@ -33,7 +47,7 @@
     <string name="backup_working">Procesando: puede tardar un rato si la colección es grande.</string>
 
     <string name="model_title">IA en el dispositivo</string>
-    <string name="model_why">Munin no tiene permiso de internet, así que no puede descargar su propio modelo de IA: eso es lo que le permite prometer que nada sale de tu teléfono. Para usar las funciones más avanzadas, descarga tú el archivo del modelo y entrégaselo a Munin aquí.</string>
+    <string name="model_why">Las funciones más avanzadas en el dispositivo necesitan un archivo de modelo de IA. Descárgalo tú y entrégaselo a Munin aquí; el archivo se queda en este teléfono y el modelo funciona por completo en él.</string>
     <string name="model_not_needed">Este teléfono usa el modo ligero de Munin, que no necesita ninguna descarga. La captura y la búsqueda funcionan por completo; solo se omiten los resúmenes más elaborados, porque un modelo de ese tamaño iría demasiado lento aquí.</string>
     <string name="model_status_ready">Instalado y verificado</string>
     <string name="model_status_absent">Todavía no instalado</string>

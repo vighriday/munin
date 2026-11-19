@@ -11,9 +11,9 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 /**
- * Wires the user-facing model installer. Munin has no network permission and cannot download its own
- * model, so the user supplies the file through the system picker; this joins the tier decision
- * ([DeviceProfile]) to the verified installer ([ModelProvisioner]) at the composition root.
+ * Wires the user-facing model installer: the user supplies a model file through the system picker, and
+ * this joins the tier decision ([DeviceProfile]) to the verified installer ([ModelProvisioner]) at the
+ * composition root.
  */
 @Module
 @InstallIn(SingletonComponent::class)

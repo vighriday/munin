@@ -45,4 +45,60 @@ class KeywordSensitivityClassifierTest {
         assertThat(classifier.classify("saving into my bank account for my child"))
             .isEqualTo(SensitivityCategory.MINOR)
     }
+
+    @Test
+    fun `Hindi health text is classified HEALTH`() {
+        assertThat(classifier.classify("मुझे शुगर की बीमारी है, ये डाइट फॉलो करें"))
+            .isEqualTo(SensitivityCategory.HEALTH)
+    }
+
+    @Test
+    fun `Hinglish loan text is classified FINANCIAL`() {
+        assertThat(classifier.classify("loan ki EMI kaise kam karein")).isEqualTo(SensitivityCategory.FINANCIAL)
+    }
+
+    @Test
+    fun `Hinglish text about a child is classified MINOR`() {
+        assertThat(classifier.classify("mera beta pehli baar school gaya")).isEqualTo(SensitivityCategory.MINOR)
+    }
+
+    @Test
+    fun `Spanish health text is classified HEALTH`() {
+        assertThat(classifier.classify("tratamiento para la diabetes")).isEqualTo(SensitivityCategory.HEALTH)
+    }
+
+    @Test
+    fun `Spanish matches with or without accents`() {
+        assertThat(classifier.classify("diagnostico de ansiedad")).isEqualTo(SensitivityCategory.HEALTH)
+        assertThat(classifier.classify("guarda mi contraseña aquí")).isEqualTo(SensitivityCategory.PERSONAL)
+        assertThat(classifier.classify("guarda mi contrasena aqui")).isEqualTo(SensitivityCategory.PERSONAL)
+    }
+
+    @Test
+    fun `benign Hindi, Hinglish and Spanish recipes are NONE`() {
+        assertThat(classifier.classify("दाल मखनी बनाने का आसान तरीका")).isEqualTo(SensitivityCategory.NONE)
+        assertThat(classifier.classify("ghar pe banao ye dal makhani bilkul aasan hai"))
+            .isEqualTo(SensitivityCategory.NONE)
+        assertThat(classifier.classify("receta fácil de arroz con pollo para la cena"))
+            .isEqualTo(SensitivityCategory.NONE)
+    }
+
+    @Test
+    fun `a Hindi signal inside a longer word does not match`() {
+        // "लोन" (loan) begins "लोनावला" (Lonavala, a town); the vowel sign after it is a mark, not a boundary.
+        assertThat(classifier.classify("लोनावला की बारिश में सैर")).isEqualTo(SensitivityCategory.NONE)
+    }
+
+    @Test
+    fun `it covers English, Hindi, Hinglish and Spanish only`() {
+        assertThat(listOf("en", "hi", "hi-Latn", "es").all(classifier::covers)).isTrue()
+        assertThat(classifier.covers("ko")).isFalse()
+        assertThat(classifier.covers("und")).isFalse()
+    }
+
+    @Test
+    fun `a classifier covers no language unless it says so`() {
+        val lambdaClassifier = SensitivityClassifier { SensitivityCategory.NONE }
+        assertThat(lambdaClassifier.covers("en")).isFalse()
+    }
 }

@@ -1,12 +1,12 @@
 # Privacy
 
-Munin exists to remember what you watched, so it has to read your screen. This document explains exactly what it reads, what it never reads, why nothing leaves the phone, how stored data is protected, what you control, and where the current code falls short. It describes the code as it is today. Anything unproven or incomplete is marked as such.
+Munin exists to remember what you watched, so it has to read your screen. This document explains exactly what it reads, what it never reads, what may leave the phone and when, how stored data is protected, what you control, and where the current code falls short. It describes the code as it is today. Anything unproven or incomplete is marked as such.
 
 ## Summary
 
 - Munin reads only the Reels player in Instagram and the Shorts player in YouTube, and only while you have capture switched on.
 - It never acts inside another app: no taps, typing, scrolling or gestures. A build check enforces this.
-- It declares no INTERNET permission, so it can't send anything off the phone.
+- Its only network service is Firebase, and in Sealed mode, the default, it contacts nothing. Your memories, searches and images are never sent anywhere.
 - Memories are kept in an encrypted database whose key is protected by the Android Keystore.
 - You can stop capture, switch either app off, set a retention window, delete memories, lock the app and make encrypted backups.
 
@@ -109,18 +109,22 @@ These are the permissions in the app's merged manifest:
 
 Accessibility access is a separate grant that you give in system settings.
 
-### No network
+### Network
 
-- The bundled ML libraries add `INTERNET` and `ACCESS_NETWORK_STATE` to the manifest. Munin's manifest removes both at merge time (`tools:node="remove"`). Without the INTERNET permission, an app can't open network sockets.
-- The telemetry transport components that those libraries inject are removed as well.
+- Munin holds `INTERNET` and `ACCESS_NETWORK_STATE` for one service, Firebase. Firebase is initialized in code; its automatic startup provider is removed from the manifest, so nothing starts on its own.
+- **Privacy modes.** Settings offers Sealed, Balanced and Boost.
+  - **Sealed** is the default until you choose otherwise. In Sealed, no Firebase cloud app exists and nothing is contacted: choosing Sealed shuts down one that was running, and cancels a fetch in flight.
+  - In **Balanced** or **Boost**, a build that carries a Firebase project fetches its AI settings from Firebase Remote Config (which cloud model to use, whether cloud and on-device AI are on, and the daily and input budgets), at most every 12 hours while online. Before the first fetch, Firebase registers an installation ID, a random identifier for this install of the app. These requests carry that ID, the app's package name, version and signing-certificate fingerprint, the store it was installed from, the Firebase library versions, and the phone's brand, model, Android version, language, region and time zone. They carry nothing from your memories.
+- The telemetry transport components that the bundled ML libraries inject are removed.
 - Cleartext traffic is disabled.
-- There is no account, no server, no analytics library and no crash reporter. Crashes go to a local log.
+- There is no account, no server of Munin's own, no analytics library and no crash reporter. Crashes go to a local log.
 
 ### What can leave the phone, and only when you do it
 
 | When you | What leaves | Protection |
 | --- | --- | --- |
 | Back up | A `.munin` file, saved through the system file picker wherever you choose | Encrypted with your passphrase (see [Backups](#backups)) |
+| Choose Balanced or Boost | Firebase installation and Remote Config requests, as described under [Network](#network) | HTTPS |
 | Export the audit trail from the God View | A JSON file, handed to the system share sheet | Not encrypted. The audit trail records what components did (health changes, counts, refused screens) rather than memory content; attribute values pass an allowlist and numbers are scrubbed from messages before export |
 
 ### Model files
@@ -153,7 +157,7 @@ How the keys are handled:
 
 ## Sensitivity
 
-Every memory gets a sensitivity category from an on-device keyword classifier. It checks short, conservative English word lists and picks the most severe category that matches:
+Every memory gets a sensitivity category from an on-device keyword classifier. It checks short, conservative word lists in English, Hindi (in Devanagari and in Latin letters, as Hinglish) and Spanish, all at once because captions mix languages, and picks the most severe category that matches:
 
 | Category | Level | Effect |
 | --- | --- | --- |
@@ -210,14 +214,12 @@ Retention deletes in the background with no further prompt, so it only runs if y
 
 ## Known limits
 
-- **Deleting doesn't reach everything yet.** Deleting a memory or erasing everything leaves the memory-graph tables (`graph_node`, `graph_edge`) and the capture-session list (`capture_session`) in place. Graph rows can hold creator handles, topics and a short label that may be a memory's summary; session rows hold the app, start and end times and a reel count. They remain inside the encrypted database until the app's storage is cleared or the app is uninstalled.
 - **Excluded reels still leave a watch record.** When a reel is classified as excluded, no memory is created, but its watch span (timing, creator handle and caption) has already been saved and shows in Consumed.
-- **The sensitivity classifier is a keyword list.** Its English word lists will miss sensitive content phrased differently or written in other languages, and they can mislabel harmless content.
+- **The sensitivity classifier is a keyword list.** Its English, Hindi and Spanish word lists will miss sensitive content phrased differently or written in other languages, and they can mislabel harmless content.
 - **Other apps own the screen structure.** The capture checks rely on view ids and layout signals inside Instagram and YouTube, which can change with any app update. Unrecognized screens are denied, so the usual result of a change is that capture stops, and with no update channel, fixing it takes a new build. Some secondary checks match English text; the primary ones use ids and class names, which don't depend on language. Non-English YouTube detection has only been tested with constructed fixtures.
 - **`t3Guard` is a text scan, not a proof.** It catches the listed call shapes in Kotlin files under `src/`. A call written another way would get past it, and `performGlobalAction` isn't on its list. No such calls exist in the code today, and the service doesn't request gesture capability, but review still matters.
 - **Keys sit in memory while the vault is open.** Anything that can read the app's memory on an unlocked phone, such as malware with root access, could recover the database key. On phones without hardware-backed key storage, the master key is software-protected.
-- **A key-loss reset is silent.** If the Keystore key becomes unusable, Munin starts over with an empty vault instead of crashing. It records that this happened, but no screen tells you yet. A recent backup is the only protection.
-- **Starting Munin on a locked phone can crash it.** The master key only works while the phone is unlocked, and that error isn't handled gracefully yet. The vault is left untouched; unlocking and relaunching works.
+- **A lost key means a fresh vault.** If the Keystore key becomes unusable (for example after the screen lock is removed) or the wrapped key file can't be read, the old memories can no longer be decrypted on this phone. Munin shows a screen that explains what happened and starts a fresh, empty vault only after you confirm it twice; Home then points you to restoring a backup. A recent backup is the only way back.
 - **The audit export is plain text.** Once shared, it is out of Munin's hands. The allowlist and scrubbing reduce what it reveals, but scrubbing free text can't catch everything.
 - **Model files aren't checked against known digests yet.**
 - **Settings and the crash log aren't encrypted.** Neither holds memories, though a crash message can include up to 300 characters of text.

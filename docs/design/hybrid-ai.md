@@ -205,18 +205,19 @@ The on-device model therefore decides whether the cloud may see a caption, befor
 **Policy** (first matching rule wins):
 
 1. `EXCLUDED` → refuse; the data is never processed.
-2. `PIXELS` → on-device only.
-3. `SENSITIVE`, `PERSONAL` or unknown sensitivity → on-device only. This keeps the existing rule in `core-model`: `PERSONAL` is on-device only and `SENSITIVE` is never cloud-eligible.
+2. `PIXELS`, and the `SENSITIVITY_SCREEN` task that protects the cloud → on-device only.
+3. `SENSITIVE` or `PERSONAL` → on-device only. This keeps the existing rule in `core-model`: `PERSONAL` is on-device only and `SENSITIVE` is never cloud-eligible. Unknown sensitivity → screened on the device first (`SCREEN_FIRST`) when the request could otherwise use the cloud and an engine can run the screen; otherwise on-device only.
 4. `SEALED` → on-device only.
 5. `USER_PRIVATE` or `USER_AGGREGATE`:
    - `BALANCED` → on-device only.
    - `BOOST` → on-device first. If no engine can serve the request, send a **minimized** payload to the cloud: aggregates only (numbers and category labels) for `USER_AGGREGATE`, and only the typed query text for `USER_PRIVATE`. Never memory contents.
 6. `CREATOR_TEXT` with known `PUBLIC` sensitivity, `BALANCED` or `BOOST`:
+   - In the background with no Gemma installed, on a metered network → deferred to the next foreground catch-up, so background work never spends mobile data.
    - Multi-turn chat → `ONLY_IN_CLOUD`.
    - Translation → `PREFER_IN_CLOUD`. The cloud translates best; offline, the SDK falls back to the on-device model, and Gemma 4 handles Hindi on the phone.
    - Language Gemini Nano isn't validated for (anything but English and Korean), and Gemma not installed → `PREFER_IN_CLOUD`, so Nano is never relied on for Hindi; offline, Nano still makes a best effort.
+   - No on-device engine can serve it now (no model installed, Gemini Nano out of quota, or Nano in the background with no Gemma) → `ONLY_IN_CLOUD`.
    - Estimated tokens over the on-device budget → `PREFER_IN_CLOUD`.
-   - In the background with no Gemma installed: `PREFER_ON_DEVICE` on unmetered networks; otherwise deferred to the next foreground catch-up.
    - Otherwise → `PREFER_ON_DEVICE`.
 7. Cloud unavailable (not configured, disabled, offline or over budget) turns every cloud-capable decision into on-device only.
 
@@ -406,7 +407,7 @@ Fixed as part of this work (found in the 2026-11-18 audit and the existing backl
    - The briefing drops the duplicate count.
    - All English literals in Kotlin move to string resources (English and Spanish).
 9. Theme: real typography scale, shape and spacing tokens in `core-ui`.
-10. Delete and erase also remove the memory's graph nodes and their edges, empty capture sessions, and queued ingestion jobs (`ingestion_job.memory_id` is now set when a job is created).
+10. Delete and erase also remove the memory's graph nodes and their edges, empty capture sessions, and queued ingestion jobs (a job's `ingestion_job.memory_id` is set when its memory is saved, and delete finds jobs by either the memory or its watch spans).
 11. A reel classified as about a minor keeps no watch span.
 12. Losing the database key shows a recovery screen instead of a silent reset.
 13. `ExtractionWork` constraints follow 5.7.

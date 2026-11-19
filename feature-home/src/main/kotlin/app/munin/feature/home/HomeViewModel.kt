@@ -6,6 +6,7 @@ import app.munin.core.common.DispatcherProvider
 import app.munin.core.common.MuninClock
 import app.munin.vault.KnowledgeRepository
 import app.munin.vault.MemoryRepository
+import app.munin.vault.VaultHealth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +31,7 @@ class HomeViewModel
         private val knowledgeRepository: KnowledgeRepository,
         private val clock: MuninClock,
         private val dispatchers: DispatcherProvider,
+        private val vaultHealth: VaultHealth,
     ) : ViewModel() {
         // The briefing is a one-shot in the reactive graph — a cold flow that loads once (the DB reads
         // are its own suspend calls), so the combined uiState is deterministic with no detached
@@ -47,7 +49,8 @@ class HomeViewModel
                 // on Home. The God View is the only surface that shows all.
                 memoryRepository.observeRecentNonSensitive(RECENT_LIMIT),
                 briefing,
-            ) { count, recent, brief ->
+                vaultHealth.freshVaultStarted,
+            ) { count, recent, brief, freshVault ->
                 HomeUiState(
                     memoryCount = count,
                     recent =
@@ -63,6 +66,7 @@ class HomeViewModel
                     topTopics = brief.topTopics,
                     freshCards = brief.freshCards,
                     mirrorInsight = brief.mirrorInsight,
+                    freshVault = freshVault,
                 )
             }
                 .stateIn(
@@ -70,6 +74,9 @@ class HomeViewModel
                     started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
                     initialValue = HomeUiState(),
                 )
+
+        /** The user read the fresh-vault notice; it does not come back. */
+        fun acknowledgeFreshVault() = vaultHealth.acknowledgeFreshVault()
 
         private suspend fun loadBriefing(): Briefing {
             val now = clock.now()

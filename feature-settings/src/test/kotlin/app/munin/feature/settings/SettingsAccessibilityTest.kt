@@ -78,6 +78,7 @@ class SettingsAccessibilityTest {
                 onCancelErase = { eraseCancelled++ },
                 onConfirmErase = { eraseConfirmed++ },
                 onInstallModel = { _, _ -> },
+                onPrivacyModeChange = {},
             )
         }
     }

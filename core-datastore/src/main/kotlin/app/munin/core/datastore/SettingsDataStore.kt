@@ -5,7 +5,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import app.munin.core.routing.PrivacyMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -58,6 +60,16 @@ class SettingsDataStore
         val retentionDays: Flow<Int?> =
             dataStore.data.map { prefs -> prefs[RETENTION_DAYS]?.takeIf { it > 0 } }
 
+        /**
+         * How far AI requests may reach (see [PrivacyMode]). **Sealed until the user chooses otherwise**:
+         * a missing or unrecognised value never opens the network, so cloud AI starts only after an
+         * explicit choice.
+         */
+        val privacyMode: Flow<PrivacyMode> =
+            dataStore.data.map { prefs ->
+                PrivacyMode.entries.firstOrNull { it.name == prefs[PRIVACY_MODE] } ?: PrivacyMode.SEALED
+            }
+
         suspend fun setCaptureEnabled(enabled: Boolean) {
             dataStore.edit { it[CAPTURE_ENABLED] = enabled }
         }
@@ -96,6 +108,10 @@ class SettingsDataStore
             dataStore.edit { it[PERSONAL_CONTEXT_EXPORT_ENABLED] = enabled }
         }
 
+        suspend fun setPrivacyMode(mode: PrivacyMode) {
+            dataStore.edit { it[PRIVACY_MODE] = mode.name }
+        }
+
         private companion object {
             val CAPTURE_ENABLED = booleanPreferencesKey("capture_enabled")
             val ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
@@ -103,5 +119,6 @@ class SettingsDataStore
             val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
             val PERSONAL_CONTEXT_EXPORT_ENABLED = booleanPreferencesKey("personal_context_export_enabled")
             val RETENTION_DAYS = intPreferencesKey("retention_days")
+            val PRIVACY_MODE = stringPreferencesKey("privacy_mode")
         }
     }

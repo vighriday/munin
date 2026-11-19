@@ -1,6 +1,8 @@
 package app.munin.core.crypto
 
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -12,23 +14,27 @@ import javax.inject.Singleton
  *
  * Kept as a tiny, framework-free holder so the *gate logic* is unit-testable with no Android biometric
  * APIs; the actual prompt lives in the Android layer and is the only thing that may call [markAuthenticated].
+ * The bit is a [StateFlow] so [VaultGate] can wait for authentication instead of polling.
  */
 @Singleton
 class AppLockState
     @Inject
     constructor() {
-        private val authenticated = AtomicBoolean(false)
+        private val _authenticated = MutableStateFlow(false)
+
+        /** The authenticated bit as a flow; emits on every change. */
+        val authenticated: StateFlow<Boolean> = _authenticated.asStateFlow()
 
         /** True once the user has authenticated this session (or app-lock is not gating — see controller). */
-        val isAuthenticated: Boolean get() = authenticated.get()
+        val isAuthenticated: Boolean get() = _authenticated.value
 
         /** Record a successful, crypto-bound authentication. Only the biometric layer calls this. */
         fun markAuthenticated() {
-            authenticated.set(true)
+            _authenticated.value = true
         }
 
         /** Clear authentication — called on background/screen-off so the app re-prompts on return. */
         fun clear() {
-            authenticated.set(false)
+            _authenticated.value = false
         }
     }

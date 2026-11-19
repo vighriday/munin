@@ -31,6 +31,11 @@ dependencies {
 
     // JVM unit tests (entity value-semantics) — core-testing api-exports junit + truth + coroutines-test.
     testImplementation(project(":core-testing"))
+    testImplementation(lib("mockk"))
+    // Robolectric DAO tests against a framework in-memory database (no SQLCipher on the JVM).
+    testImplementation(lib("robolectric"))
+    testImplementation(lib("androidx-test-ext-junit"))
+    testImplementation(lib("androidx-test-core"))
 
     // Instrumented migration tests — run on a device/emulator.
     androidTestImplementation(lib("room-testing"))

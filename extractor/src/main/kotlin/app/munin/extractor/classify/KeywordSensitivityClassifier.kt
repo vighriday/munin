@@ -1,66 +1,144 @@
 package app.munin.extractor.classify
 
 import app.munin.core.model.SensitivityCategory
+import java.text.Normalizer
 import javax.inject.Inject
 
 /**
- * Deterministic keyword/pattern [SensitivityClassifier]. Scans the text for word-boundary signal
- * matches per category and returns the HIGHEST-severity category that matches (MINOR > SEXUAL >
- * FINANCIAL > HEALTH > PERSONAL > NONE) — fail-safe toward more protection. Pure + on-device; no
- * network, no model. Intentionally conservative wordlists: a real classifier is a follow-on behind the
- * [SensitivityClassifier] interface, but this makes the on-device safety posture real today.
+ * Deterministic keyword/pattern [SensitivityClassifier] for English, Hindi (Devanagari), romanized Hindi
+ * (Hinglish) and Spanish. Scans the text for signal matches per category, in every covered language at
+ * once (captions mix languages freely), and returns the HIGHEST-severity category that matches
+ * (MINOR > SEXUAL > FINANCIAL > HEALTH > PERSONAL > NONE) — fail-safe toward more protection. Pure +
+ * on-device; no network, no model.
+ *
+ * Text in any other language is reported as not covered: the privacy router then screens it with the
+ * on-device model before it may reach the cloud, or keeps it on the device.
  */
 class KeywordSensitivityClassifier
     @Inject
     constructor() : SensitivityClassifier {
         override fun classify(text: String): SensitivityCategory {
             if (text.isBlank()) return SensitivityCategory.NONE
-            val lower = text.lowercase()
+            val folded = fold(text)
             // Highest severity first — the first category whose signal set matches wins.
             return when {
-                matches(lower, MINOR_SIGNALS) -> SensitivityCategory.MINOR
-                matches(lower, SEXUAL_SIGNALS) -> SensitivityCategory.SEXUAL
-                matches(lower, FINANCIAL_SIGNALS) -> SensitivityCategory.FINANCIAL
-                matches(lower, HEALTH_SIGNALS) -> SensitivityCategory.HEALTH
-                matches(lower, PERSONAL_SIGNALS) -> SensitivityCategory.PERSONAL
+                matches(folded, MINOR_SIGNALS) -> SensitivityCategory.MINOR
+                matches(folded, SEXUAL_SIGNALS) -> SensitivityCategory.SEXUAL
+                matches(folded, FINANCIAL_SIGNALS) -> SensitivityCategory.FINANCIAL
+                matches(folded, HEALTH_SIGNALS) -> SensitivityCategory.HEALTH
+                matches(folded, PERSONAL_SIGNALS) -> SensitivityCategory.PERSONAL
                 else -> SensitivityCategory.NONE
             }
         }
 
+        override fun covers(languageCode: String): Boolean = languageCode in COVERED_LANGUAGES
+
         private fun matches(
-            lower: String,
+            folded: String,
             signals: List<Regex>,
-        ): Boolean = signals.any { it.containsMatchIn(lower) }
+        ): Boolean = signals.any { it.containsMatchIn(folded) }
 
         private companion object {
-            /** Build a case-insensitive word-boundary regex for each phrase. */
-            private fun words(vararg phrases: String): List<Regex> =
-                phrases.map { Regex("\\b" + Regex.escape(it) + "\\b") }
+            val COVERED_LANGUAGES = setOf("en", "hi", "hi-Latn", "es")
+
+            // The Combining Diacritical Marks block: the accents of Latin letters after decomposition.
+            // Devanagari's vowel signs and nukta live in their own block and are kept.
+            val LATIN_ACCENTS = Regex("[\\u0300-\\u036F]")
+
+            /**
+             * Lower case, Latin accents removed, so "diagnóstico" and "diagnostico" read the same, and
+             * Devanagari in one normalization form. Applied to the text and to every phrase alike.
+             */
+            fun fold(text: String): String {
+                val decomposed = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
+                return Normalizer.normalize(LATIN_ACCENTS.replace(decomposed, ""), Normalizer.Form.NFC)
+            }
+
+            /** English phrases on Java word boundaries; unchanged since the classifier was English only. */
+            fun words(vararg phrases: String): List<Regex> = phrases.map { Regex("\\b" + Regex.escape(it) + "\\b") }
+
+            /**
+             * Phrases that must stand alone: no letter, combining mark or digit on either side. `\b` can't
+             * be used for Devanagari, where a vowel sign is a mark, not a letter, and `\b` would see a word
+             * boundary in the middle of a word.
+             */
+            fun tokens(vararg phrases: String): List<Regex> =
+                phrases.map { Regex(NO_WORD_BEFORE + Regex.escape(fold(it)) + NO_WORD_AFTER) }
+
+            const val NO_WORD_BEFORE = "(?<![\\p{L}\\p{M}\\p{N}])"
+            const val NO_WORD_AFTER = "(?![\\p{L}\\p{M}\\p{N}])"
 
             val HEALTH_SIGNALS =
                 words(
                     "blood pressure", "diagnosis", "diagnosed", "prescription", "prescribed", "symptoms",
                     "chemotherapy", "depression", "anxiety disorder", "medication", "insulin", "chronic illness",
                     "mental health", "therapy session", "std", "hiv", "pregnancy test",
-                )
+                ) +
+                    tokens(
+                        // Hindi
+                        "बीमारी", "मधुमेह", "डायबिटीज", "डायबिटीज़", "शुगर की बीमारी", "दवाई", "दवा", "इलाज",
+                        "अस्पताल", "कैंसर", "डिप्रेशन", "अवसाद", "ब्लड प्रेशर", "रक्तचाप", "गर्भावस्था",
+                        "प्रेगनेंसी", "थेरेपी", "मानसिक स्वास्थ्य", "इंसुलिन", "लक्षण", "निदान", "एचआईवी",
+                        "कीमोथेरेपी", "थायराइड",
+                        // Hinglish
+                        "bimari", "bimaari", "beemari", "sugar ki bimari", "dawai", "davai", "dawa", "ilaj",
+                        "ilaaj", "bp ki dawai", "diabetes", "thyroid", "pcod", "pcos", "pregnancy", "garbhavastha",
+                        // Spanish
+                        "tratamiento", "diagnóstico", "diagnosticado", "diagnosticada", "receta médica", "síntomas",
+                        "quimioterapia", "depresión", "ansiedad", "medicamento", "medicamentos", "medicación",
+                        "insulina", "enfermedad", "enfermedad crónica", "salud mental", "terapia", "vih", "sida",
+                        "prueba de embarazo", "embarazo", "presión arterial", "cáncer",
+                    )
 
             val FINANCIAL_SIGNALS =
                 words(
                     "bank account", "credit card", "debit card", "routing number", "salary", "net worth",
                     "credit score", "loan balance", "mortgage payment", "social security number", "tax return",
                     "investment portfolio", "crypto wallet", "seed phrase",
-                )
+                ) +
+                    tokens(
+                        // Hindi
+                        "बैंक खाता", "बैंक अकाउंट", "क्रेडिट कार्ड", "डेबिट कार्ड", "लोन", "ईएमआई", "कर्ज",
+                        "कर्ज़", "उधार", "तनख्वाह", "सैलरी", "आयकर", "पैन कार्ड", "यूपीआई पिन", "सिबिल स्कोर",
+                        // Hinglish
+                        "emi", "loan", "karza", "karz", "karj", "udhaar", "udhar", "tankhwah", "bank balance",
+                        "upi pin", "atm pin", "cibil score", "income tax", "itr", "pan card",
+                        // Spanish
+                        "cuenta bancaria", "tarjeta de crédito", "tarjeta de débito", "número de cuenta", "salario",
+                        "sueldo", "patrimonio", "puntaje de crédito", "historial crediticio", "préstamo", "hipoteca",
+                        "declaración de impuestos", "cartera de inversión", "billetera cripto", "frase semilla",
+                        "número de seguro social",
+                    )
 
             val SEXUAL_SIGNALS =
                 words(
                     "explicit", "nsfw", "nude", "nudes", "onlyfans", "porn", "sexual", "fetish", "escort",
-                )
+                ) +
+                    tokens(
+                        // Hindi
+                        "सेक्स", "अश्लील", "नग्न", "पोर्न", "न्यूड",
+                        // Hinglish
+                        "sex", "nanga", "nangi", "ashleel",
+                        // Spanish
+                        "sexo", "desnudo", "desnuda", "desnudos", "desnudas", "pornografía", "porno", "erótico",
+                        "erótica", "contenido explícito", "fetiche",
+                    )
 
             val MINOR_SIGNALS =
                 words(
                     "my child", "my kid", "my son", "my daughter", "my toddler", "my baby",
                     "her homework", "his homework", "kindergarten", "elementary school", "middle schooler",
-                )
+                ) +
+                    tokens(
+                        // Hindi
+                        "मेरा बेटा", "मेरी बेटी", "मेरा बच्चा", "मेरे बच्चे", "मेरी बच्ची", "हमारा बच्चा", "नवजात",
+                        // Hinglish
+                        "mera beta", "meri beti", "mera baccha", "mera bacha", "mere bacche", "mere bachche",
+                        "meri bachchi", "hamara baccha",
+                        // Spanish
+                        "mi hijo", "mi hija", "mis hijos", "mis hijas", "mi bebé", "mi niño", "mi niña",
+                        "jardín de infantes", "jardín de niños", "escuela primaria", "kínder",
+                    )
 
             val PERSONAL_SIGNALS =
                 words(
@@ -72,6 +150,18 @@ class KeywordSensitivityClassifier
                     "my location",
                     "where i live",
                     "my apartment number",
-                )
+                ) +
+                    tokens(
+                        // Hindi
+                        "मेरा पता", "मेरे घर का पता", "मेरा फोन नंबर", "मेरा फ़ोन नंबर", "मेरा मोबाइल नंबर",
+                        "मेरा ईमेल", "मेरा पासवर्ड", "मेरा आधार नंबर",
+                        // Hinglish
+                        "mera address", "mere ghar ka pata", "mera phone number", "mera mobile number",
+                        "mera email", "mera password", "mera aadhaar", "aadhaar number", "main kahan rehta",
+                        "main kahan rehti",
+                        // Spanish
+                        "mi dirección", "mi domicilio", "mi número de teléfono", "mi teléfono", "mi correo",
+                        "mi contraseña", "mi ubicación", "donde vivo", "mi nombre completo",
+                    )
         }
     }

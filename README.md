@@ -61,7 +61,7 @@ The full picture is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 - **Only the player.** Munin reads the Reels and Shorts players inside Instagram and YouTube. DMs and chats, stories, comment threads, feeds, search, profiles and every other app are never captured. When it isn't sure, it captures nothing.
 - **Read-only.** The accessibility service never taps, types, scrolls or acts in any app. A build task, `t3Guard`, fails the build if gesture or node-action code shows up in the source.
-- **No network access.** The current Android build removes the INTERNET permission, so the app cannot open network connections. There is no account, no server and no analytics. Backups and diagnostic exports are shared only when you choose to export them.
+- **You choose what can leave.** In Sealed mode, the default, nothing leaves the phone. In Balanced or Boost, a build connected to a Firebase project fetches Munin's AI settings from Firebase Remote Config, and nothing from your memories goes with them. There is no account, no server of Munin's own and no analytics. Backups and diagnostic exports are shared only when you choose to export them.
 - **Encrypted at rest.** Memories live in a SQLCipher database whose key is wrapped by a key held in the Android Keystore.
 - **You decide.** Start and stop capture, switch either app off, choose how long memories are kept, delete one memory or all of them, put the app behind biometrics or your screen lock, and export an encrypted backup.
 
@@ -159,8 +159,6 @@ This is early software. "Proven on a phone" means the feature has run end to end
 
 Known issues:
 
-- Starting the app while the phone is locked can crash it, because the database key can only be used on an unlocked device. Unlock the phone first.
-- Deleting a memory or erasing everything does not yet clear the memory graph or the list of capture sessions. See [docs/PRIVACY.md](docs/PRIVACY.md#known-limits).
 - There is no update channel. If Instagram or YouTube changes its screen structure, capture stops (it fails closed) until a new build is installed.
 - The Spanish translation is machine-drafted and has not had a native review.
 - A wrong value on a card can be hidden, but not yet replaced with a correction.

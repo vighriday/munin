@@ -15,6 +15,8 @@ android {
 
 dependencies {
     api(project(":core-model"))
+    // The privacy mode is the routing policy's own type.
+    api(project(":core-routing"))
     implementation(project(":core-common"))
     implementation(lib("datastore-preferences"))
 }

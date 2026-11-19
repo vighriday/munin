@@ -91,4 +91,8 @@ Work added after the baseline, oldest first.
 | 2026-11-18 | Ignore rules cover PKCS12 keystores and VS Code settings | [#4](https://github.com/vighriday/munin/pull/4) |
 | 2026-11-18 | Hybrid AI design: privacy router, Firebase AI Logic on-device bridge, ledger, web platform and delivery order | [#5](https://github.com/vighriday/munin/pull/5) |
 | 2026-11-18 | Toolchain: Kotlin 2.3.21, KSP 2.3.14, AGP 8.13.2, Gradle 8.14.7, Hilt 2.58, Room 2.8.5 | [#6](https://github.com/vighriday/munin/pull/6) |
+| 2026-11-19 | Vault safety: a locked phone can no longer wipe the vault; key loss asks before a fresh vault; delete and erase remove graph, session and job rows | [#7](https://github.com/vighriday/munin/pull/7) |
+| 2026-11-19 | Privacy router: Sealed, Balanced and Boost decide where each AI request may run, pinned by 65 shared cases; sensitivity word lists add Hindi, Hinglish and Spanish | [#8](https://github.com/vighriday/munin/pull/8) |
+| 2026-11-19 | Firebase foundation: Sealed, Balanced and Boost privacy modes in Settings; Firebase started by hand only outside Sealed mode, with App Check and Remote Config; a judge build type | [#11](https://github.com/vighriday/munin/pull/11) |
+| 2026-11-19 | Web workspace: the privacy router ported to TypeScript, held to the same 65 shared cases and an exhaustive invariants sweep; CI checks it on every pull request | [#10](https://github.com/vighriday/munin/pull/10) |
 | 2026-11-19 | Repository overview: raven-branded header, product positioning, feature guide, first-run walkthrough and GitHub description and topics | [#9](https://github.com/vighriday/munin/pull/9) |

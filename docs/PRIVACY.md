@@ -210,7 +210,6 @@ Retention deletes in the background with no further prompt, so it only runs if y
 
 ## Known limits
 
-- **Deleting doesn't reach everything yet.** Deleting a memory or erasing everything leaves the memory-graph tables (`graph_node`, `graph_edge`) and the capture-session list (`capture_session`) in place. Graph rows can hold creator handles, topics and a short label that may be a memory's summary; session rows hold the app, start and end times and a reel count. They remain inside the encrypted database until the app's storage is cleared or the app is uninstalled.
 - **Excluded reels still leave a watch record.** When a reel is classified as excluded, no memory is created, but its watch span (timing, creator handle and caption) has already been saved and shows in Consumed.
 - **The sensitivity classifier is a keyword list.** Its English word lists will miss sensitive content phrased differently or written in other languages, and they can mislabel harmless content.
 - **Other apps own the screen structure.** The capture checks rely on view ids and layout signals inside Instagram and YouTube, which can change with any app update. Unrecognized screens are denied, so the usual result of a change is that capture stops, and with no update channel, fixing it takes a new build. Some secondary checks match English text; the primary ones use ids and class names, which don't depend on language. Non-English YouTube detection has only been tested with constructed fixtures.

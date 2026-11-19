@@ -57,8 +57,6 @@ This is early software. "Proven on a phone" means the feature has run end to end
 
 Known issues:
 
-- Starting the app while the phone is locked can crash it, because the database key can only be used on an unlocked device. Unlock the phone first.
-- Deleting a memory or erasing everything does not yet clear the memory graph or the list of capture sessions. See [docs/PRIVACY.md](docs/PRIVACY.md#known-limits).
 - There is no update channel. If Instagram or YouTube changes its screen structure, capture stops (it fails closed) until a new build is installed.
 - The Spanish translation is machine-drafted and has not had a native review.
 - A wrong value on a card can be hidden, but not yet replaced with a correction.

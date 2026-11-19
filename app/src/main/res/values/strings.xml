@@ -30,7 +30,7 @@
     <string name="onboarding_never_dms">• Your DMs, chats, and message inboxes</string>
     <string name="onboarding_never_stories">• Stories, comment threads, and search</string>
     <string name="onboarding_never_other_apps">• Every other app on your phone</string>
-    <string name="onboarding_never_no_network">Munin has no account, no server, and no internet permission — there is nowhere for your memories to be sent, even by mistake. Your data is encrypted on this device.</string>
+    <string name="onboarding_never_no_network">Munin has no account and no server of its own. Your memories are encrypted on this device, and your history never leaves it. Cloud AI stays off until you turn it on in Settings, and even then your history and your images stay here.</string>
     <string name="onboarding_never_switch_off">You can switch capture off at any time, per app, in Settings.</string>
 
     <string name="onboarding_grant_title">One permission to grant</string>

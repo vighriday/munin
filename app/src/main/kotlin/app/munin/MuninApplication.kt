@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ComponentCallbacks2
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import app.munin.core.ai.firebase.RemoteSettings
 import app.munin.core.common.DispatcherProvider
 import app.munin.core.crypto.VaultLockController
 import app.munin.core.datastore.SettingsDataStore
@@ -54,10 +55,12 @@ class MuninApplication : Application(), Configuration.Provider {
 
     @Inject lateinit var batteryLevelMonitor: app.munin.power.BatteryLevelMonitor
 
+    @Inject lateinit var remoteSettings: RemoteSettings
+
     override fun onCreate() {
         super.onCreate()
-        // FIRST: with no network permission there is no crash reporter, so this local log is the only
-        // record a field crash can ever leave. Installed before anything else can throw.
+        // FIRST: Munin sends no crash reports, so this local log is the only record a field crash can
+        // ever leave. Installed before anything else can throw.
         crashRecorder.install()
         observabilityCenter.start()
         // Feed real battery readings into the drain ledger. Without this the power budget is empty and
@@ -73,6 +76,9 @@ class MuninApplication : Application(), Configuration.Provider {
         // Provision the tier-selected on-device models (zero-network: bundled asset / adb-staged file),
         // so the real EmbeddingGemma / Gemma engines light up once a `.task` is present. Idempotent.
         modelProvisioningScheduler.schedule()
+        // Keep the AI settings from Remote Config fresh. Nothing is fetched in Sealed mode, in a build
+        // without a Firebase project, or offline.
+        CoroutineScope(SupervisorJob() + dispatchers.io).launch { remoteSettings.keepFresh() }
     }
 
     /**

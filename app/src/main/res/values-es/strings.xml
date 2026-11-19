@@ -20,7 +20,7 @@
     <string name="onboarding_never_dms">• Tus mensajes directos, chats y bandejas de entrada</string>
     <string name="onboarding_never_stories">• Historias, hilos de comentarios y búsquedas</string>
     <string name="onboarding_never_other_apps">• Cualquier otra aplicación de tu teléfono</string>
-    <string name="onboarding_never_no_network">Munin no tiene cuenta, ni servidor, ni permiso de internet: no hay ningún lugar al que puedan enviarse tus recuerdos, ni siquiera por error. Tus datos están cifrados en este dispositivo.</string>
+    <string name="onboarding_never_no_network">Munin no tiene cuenta ni servidor propio. Tus recuerdos están cifrados en este dispositivo y tu historial nunca sale de él. La IA en la nube está desactivada hasta que la actives en Ajustes, e incluso entonces tu historial y tus imágenes se quedan aquí.</string>
     <string name="onboarding_never_switch_off">Puedes desactivar la captura cuando quieras, por aplicación, en Ajustes.</string>
 
     <string name="onboarding_grant_title">Un permiso que conceder</string>

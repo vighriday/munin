@@ -1,0 +1,1972 @@
+{
+  "version": 1,
+  "description": "Routing decisions both the Kotlin and the TypeScript privacy routers must reproduce exactly. Each case is a full request and the decision it must get.",
+  "cases": [
+    {
+      "name": "creator text in English with Gemini Nano ready prefers the device",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "PREFER_ON_DEVICE",
+        "payload": "FULL",
+        "reasons": [
+          "ON_DEVICE_PREFERRED"
+        ]
+      }
+    },
+    {
+      "name": "a reel summary in English prefers the device",
+      "request": {
+        "task": "REEL_SUMMARY",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "PREFER_ON_DEVICE",
+        "payload": "FULL",
+        "reasons": [
+          "ON_DEVICE_PREFERRED"
+        ]
+      }
+    },
+    {
+      "name": "Boost treats the creator's words like Balanced",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BOOST",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "PREFER_ON_DEVICE",
+        "payload": "FULL",
+        "reasons": [
+          "ON_DEVICE_PREFERRED"
+        ]
+      }
+    },
+    {
+      "name": "a Korean caption is validated for Gemini Nano",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "ko",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "PREFER_ON_DEVICE",
+        "payload": "FULL",
+        "reasons": [
+          "ON_DEVICE_PREFERRED"
+        ]
+      }
+    },
+    {
+      "name": "a busy Gemini Nano still counts as usable",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "BUSY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "PREFER_ON_DEVICE",
+        "payload": "FULL",
+        "reasons": [
+          "ON_DEVICE_PREFERRED"
+        ]
+      }
+    },
+    {
+      "name": "excluded content is refused",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "EXCLUDED",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "REFUSE",
+        "payload": "NONE",
+        "reasons": [
+          "REFUSED_EXCLUDED"
+        ]
+      }
+    },
+    {
+      "name": "excluded content is refused even in Sealed",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "EXCLUDED",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "SEALED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "REFUSE",
+        "payload": "NONE",
+        "reasons": [
+          "REFUSED_EXCLUDED"
+        ]
+      }
+    },
+    {
+      "name": "pixels stay on the device even in Boost",
+      "request": {
+        "task": "FRAME_DESCRIBE",
+        "origin": "PIXELS",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BOOST",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "STAYED_PIXELS"
+        ]
+      }
+    },
+    {
+      "name": "pixels with no on-device model fall to the rules",
+      "request": {
+        "task": "FRAME_DESCRIBE",
+        "origin": "PIXELS",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "RULES",
+        "payload": "NONE",
+        "reasons": [
+          "STAYED_PIXELS",
+          "RULES_NO_MODEL"
+        ]
+      }
+    },
+    {
+      "name": "pixels stay on the device in Sealed",
+      "request": {
+        "task": "FRAME_DESCRIBE",
+        "origin": "PIXELS",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "SEALED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "STAYED_PIXELS"
+        ]
+      }
+    },
+    {
+      "name": "sensitive creator text stays on the device",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "SENSITIVE",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "STAYED_SENSITIVE"
+        ]
+      }
+    },
+    {
+      "name": "personal creator text stays on the device",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PERSONAL",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "STAYED_PERSONAL"
+        ]
+      }
+    },
+    {
+      "name": "sensitive creator text with no model falls to the rules",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "SENSITIVE",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "RULES",
+        "payload": "NONE",
+        "reasons": [
+          "STAYED_SENSITIVE",
+          "RULES_NO_MODEL"
+        ]
+      }
+    },
+    {
+      "name": "text of unknown sensitivity is screened on the device before the cloud",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": false,
+        "language": "und",
+        "nanoValidated": false,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "READY",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "SCREEN_FIRST",
+        "payload": "NONE",
+        "reasons": [
+          "SCREEN_BEFORE_CLOUD"
+        ]
+      }
+    },
+    {
+      "name": "text of unknown sensitivity with no model to screen it falls to the rules",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": false,
+        "language": "und",
+        "nanoValidated": false,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "RULES",
+        "payload": "NONE",
+        "reasons": [
+          "STAYED_UNKNOWN_SENSITIVITY",
+          "RULES_NO_MODEL"
+        ]
+      }
+    },
+    {
+      "name": "text of unknown sensitivity in Sealed stays on the device",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": false,
+        "language": "und",
+        "nanoValidated": false,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "SEALED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "STAYED_UNKNOWN_SENSITIVITY"
+        ]
+      }
+    },
+    {
+      "name": "text of unknown sensitivity offline stays on the device",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": false,
+        "language": "und",
+        "nanoValidated": false,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": false,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "STAYED_UNKNOWN_SENSITIVITY"
+        ]
+      }
+    },
+    {
+      "name": "the sensitivity screen always runs on the device",
+      "request": {
+        "task": "SENSITIVITY_SCREEN",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": false,
+        "language": "und",
+        "nanoValidated": false,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "SCREENED_ON_DEVICE"
+        ]
+      }
+    },
+    {
+      "name": "the sensitivity screen with no model falls to the rules",
+      "request": {
+        "task": "SENSITIVITY_SCREEN",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": false,
+        "language": "und",
+        "nanoValidated": false,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "RULES",
+        "payload": "NONE",
+        "reasons": [
+          "SCREENED_ON_DEVICE",
+          "RULES_NO_MODEL"
+        ]
+      }
+    },
+    {
+      "name": "Sealed keeps the creator's words on the device",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "SEALED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "STAYED_SEALED"
+        ]
+      }
+    },
+    {
+      "name": "Sealed with no model falls to the rules",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "SEALED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "RULES",
+        "payload": "NONE",
+        "reasons": [
+          "STAYED_SEALED",
+          "RULES_NO_MODEL"
+        ]
+      }
+    },
+    {
+      "name": "a suggested card question in Sealed stays on the device",
+      "request": {
+        "task": "CARD_CHAT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "SEALED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "STAYED_SEALED"
+        ]
+      }
+    },
+    {
+      "name": "a search stays on the device in Balanced",
+      "request": {
+        "task": "QUERY_PLAN",
+        "origin": "USER_PRIVATE",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "STAYED_PRIVATE_DATA"
+        ]
+      }
+    },
+    {
+      "name": "a search with no model in Balanced uses the rules",
+      "request": {
+        "task": "QUERY_PLAN",
+        "origin": "USER_PRIVATE",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "RULES",
+        "payload": "NONE",
+        "reasons": [
+          "STAYED_PRIVATE_DATA",
+          "RULES_NO_MODEL"
+        ]
+      }
+    },
+    {
+      "name": "a search in Boost still stays on the device when a model can run",
+      "request": {
+        "task": "QUERY_PLAN",
+        "origin": "USER_PRIVATE",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BOOST",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "STAYED_PRIVATE_DATA"
+        ]
+      }
+    },
+    {
+      "name": "a search in Boost with no model sends only the query",
+      "request": {
+        "task": "QUERY_PLAN",
+        "origin": "USER_PRIVATE",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BOOST",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ONLY_IN_CLOUD",
+        "payload": "MINIMIZED",
+        "reasons": [
+          "CLOUD_MINIMIZED_BOOST"
+        ]
+      }
+    },
+    {
+      "name": "a search in Boost with no model offline uses the rules",
+      "request": {
+        "task": "QUERY_PLAN",
+        "origin": "USER_PRIVATE",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": false,
+        "metered": false,
+        "mode": "BOOST",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "RULES",
+        "payload": "NONE",
+        "reasons": [
+          "STAYED_PRIVATE_DATA",
+          "RULES_NO_MODEL"
+        ]
+      }
+    },
+    {
+      "name": "a search in Boost with no model and no budget left uses the rules",
+      "request": {
+        "task": "QUERY_PLAN",
+        "origin": "USER_PRIVATE",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BOOST",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 0,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "RULES",
+        "payload": "NONE",
+        "reasons": [
+          "STAYED_PRIVATE_DATA",
+          "RULES_NO_MODEL"
+        ]
+      }
+    },
+    {
+      "name": "an answer from history is never minimized, even in Boost",
+      "request": {
+        "task": "ANSWER",
+        "origin": "USER_PRIVATE",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BOOST",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "RULES",
+        "payload": "NONE",
+        "reasons": [
+          "STAYED_PRIVATE_DATA",
+          "RULES_NO_MODEL"
+        ]
+      }
+    },
+    {
+      "name": "the weekly Mirror stays on the device in Balanced",
+      "request": {
+        "task": "MIRROR_NARRATIVE",
+        "origin": "USER_AGGREGATE",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "STAYED_PRIVATE_DATA"
+        ]
+      }
+    },
+    {
+      "name": "the weekly Mirror in Boost with no model sends only totals",
+      "request": {
+        "task": "MIRROR_NARRATIVE",
+        "origin": "USER_AGGREGATE",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BOOST",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ONLY_IN_CLOUD",
+        "payload": "MINIMIZED",
+        "reasons": [
+          "CLOUD_MINIMIZED_BOOST"
+        ]
+      }
+    },
+    {
+      "name": "the weekly Mirror in Boost waits for the foreground when Gemini Nano exists",
+      "request": {
+        "task": "MIRROR_NARRATIVE",
+        "origin": "USER_AGGREGATE",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": false,
+        "online": true,
+        "metered": false,
+        "mode": "BOOST",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "DEFER",
+        "payload": "NONE",
+        "reasons": [
+          "STAYED_PRIVATE_DATA",
+          "DEFERRED_TO_FOREGROUND"
+        ]
+      }
+    },
+    {
+      "name": "What Changed in Boost with Gemma stays on the device",
+      "request": {
+        "task": "WEEKLY_NARRATIVE",
+        "origin": "USER_AGGREGATE",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "READY",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BOOST",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "STAYED_PRIVATE_DATA"
+        ]
+      }
+    },
+    {
+      "name": "a topic digest in the background waits for Gemini Nano in the foreground",
+      "request": {
+        "task": "TOPIC_DIGEST",
+        "origin": "USER_PRIVATE",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": false,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "DEFER",
+        "payload": "NONE",
+        "reasons": [
+          "STAYED_PRIVATE_DATA",
+          "DEFERRED_TO_FOREGROUND"
+        ]
+      }
+    },
+    {
+      "name": "a quiz in the background waits for a Gemma download",
+      "request": {
+        "task": "QUIZ",
+        "origin": "USER_PRIVATE",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "DOWNLOADING",
+        "foreground": false,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "DEFER",
+        "payload": "NONE",
+        "reasons": [
+          "STAYED_PRIVATE_DATA",
+          "DEFERRED_TO_FOREGROUND"
+        ]
+      }
+    },
+    {
+      "name": "a quiz in the foreground during a Gemma download uses the rules",
+      "request": {
+        "task": "QUIZ",
+        "origin": "USER_PRIVATE",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "DOWNLOADING",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "RULES",
+        "payload": "NONE",
+        "reasons": [
+          "STAYED_PRIVATE_DATA",
+          "RULES_NO_MODEL"
+        ]
+      }
+    },
+    {
+      "name": "a typed card question stays on the device in Balanced",
+      "request": {
+        "task": "CARD_CHAT",
+        "origin": "USER_PRIVATE",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "STAYED_PRIVATE_DATA"
+        ]
+      }
+    },
+    {
+      "name": "a typed card question in Boost with no model sends the question and the card",
+      "request": {
+        "task": "CARD_CHAT",
+        "origin": "USER_PRIVATE",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BOOST",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ONLY_IN_CLOUD",
+        "payload": "MINIMIZED",
+        "reasons": [
+          "CLOUD_MINIMIZED_BOOST"
+        ]
+      }
+    },
+    {
+      "name": "a suggested card question runs in the cloud",
+      "request": {
+        "task": "CARD_CHAT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ONLY_IN_CLOUD",
+        "payload": "FULL",
+        "reasons": [
+          "CLOUD_CHAT"
+        ]
+      }
+    },
+    {
+      "name": "a suggested card question offline stays on the device",
+      "request": {
+        "task": "CARD_CHAT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": false,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "CLOUD_UNAVAILABLE"
+        ]
+      }
+    },
+    {
+      "name": "translation goes to the cloud first",
+      "request": {
+        "task": "TRANSLATE",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "hi",
+        "nanoValidated": false,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "PREFER_IN_CLOUD",
+        "payload": "FULL",
+        "reasons": [
+          "CLOUD_TRANSLATION"
+        ]
+      }
+    },
+    {
+      "name": "translation offline uses Gemma on the device",
+      "request": {
+        "task": "TRANSLATE",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "hi",
+        "nanoValidated": false,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "READY",
+        "foreground": true,
+        "online": false,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "CLOUD_UNAVAILABLE"
+        ]
+      }
+    },
+    {
+      "name": "a Hindi caption without Gemma goes to the cloud first",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "hi",
+        "nanoValidated": false,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "PREFER_IN_CLOUD",
+        "payload": "FULL",
+        "reasons": [
+          "CLOUD_NANO_LANGUAGE"
+        ]
+      }
+    },
+    {
+      "name": "a Hindi caption with Gemma prefers the device",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "hi",
+        "nanoValidated": false,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "READY",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "PREFER_ON_DEVICE",
+        "payload": "FULL",
+        "reasons": [
+          "ON_DEVICE_PREFERRED"
+        ]
+      }
+    },
+    {
+      "name": "a transcript over Gemini Nano's budget goes to the cloud first",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 5000,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "PREFER_IN_CLOUD",
+        "payload": "FULL",
+        "reasons": [
+          "CLOUD_TOO_LONG"
+        ]
+      }
+    },
+    {
+      "name": "a long caption within Gemma's budget prefers the device",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 3200,
+        "nano": "ABSENT",
+        "gemma": "READY",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "PREFER_ON_DEVICE",
+        "payload": "FULL",
+        "reasons": [
+          "ON_DEVICE_PREFERRED"
+        ]
+      }
+    },
+    {
+      "name": "the same caption over Gemini Nano's budget goes to the cloud first",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 3200,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "PREFER_IN_CLOUD",
+        "payload": "FULL",
+        "reasons": [
+          "CLOUD_TOO_LONG"
+        ]
+      }
+    },
+    {
+      "name": "no on-device model in the foreground means the cloud",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ONLY_IN_CLOUD",
+        "payload": "FULL",
+        "reasons": [
+          "CLOUD_NO_ON_DEVICE_MODEL"
+        ]
+      }
+    },
+    {
+      "name": "Gemini Nano out of quota with no Gemma means the cloud",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "EXHAUSTED",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ONLY_IN_CLOUD",
+        "payload": "FULL",
+        "reasons": [
+          "CLOUD_NO_ON_DEVICE_MODEL"
+        ]
+      }
+    },
+    {
+      "name": "in the background Gemma prefers the device",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "READY",
+        "foreground": false,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "PREFER_ON_DEVICE",
+        "payload": "FULL",
+        "reasons": [
+          "ON_DEVICE_PREFERRED"
+        ]
+      }
+    },
+    {
+      "name": "in the background without Gemma on Wi-Fi the cloud is used",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": false,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ONLY_IN_CLOUD",
+        "payload": "FULL",
+        "reasons": [
+          "CLOUD_NO_ON_DEVICE_MODEL"
+        ]
+      }
+    },
+    {
+      "name": "in the background without Gemma on mobile data it waits",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": false,
+        "online": true,
+        "metered": true,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "DEFER",
+        "payload": "NONE",
+        "reasons": [
+          "DEFERRED_TO_FOREGROUND"
+        ]
+      }
+    },
+    {
+      "name": "a Hindi caption in the background on mobile data waits",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "hi",
+        "nanoValidated": false,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": false,
+        "online": true,
+        "metered": true,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "DEFER",
+        "payload": "NONE",
+        "reasons": [
+          "DEFERRED_TO_FOREGROUND"
+        ]
+      }
+    },
+    {
+      "name": "offline the creator's words stay on the device",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": false,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "CLOUD_UNAVAILABLE"
+        ]
+      }
+    },
+    {
+      "name": "a build with no cloud configured stays on the device",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": false,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "CLOUD_UNAVAILABLE"
+        ]
+      }
+    },
+    {
+      "name": "a cloud switched off remotely with no model uses the rules",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": false,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "RULES",
+        "payload": "NONE",
+        "reasons": [
+          "CLOUD_UNAVAILABLE",
+          "RULES_NO_MODEL"
+        ]
+      }
+    },
+    {
+      "name": "a spent daily budget keeps the creator's words on the device",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 0,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "CLOUD_UNAVAILABLE"
+        ]
+      }
+    },
+    {
+      "name": "a Spanish caption without Gemma goes to the cloud first",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "es",
+        "nanoValidated": false,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "PREFER_IN_CLOUD",
+        "payload": "FULL",
+        "reasons": [
+          "CLOUD_NANO_LANGUAGE"
+        ]
+      }
+    },
+    {
+      "name": "a Hinglish caption with a busy Gemma still prefers the device",
+      "request": {
+        "task": "CARD_EXTRACT",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "hi-Latn",
+        "nanoValidated": false,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "BUSY",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "PREFER_ON_DEVICE",
+        "payload": "FULL",
+        "reasons": [
+          "ON_DEVICE_PREFERRED"
+        ]
+      }
+    },
+    {
+      "name": "a reel summary in the background on mobile data uses Gemma",
+      "request": {
+        "task": "REEL_SUMMARY",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "READY",
+        "foreground": false,
+        "online": true,
+        "metered": true,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "PREFER_ON_DEVICE",
+        "payload": "FULL",
+        "reasons": [
+          "ON_DEVICE_PREFERRED"
+        ]
+      }
+    },
+    {
+      "name": "translation in the background on mobile data waits instead of spending data",
+      "request": {
+        "task": "TRANSLATE",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "hi",
+        "nanoValidated": false,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": false,
+        "online": true,
+        "metered": true,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "DEFER",
+        "payload": "NONE",
+        "reasons": [
+          "DEFERRED_TO_FOREGROUND"
+        ]
+      }
+    },
+    {
+      "name": "excluded content is refused before the pixel rule",
+      "request": {
+        "task": "FRAME_DESCRIBE",
+        "origin": "PIXELS",
+        "sensitivity": "EXCLUDED",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BALANCED",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "REFUSE",
+        "payload": "NONE",
+        "reasons": [
+          "REFUSED_EXCLUDED"
+        ]
+      }
+    },
+    {
+      "name": "a pixel task labelled as text still stays on the device",
+      "request": {
+        "task": "FRAME_DESCRIBE",
+        "origin": "CREATOR_TEXT",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "READY",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BOOST",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "ON_DEVICE_ONLY",
+        "payload": "FULL",
+        "reasons": [
+          "STAYED_PIXELS"
+        ]
+      }
+    },
+    {
+      "name": "a personal search in Boost is never minimized",
+      "request": {
+        "task": "QUERY_PLAN",
+        "origin": "USER_PRIVATE",
+        "sensitivity": "PERSONAL",
+        "sensitivityKnown": true,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BOOST",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "RULES",
+        "payload": "NONE",
+        "reasons": [
+          "STAYED_PERSONAL",
+          "RULES_NO_MODEL"
+        ]
+      }
+    },
+    {
+      "name": "a search of unknown sensitivity in Boost is never minimized",
+      "request": {
+        "task": "QUERY_PLAN",
+        "origin": "USER_PRIVATE",
+        "sensitivity": "PUBLIC",
+        "sensitivityKnown": false,
+        "language": "en",
+        "nanoValidated": true,
+        "estimatedTokens": 300,
+        "nano": "ABSENT",
+        "gemma": "ABSENT",
+        "foreground": true,
+        "online": true,
+        "metered": false,
+        "mode": "BOOST",
+        "cloudConfigured": true,
+        "cloudEnabled": true,
+        "budgetLeft": 300,
+        "nanoTokenBudget": 3000,
+        "gemmaTokenBudget": 3500
+      },
+      "expect": {
+        "route": "RULES",
+        "payload": "NONE",
+        "reasons": [
+          "STAYED_UNKNOWN_SENSITIVITY",
+          "RULES_NO_MODEL"
+        ]
+      }
+    }
+  ]
+}

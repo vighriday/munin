@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import app.munin.core.common.MuninClock
 import app.munin.core.common.MuninLogger
 import app.munin.core.common.isFailure
+import app.munin.core.crypto.VaultGate
 import app.munin.extractor.tier2.Tier2Upgrader
 import app.munin.observability.ComputeGate
 import app.munin.observability.ComputeVerdict
@@ -41,8 +42,12 @@ class ExtractionWorker
         private val telemetry: TelemetryBus,
         private val clock: MuninClock,
         private val computeGate: ComputeGate,
+        private val vaultGate: VaultGate,
     ) : CoroutineWorker(appContext, params) {
         override suspend fun doWork(): Result {
+            // The vault's key needs an unlocked phone. WorkManager can start this process while the
+            // phone is locked; touching the database then would fail, so wait for the next attempt.
+            if (!vaultGate.isOpenable()) return Result.retry()
             // Thermal / battery envelope, now actually ENFORCED. It was previously
             // accounted and displayed only, so Tier-2 would run heavy ML on an already-hot phone —
             // which is slow, makes the heat worse, and is how a background app earns an OEM force-stop.

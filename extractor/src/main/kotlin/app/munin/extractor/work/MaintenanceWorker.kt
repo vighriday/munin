@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import app.munin.core.common.MuninClock
 import app.munin.core.common.MuninLogger
 import app.munin.core.common.getOrNull
+import app.munin.core.crypto.VaultGate
 import app.munin.core.datastore.SettingsDataStore
 import app.munin.observability.TelemetryBus
 import app.munin.observability.lifecycle
@@ -38,8 +39,12 @@ class MaintenanceWorker
         private val logger: MuninLogger,
         private val telemetry: TelemetryBus,
         private val clock: MuninClock,
+        private val vaultGate: VaultGate,
     ) : CoroutineWorker(appContext, params) {
         override suspend fun doWork(): Result {
+            // The vault's key needs an unlocked phone. WorkManager can start this process while the
+            // phone is locked; touching the database then would fail, so wait for the next attempt.
+            if (!vaultGate.isOpenable()) return Result.retry()
             val now = clock.now().toEpochMilli()
             val purged = retention.purgeTransient(now - RETENTION_WINDOW_MS).getOrNull()
             if (purged == null) {

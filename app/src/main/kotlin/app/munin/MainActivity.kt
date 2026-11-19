@@ -16,9 +16,11 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import app.munin.core.common.MuninLogger
 import app.munin.core.crypto.AppLockController
 import app.munin.core.crypto.AppLockState
+import app.munin.core.crypto.VaultRecovery
 import app.munin.core.ui.theme.MuninTheme
 import app.munin.core.ui.window.LocalWindowSize
 import app.munin.core.ui.window.currentWindowSize
@@ -26,8 +28,12 @@ import app.munin.navigation.MuninNavHost
 import app.munin.onboarding.OnboardingScreen
 import app.munin.onboarding.OnboardingViewModel
 import app.munin.security.BiometricGate
+import app.munin.security.KeyLostScreen
 import app.munin.security.LockedScreen
+import app.munin.vault.VaultCheck
+import app.munin.vault.VaultHealth
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -42,11 +48,18 @@ class MainActivity : FragmentActivity() {
 
     @Inject lateinit var logger: MuninLogger
 
+    @Inject lateinit var vaultHealth: VaultHealth
+
+    @Inject lateinit var vaultRecovery: VaultRecovery
+
     private val biometricGate by lazy { BiometricGate(appLockState, logger) }
 
     // Drives the lock gate in Compose. True = vault content may render. Reset on resume so returning
     // from background (which de-authenticates via VaultLockController) re-locks the UI.
     private var unlocked by mutableStateOf(true)
+
+    // The result of opening the vault once before any screen reads it; null while the check runs.
+    private var vaultCheck by mutableStateOf<VaultCheck?>(null)
 
     // The grant result isn't handled here — the true permission state surfaces in the God View.
     private val requestNotifications =
@@ -72,16 +85,24 @@ class MainActivity : FragmentActivity() {
                 // layout below with no listener to register and none to leak.
                 CompositionLocalProvider(LocalWindowSize provides currentWindowSize()) {
                     if (unlocked) {
-                        // First run shows onboarding instead of dropping the user straight onto Home
-                        // with no explanation of what Munin does or why it needs accessibility.
-                        val onboardingViewModel: OnboardingViewModel = hiltViewModel()
-                        val complete by onboardingViewModel.onboardingComplete.collectAsStateWithLifecycle()
-                        when (complete) {
-                            // Still reading the persisted flag — render nothing rather than flashing
-                            // onboarding at a user who finished it long ago.
-                            null -> Unit
-                            false -> OnboardingScreen(onFinished = { }, viewModel = onboardingViewModel)
-                            true -> MuninNavHost()
+                        when (val check = vaultCheck) {
+                            // Still opening the vault, or the phone locked mid-check (onResume checks
+                            // again): render nothing rather than a screen that would query a closed vault.
+                            null, VaultCheck.Locked -> Unit
+                            is VaultCheck.KeyLost -> KeyLostScreen(reason = check.reason, onStartFresh = ::startFresh)
+                            VaultCheck.Ready -> {
+                                // First run shows onboarding instead of dropping the user straight onto
+                                // Home with no explanation of what Munin does or why it needs accessibility.
+                                val onboardingViewModel: OnboardingViewModel = hiltViewModel()
+                                val complete by onboardingViewModel.onboardingComplete.collectAsStateWithLifecycle()
+                                when (complete) {
+                                    // Still reading the persisted flag — render nothing rather than flashing
+                                    // onboarding at a user who finished it long ago.
+                                    null -> Unit
+                                    false -> OnboardingScreen(onFinished = { }, viewModel = onboardingViewModel)
+                                    true -> MuninNavHost()
+                                }
+                            }
                         }
                     } else {
                         // While locked, NO vault content is composed — the nav host (which reads
@@ -106,7 +127,24 @@ class MainActivity : FragmentActivity() {
             promptUnlock()
         } else {
             unlocked = true
+            checkVault()
         }
+    }
+
+    /**
+     * Opens the vault once before any screen reads it, so a lost key lands on the key-recovery screen
+     * instead of failing whichever screen queried first. Skipped once the vault is known to be ready.
+     */
+    private fun checkVault() {
+        if (vaultCheck == VaultCheck.Ready) return
+        lifecycleScope.launch { vaultCheck = vaultHealth.check() }
+    }
+
+    /** The user confirmed a fresh vault: the next open resets the unreadable key material, once. */
+    private fun startFresh() {
+        vaultRecovery.confirmReset()
+        vaultCheck = null
+        checkVault()
     }
 
     private fun promptUnlock() {
@@ -116,6 +154,7 @@ class MainActivity : FragmentActivity() {
         // a genuine prompt RESULT (still fail-closed — never UI state alone).
         biometricGate.prompt(this, cryptoObject = app.munin.security.AppLockKey.cryptoObject(logger)) { ok ->
             unlocked = ok
+            if (ok) checkVault()
         }
     }
 

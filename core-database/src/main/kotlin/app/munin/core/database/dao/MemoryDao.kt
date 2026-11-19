@@ -65,7 +65,15 @@ interface MemoryDao {
         deleteFts(fts.memoryId)
         insertFts(fts)
         linkSpanToMemory(spanId, entity.id)
+        linkIngestionJobToMemory(spanId, entity.id)
     }
+
+    /** Records which memory a span's ingestion job belongs to, so deleting the memory finds the job. */
+    @Query("UPDATE ingestion_job SET memory_id = :memoryId WHERE watch_span_id = :spanId")
+    suspend fun linkIngestionJobToMemory(
+        spanId: String,
+        memoryId: String,
+    )
 
     /**
      * Lexical FTS4 MATCH over the indexed text columns, best match first. Returns memory ids only;
@@ -245,8 +253,54 @@ interface MemoryDao {
     @Query("DELETE FROM field_redaction WHERE memory_object_id = :id")
     suspend fun deleteFieldRedactions(id: String)
 
-    @Query("DELETE FROM ingestion_job WHERE memory_id = :id")
+    /**
+     * A job is keyed by the span it enriches and only learns its memory once that memory is saved, so
+     * delete by either link. Runs before [deleteWatchSpans], while the memory's spans still exist.
+     */
+    @Query(
+        "DELETE FROM ingestion_job WHERE memory_id = :id " +
+            "OR watch_span_id IN (SELECT id FROM watch_span WHERE memory_id = :id)",
+    )
     suspend fun deleteIngestionJobs(id: String)
+
+    /**
+     * Remove the capture session row once nothing refers to it: no other memory and no remaining watch
+     * span. Runs after [deleteWatchSpans] (so this memory's own spans are gone) and before
+     * [deleteById] (so the memory's session id can still be read).
+     */
+    @Query(
+        """
+        DELETE FROM capture_session
+        WHERE id = (SELECT session_id FROM memory_object WHERE id = :id)
+          AND NOT EXISTS (
+            SELECT 1 FROM memory_object m
+            WHERE m.session_id = capture_session.id AND m.id != :id
+          )
+          AND NOT EXISTS (SELECT 1 FROM watch_span w WHERE w.session_id = capture_session.id)
+        """,
+    )
+    suspend fun deleteCaptureSessionIfEmpty(id: String)
+
+    /** Every edge that touches a graph node. A memory's node id is the memory id itself. */
+    @Query("DELETE FROM graph_edge WHERE from_node_id = :nodeId OR to_node_id = :nodeId")
+    suspend fun deleteGraphEdgesForNode(nodeId: String)
+
+    @Query("DELETE FROM graph_node WHERE id = :nodeId")
+    suspend fun deleteGraphNode(nodeId: String)
+
+    /**
+     * Creator, topic, session and entity nodes that no edge reaches any more. Their labels are handles
+     * and topics taken from deleted memories, so they must not outlive them.
+     */
+    @Query(
+        """
+        DELETE FROM graph_node
+        WHERE kind != 'MEMORY'
+          AND id NOT IN (SELECT from_node_id FROM graph_edge)
+          AND id NOT IN (SELECT to_node_id FROM graph_edge)
+        """,
+    )
+    suspend fun deleteOrphanGraphNodes()
 
     /**
      * Transactionally delete the Memory Object and all dependents — the retention engine's
@@ -254,8 +308,8 @@ interface MemoryDao {
      */
     @Transaction
     suspend fun deleteWithDependents(id: String) {
+        deleteIngestionJobs(id) // first: it finds jobs through the memory's spans
         deleteWatchSpans(id)
-        deleteIngestionJobs(id)
         deleteFts(id)
         deleteEmbedding(id)
         deleteVectorEmbeddings(id) // multi-space vector table — zero orphans
@@ -264,7 +318,11 @@ interface MemoryDao {
         deleteRevisitState(id) // revisit-queue override — zero orphans
         deleteFieldRedactions(id) // per-field rejections — zero orphans
         deleteCaptureEventsForMemorySession(id)
+        deleteCaptureSessionIfEmpty(id) // after the spans are gone, before the memory row
+        deleteGraphEdgesForNode(id)
+        deleteGraphNode(id)
         deleteById(id)
+        deleteOrphanGraphNodes() // creator/topic/session nodes only this memory reached
     }
 
     // --- Retention policy ---
@@ -336,6 +394,15 @@ interface MemoryDao {
     @Query("DELETE FROM memory_object")
     suspend fun deleteAllMemories()
 
+    @Query("DELETE FROM capture_session")
+    suspend fun deleteAllCaptureSessions()
+
+    @Query("DELETE FROM graph_edge")
+    suspend fun deleteAllGraphEdges()
+
+    @Query("DELETE FROM graph_node")
+    suspend fun deleteAllGraphNodes()
+
     /**
      * Erase every Memory Object and everything derived from it, atomically.
      *
@@ -357,6 +424,9 @@ interface MemoryDao {
         deleteAllRevisitState()
         deleteAllFieldRedactions()
         deleteAllCaptureEvents()
+        deleteAllCaptureSessions()
+        deleteAllGraphEdges()
+        deleteAllGraphNodes()
         deleteAllMemories()
         return removed
     }

@@ -27,6 +27,8 @@ dependencies {
     implementation(project(":vault"))
     // The offline model-install surface (user-picked file) lives in :core-ml.
     implementation(project(":core-ml"))
+    // Whether the cloud is usable right now: the build, the privacy mode and Remote Config decide it.
+    implementation(project(":core-ai"))
 
     // Compose UI tests on the JVM via Robolectric. The convention plugin wires the
     // Compose test artifacts for INSTRUMENTED tests only, which need a device — so an accessibility

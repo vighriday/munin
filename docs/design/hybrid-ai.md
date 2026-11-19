@@ -407,7 +407,7 @@ Fixed as part of this work (found in the 2026-11-18 audit and the existing backl
    - The briefing drops the duplicate count.
    - All English literals in Kotlin move to string resources (English and Spanish).
 9. Theme: real typography scale, shape and spacing tokens in `core-ui`.
-10. Delete and erase also remove the memory's graph nodes and their edges, empty capture sessions, and queued ingestion jobs (`ingestion_job.memory_id` is now set when a job is created).
+10. Delete and erase also remove the memory's graph nodes and their edges, empty capture sessions, and queued ingestion jobs (a job's `ingestion_job.memory_id` is set when its memory is saved, and delete finds jobs by either the memory or its watch spans).
 11. A reel classified as about a minor keeps no watch span.
 12. Losing the database key shows a recovery screen instead of a silent reset.
 13. `ExtractionWork` constraints follow 5.7.

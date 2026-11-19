@@ -13,8 +13,8 @@ data class CrashRecord(
 )
 
 /**
- * A bounded, on-device crash log. Munin has no network permission, so there is no crash
- * reporter and a field crash previously left **nothing anyone could ever see** — the user couldn't say
+ * A bounded, on-device crash log. Munin sends no crash reports, so a field crash previously
+ * left **nothing anyone could ever see** — the user couldn't say
  * what happened and we couldn't ask them to send anything.
  *
  * Stores the last [maxRecords] crashes in app-private storage as plain text, newest first, overwriting

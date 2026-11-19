@@ -15,8 +15,7 @@ import java.io.File
 
 /**
  * The offline model-install path: the user downloads the model themselves and hands it
- * over through the system picker, so Munin can run real on-device AI while holding no network
- * permission at all.
+ * over through the system picker, so Munin can run real on-device AI with no network at all.
  */
 class ModelInstallerTest {
     @get:Rule val tmp = TemporaryFolder()

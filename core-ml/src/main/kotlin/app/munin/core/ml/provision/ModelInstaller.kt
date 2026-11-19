@@ -29,10 +29,9 @@ enum class InstallOutcome {
 /**
  * The user-facing model installation surface.
  *
- * Munin has no network permission, so it cannot download its own model. Rather than weakening that
- * guarantee, the user fetches the file themselves and hands it over through the system file picker —
- * this is the seam that makes that possible, and the reason the app can stay completely offline while
- * still running real on-device AI.
+ * The user fetches the model file themselves and hands it over through the system file picker. This is
+ * the seam that makes that possible, and the reason on-device AI works with no network at all, in
+ * Sealed mode too.
  *
  * Everything here is tier-aware: a LOW-tier device runs no model at all, so it is told there is
  * nothing to install rather than being invited to sideload a file that would never load.

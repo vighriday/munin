@@ -44,8 +44,8 @@ enum class ProvisionOutcome {
 
 /**
  * A place a model file can be obtained from. The default sources are **zero-network** (an APK asset, or
- * a directory an `adb push` / MDM / OEM image drops the file into), so provisioning preserves the
- * zero-egress invariant. A network source is a separate, explicitly consent-gated addition that plugs in
+ * a directory an `adb push` / MDM / OEM image drops the file into), so provisioning works with no
+ * network at all, in Sealed mode too. A network source is a separate, explicitly consent-gated addition that plugs in
  * here without reshaping the provisioner.
  */
 interface ModelSource {

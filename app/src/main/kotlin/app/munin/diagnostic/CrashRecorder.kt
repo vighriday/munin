@@ -9,7 +9,7 @@ import javax.inject.Singleton
 
 /**
  * Installs the process-wide uncaught-exception handler that writes to the on-device [CrashLog]
- * Munin has no network permission, so this local log is the only way a field crash
+ * Munin sends no crash reports, so this local log is the only way a field crash
  * can ever be seen.
  *
  * **Chains to the previous handler.** The default handler is what actually terminates the process and

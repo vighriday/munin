@@ -1,0 +1,16 @@
+{
+  "name": "@munin/router",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Munin's privacy router: decides where each AI request runs, by whose data it carries.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p . && tsc -p test",
+    "test": "vitest run"
+  }
+}

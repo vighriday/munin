@@ -73,7 +73,7 @@ Known issues:
   sdk.dir=<path to your Android SDK>
   ```
 
-Gradle 8.9 comes from the wrapper, so there is nothing else to install.
+Gradle 8.14.7 comes from the wrapper, so there is nothing else to install.
 
 **Verify everything** with the one command that every change should pass:
 

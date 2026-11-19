@@ -5,7 +5,7 @@ Thanks for helping. Munin reads people's screens, so a handful of rules here are
 ## Build environment
 
 - **JDK 17 or newer** to run Gradle. All modules compile to Java 17 bytecode. The settings script applies the foojay toolchain resolver, which would download a JDK if a module ever asked for a specific toolchain. None does today, so the JDK that runs Gradle also does the compiling.
-- **Android SDK** with `platforms;android-35` and `build-tools;35.0.0`. The Android Gradle Plugin (8.7.3) may also download its own default build-tools on the first build if they are missing.
+- **Android SDK** with `platforms;android-35` and `build-tools;35.0.0`. The Android Gradle Plugin (8.13.2) may also download its own default build-tools on the first build if they are missing.
 - **`local.properties`** in the repository root (it is gitignored):
 
   ```properties
@@ -22,7 +22,7 @@ Thanks for helping. Munin reads people's screens, so a handful of rules here are
   munin.appcheck.debugToken=<token>
   ```
 
-- **Gradle 8.9** comes from the wrapper. Use `./gradlew`, or `.\gradlew.bat` on Windows.
+- **Gradle 8.14.7** comes from the wrapper. Use `./gradlew`, or `.\gradlew.bat` on Windows.
 
 Every dependency and plugin version lives in `gradle/libs.versions.toml`. Add new ones there rather than hardcoding a version in a module script.
 

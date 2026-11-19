@@ -13,7 +13,7 @@ A few rules shape most of the design:
 
 | Concern | Choice |
 | --- | --- |
-| Language and build | Kotlin 2.0.21, Gradle 8.9 (wrapper), Android Gradle Plugin 8.7.3, KSP |
+| Language and build | Kotlin 2.3.21, Gradle 8.14.7 (wrapper), Android Gradle Plugin 8.13.2, KSP 2.3.14 |
 | SDK levels | `minSdk` 29 (Android 10); `compileSdk` and `targetSdk` 35 |
 | UI | Jetpack Compose with Material 3, Navigation Compose |
 | Dependency injection | Hilt |

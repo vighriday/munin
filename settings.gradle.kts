@@ -36,6 +36,7 @@ rootProject.name = "Munin"
 include(":app")
 include(":core-common")
 include(":core-model")
+include(":core-routing")
 include(":core-crypto")
 include(":core-database")
 include(":core-datastore")

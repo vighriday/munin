@@ -1,6 +1,6 @@
 # Architecture
 
-Munin is a single-activity Android app written in Kotlin with Jetpack Compose. The code is split into 23 Gradle modules, plus an included build, `build-logic`, that holds the shared Gradle conventions. Everything runs on the phone: there is no backend, and the app holds no network permission.
+Munin is a single-activity Android app written in Kotlin with Jetpack Compose. The code is split into 24 Gradle modules, plus an included build, `build-logic`, that holds the shared Gradle conventions. Everything runs on the phone: there is no backend, and the app holds no network permission.
 
 A few rules shape most of the design:
 
@@ -38,6 +38,7 @@ Every version lives in `gradle/libs.versions.toml`; no module hardcodes one.
 | `:core-ui` | The Compose theme, shared components (confidence chip, source link, knowledge card) and window-size breakpoints. |
 | `:core-ml` | On-device inference: the LLM ladder, the text and vision embedders, an OCR seam, the model catalog, and model provisioning. |
 | `:core-testing` | Shared test fixtures and coroutine test helpers. |
+| `:core-routing` | Pure Kotlin, like `:core-model`: the privacy router that decides where each AI request may run, its inputs and reason codes, and deterministic language detection. Its decisions are pinned by `shared/routing-vectors.json`, a language-neutral set of cases that every implementation of the router must pass. |
 | `:vault` | The domain API over storage: memory, session and watch-span repositories, the ingestion queue, deletion and retention, vector indexes, the memory graph, knowledge (cards, pages, quiz facts), the revisit queue, suggestions, backup, and a consent-gated personal context API. |
 | `:recorder` | The capture core: the accessibility service, surface classifier, sensitive-field guard, app resolver, adapter registry, session tracking, the capture foreground service, the boot receiver, the read-only action inventory, and debug-only redacted dumps. |
 | `:recorder-adapters` | One adapter per app: Instagram Reels (by view id) and YouTube Shorts (by content description), plus a generic fallback that is deliberately inert. |
@@ -86,6 +87,7 @@ flowchart TB
         cds[":core-datastore"]
         cml[":core-ml"]
         cui[":core-ui"]
+        cro[":core-routing"]
     end
     app --> features
     app --> subsystems
@@ -417,7 +419,7 @@ flowchart LR
 | --- | --- | --- |
 | `munin.android.application` | `:app` | Android application plugin and Kotlin, SDK levels, Java 17 target, quality gates |
 | `munin.android.library` | Android library modules | Android library plugin and Kotlin, SDK levels, Java 17 target, quality gates, base test libraries |
-| `munin.kotlin.library` | `:core-model` | A pure Kotlin/JVM module with quality gates and test libraries |
+| `munin.kotlin.library` | `:core-model`, `:core-routing` | A pure Kotlin/JVM module with quality gates and test libraries |
 | `munin.android.compose` | Modules with UI | The Compose compiler plugin, the Compose BOM and core UI artifacts |
 | `munin.android.hilt` | Modules that use injection | Hilt with KSP |
 | `munin.android.room` | `:core-database` | Room with KSP, exporting schemas to `schemas/` |

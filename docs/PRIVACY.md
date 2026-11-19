@@ -153,7 +153,7 @@ How the keys are handled:
 
 ## Sensitivity
 
-Every memory gets a sensitivity category from an on-device keyword classifier. It checks short, conservative English word lists and picks the most severe category that matches:
+Every memory gets a sensitivity category from an on-device keyword classifier. It checks short, conservative word lists in English, Hindi (in Devanagari and in Latin letters, as Hinglish) and Spanish, all at once because captions mix languages, and picks the most severe category that matches:
 
 | Category | Level | Effect |
 | --- | --- | --- |
@@ -211,7 +211,7 @@ Retention deletes in the background with no further prompt, so it only runs if y
 ## Known limits
 
 - **Excluded reels still leave a watch record.** When a reel is classified as excluded, no memory is created, but its watch span (timing, creator handle and caption) has already been saved and shows in Consumed.
-- **The sensitivity classifier is a keyword list.** Its English word lists will miss sensitive content phrased differently or written in other languages, and they can mislabel harmless content.
+- **The sensitivity classifier is a keyword list.** Its English, Hindi and Spanish word lists will miss sensitive content phrased differently or written in other languages, and they can mislabel harmless content.
 - **Other apps own the screen structure.** The capture checks rely on view ids and layout signals inside Instagram and YouTube, which can change with any app update. Unrecognized screens are denied, so the usual result of a change is that capture stops, and with no update channel, fixing it takes a new build. Some secondary checks match English text; the primary ones use ids and class names, which don't depend on language. Non-English YouTube detection has only been tested with constructed fixtures.
 - **`t3Guard` is a text scan, not a proof.** It catches the listed call shapes in Kotlin files under `src/`. A call written another way would get past it, and `performGlobalAction` isn't on its list. No such calls exist in the code today, and the service doesn't request gesture capability, but review still matters.
 - **Keys sit in memory while the vault is open.** Anything that can read the app's memory on an unlocked phone, such as malware with root access, could recover the database key. On phones without hardware-backed key storage, the master key is software-protected.

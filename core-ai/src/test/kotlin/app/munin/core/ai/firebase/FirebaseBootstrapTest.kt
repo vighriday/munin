@@ -56,6 +56,28 @@ class FirebaseBootstrapTest {
     }
 
     @Test
+    fun `releasing the cloud app deletes it, and a later allowed call builds a fresh one`() {
+        val bootstrap = bootstrap(CONFIGURED)
+        val first = bootstrap.cloudAppOrNull(PrivacyMode.BALANCED)
+
+        bootstrap.releaseCloudApp()
+        assertThat(FirebaseApp.getApps(context)).isEmpty()
+
+        val second = bootstrap.cloudAppOrNull(PrivacyMode.BALANCED)
+        assertThat(second).isNotNull()
+        assertThat(second).isNotSameInstanceAs(first)
+        assertThat(installs).hasSize(2)
+    }
+
+    @Test
+    fun `releasing when no cloud app exists does nothing`() {
+        bootstrap(CONFIGURED).releaseCloudApp()
+
+        assertThat(FirebaseApp.getApps(context)).isEmpty()
+        assertThat(installs).isEmpty()
+    }
+
+    @Test
     fun `a printed configuration never shows the key`() {
         assertThat(CONFIGURED.toString()).doesNotContain(CONFIGURED.apiKey)
         assertThat(CONFIGURED.toString()).contains(CONFIGURED.projectId)

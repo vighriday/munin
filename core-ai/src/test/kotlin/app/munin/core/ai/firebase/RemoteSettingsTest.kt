@@ -138,10 +138,10 @@ class RemoteSettingsTest {
         }
 
     @Test
-    fun `keepFresh fetches once the user leaves Sealed mode`() =
+    fun `following the privacy mode fetches once the user leaves Sealed mode`() =
         runBlocking {
             val remote = remoteSettings()
-            val job = scope.launch { remote.keepFresh() }
+            val job = scope.launch { remote.followPrivacyMode() }
             delay(SETTLE_MS)
             assertThat(fetches).isEqualTo(0)
 
@@ -149,6 +149,23 @@ class RemoteSettingsTest {
             withTimeout(WAIT_MS) { while (fetches == 0) delay(POLL_MS) }
 
             assertThat(remote.values.value.cloudModel).isEqualTo("gemini-test-model")
+            job.cancel()
+        }
+
+    @Test
+    fun `choosing Sealed shuts the cloud app down`() =
+        runBlocking {
+            settings.setPrivacyMode(PrivacyMode.BOOST)
+            val remote = remoteSettings()
+            val job = scope.launch { remote.followPrivacyMode() }
+            withTimeout(WAIT_MS) { while (fetches == 0) delay(POLL_MS) }
+            assertThat(FirebaseApp.getApps(context)).isNotEmpty()
+
+            settings.setPrivacyMode(PrivacyMode.SEALED)
+            withTimeout(WAIT_MS) { while (FirebaseApp.getApps(context).isNotEmpty()) delay(POLL_MS) }
+
+            assertThat(remote.fetchIfAllowed()).isEqualTo(FetchOutcome.SKIPPED_SEALED)
+            assertThat(FirebaseApp.getApps(context)).isEmpty()
             job.cancel()
         }
 

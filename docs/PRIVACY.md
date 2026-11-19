@@ -113,7 +113,7 @@ Accessibility access is a separate grant that you give in system settings.
 
 - Munin holds `INTERNET` and `ACCESS_NETWORK_STATE` for one service, Firebase. Firebase is initialized in code; its automatic startup provider is removed from the manifest, so nothing starts on its own.
 - **Privacy modes.** Settings offers Sealed, Balanced and Boost.
-  - **Sealed** is the default until you choose otherwise. In Sealed, no Firebase cloud app is created and nothing is contacted.
+  - **Sealed** is the default until you choose otherwise. In Sealed, no Firebase cloud app exists and nothing is contacted: choosing Sealed shuts down one that was running, and cancels a fetch in flight.
   - In **Balanced** or **Boost**, a build that carries a Firebase project fetches its AI settings from Firebase Remote Config (which cloud model to use, whether cloud and on-device AI are on, and the daily and input budgets), at most every 12 hours while online. Before the first fetch, Firebase registers an installation ID, a random identifier for this install of the app. These requests carry that ID, the app's package name, version and signing-certificate fingerprint, the store it was installed from, the Firebase library versions, and the phone's brand, model, Android version, language, region and time zone. They carry nothing from your memories.
 - The telemetry transport components that the bundled ML libraries inject are removed.
 - Cleartext traffic is disabled.

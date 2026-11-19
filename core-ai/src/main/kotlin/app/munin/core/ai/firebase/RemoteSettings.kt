@@ -9,9 +9,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -67,16 +67,30 @@ class RemoteSettings
         }
 
         /**
-         * Keeps the values fresh for the life of the process: fetches whenever the cloud becomes allowed
-         * and the phone is online. Remote Config throttles real fetches to one every 12 hours. A settings
-         * read failure ends the refresh rather than the process; the values in force stay.
+         * Follows the privacy mode for the life of the process. Whenever the cloud is allowed and the phone
+         * is online, it fetches; Remote Config throttles real fetches to one every 12 hours. When the user
+         * chooses Sealed, it cancels a fetch in flight and deletes the cloud app, so nothing of Firebase
+         * keeps running. A settings read failure ends this rather than the process; the values in force
+         * stay.
          */
-        suspend fun keepFresh() {
-            combine(settings.privacyMode, network.state) { mode, net -> mode != PrivacyMode.SEALED && net.online }
+        suspend fun followPrivacyMode() {
+            combine(settings.privacyMode, network.state) { mode, net -> mode to net.online }
                 .distinctUntilChanged()
-                .filter { it }
-                .catch { e -> logger.w(TAG, "Remote Config refresh stopped", e) }
-                .collect { fetchIfAllowed() }
+                .catch { e -> logger.w(TAG, "Privacy mode tracking stopped", e) }
+                .collectLatest { (mode, online) ->
+                    when {
+                        mode == PrivacyMode.SEALED -> releaseCloudApp()
+                        online -> fetchIfAllowed()
+                    }
+                }
+        }
+
+        private fun releaseCloudApp() {
+            try {
+                bootstrap.releaseCloudApp()
+            } catch (e: Exception) {
+                logger.w(TAG, "Cloud app shutdown failed", e)
+            }
         }
 
         private companion object {

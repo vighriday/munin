@@ -76,9 +76,10 @@ class MuninApplication : Application(), Configuration.Provider {
         // Provision the tier-selected on-device models (zero-network: bundled asset / adb-staged file),
         // so the real EmbeddingGemma / Gemma engines light up once a `.task` is present. Idempotent.
         modelProvisioningScheduler.schedule()
-        // Keep the AI settings from Remote Config fresh. Nothing is fetched in Sealed mode, in a build
-        // without a Firebase project, or offline.
-        CoroutineScope(SupervisorJob() + dispatchers.io).launch { remoteSettings.keepFresh() }
+        // Follow the privacy mode: keep the AI settings from Remote Config fresh while the cloud is
+        // allowed, and shut Firebase down when the user chooses Sealed. Nothing is fetched in Sealed
+        // mode, in a build without a Firebase project, or offline.
+        CoroutineScope(SupervisorJob() + dispatchers.io).launch { remoteSettings.followPrivacyMode() }
     }
 
     /**

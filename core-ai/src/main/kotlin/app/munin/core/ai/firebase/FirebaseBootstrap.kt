@@ -11,8 +11,8 @@ import javax.inject.Singleton
 /**
  * Initializes Firebase by hand. The manifest removes Firebase's own startup provider, so nothing starts
  * on its own: the real project's app is created only when the privacy mode allows the cloud and the
- * build carries a configuration, and App Check is installed on it before first use. In Sealed mode no
- * cloud app ever exists.
+ * build carries a configuration, and App Check is installed on it before first use. Choosing Sealed
+ * mode deletes it again ([releaseCloudApp]), so in Sealed mode no cloud app exists.
  */
 @Singleton
 class FirebaseBootstrap
@@ -35,6 +35,16 @@ class FirebaseBootstrap
                 FirebaseApp.getApps(context).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
                     ?: FirebaseApp.initializeApp(context, cloudOptions(), FirebaseApp.DEFAULT_APP_NAME)
                         .also { appCheckInstaller.install(it, appCheckMode) }
+            }
+        }
+
+        /**
+         * Deletes the cloud app, if one exists, with every Firebase component attached to it. Called when
+         * the user chooses Sealed mode; a later [cloudAppOrNull] outside Sealed mode creates a fresh one.
+         */
+        fun releaseCloudApp() {
+            synchronized(lock) {
+                FirebaseApp.getApps(context).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }?.delete()
             }
         }
 

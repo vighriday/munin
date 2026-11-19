@@ -22,9 +22,7 @@ import app.munin.observability.reportIdentity
 import app.munin.recorder.A11yEventType
 import app.munin.recorder.AdapterRegistry
 import app.munin.recorder.CaptureSnapshot
-import app.munin.recorder.ExtractionScheduler
 import app.munin.recorder.NodeField
-import app.munin.recorder.RealtimeExtractionSink
 import app.munin.recorder.RecorderRepository
 import app.munin.recorder.SourceAppResolver
 import app.munin.recorder.Surface
@@ -42,7 +40,6 @@ import app.munin.recorder.internal.SessionTracker
 import app.munin.segmenter.Segmenter
 import app.munin.vault.CaptureSession
 import app.munin.vault.SessionRepository
-import app.munin.vault.SpanIngestor
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -74,7 +71,7 @@ class MuninAccessibilityService : AccessibilityService() {
 
     @Inject lateinit var segmenter: Segmenter
 
-    @Inject lateinit var spanIngestor: SpanIngestor
+    @Inject lateinit var spanPipeline: SpanPipeline
 
     @Inject lateinit var sessionRepository: SessionRepository
 
@@ -85,10 +82,6 @@ class MuninAccessibilityService : AccessibilityService() {
     @Inject lateinit var dispatchers: DispatcherProvider
 
     @Inject lateinit var logger: MuninLogger
-
-    @Inject lateinit var extractionScheduler: ExtractionScheduler
-
-    @Inject lateinit var realtimeExtractionSink: RealtimeExtractionSink
 
     @Inject lateinit var diagnosticController: DiagnosticController
 
@@ -437,9 +430,7 @@ class MuninAccessibilityService : AccessibilityService() {
      * (each collaborator swallows its own errors) so a single failure never stalls the consumer.
      */
     private suspend fun ingestAndSchedule(span: app.munin.core.model.WatchSpan) {
-        spanIngestor.ingest(span)
-        realtimeExtractionSink.onSpanClosed(span) // span → deterministic Memory Object, persisted now
-        extractionScheduler.schedule(span.id.value)
+        spanPipeline.process(span)
     }
 
     /** Honest telemetry that the fail-closed gate refused a surface (throttled). The God View shows

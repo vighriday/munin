@@ -46,6 +46,15 @@
     <string name="lock_prompt_title">Desbloquear Munin</string>
     <string name="lock_prompt_subtitle">Tus recuerdos están bloqueados</string>
     <string name="lock_prompt_cancel">Cancelar</string>
+    <string name="key_lost_title">Munin no puede abrir tus recuerdos</string>
+    <string name="key_lost_reason_invalidated">Android restableció la clave que protege tus recuerdos. Esto ocurre cuando se quita o se cambia el bloqueo de pantalla del teléfono, y significa que los recuerdos guardados antes ya no se pueden descifrar en este teléfono.</string>
+    <string name="key_lost_reason_unreadable">No se puede leer el archivo de la clave que protege tus recuerdos. Esto ocurre cuando este teléfono se restaura desde la copia de seguridad de otro dispositivo, o cuando el archivo está dañado.</string>
+    <string name="key_lost_reason_truncated">El archivo de la clave que protege tus recuerdos quedó incompleto, probablemente por un cierre inesperado mientras se guardaba.</string>
+    <string name="key_lost_reason_keystore">El almacén seguro de claves de este teléfono no funciona, así que Munin no puede crear una clave para proteger tus recuerdos.</string>
+    <string name="key_lost_way_forward">Puedes empezar una bóveda nueva y vacía. Si hiciste una copia de seguridad, después puedes restaurarla desde Ajustes.</string>
+    <string name="key_lost_confirm_body">No se puede deshacer. Los recuerdos que ya no se pueden leer se borrarán de este teléfono.</string>
+    <string name="key_lost_action_start_fresh">Empezar una bóveda nueva</string>
+    <string name="key_lost_action_confirm">Borrarlos y empezar de nuevo</string>
 
     <!-- Bottom navigation -->
     <string name="nav_home">Inicio</string>

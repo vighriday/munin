@@ -17,7 +17,7 @@ A few rules shape most of the design:
 | SDK levels | `minSdk` 29 (Android 10); `compileSdk` and `targetSdk` 35 |
 | UI | Jetpack Compose with Material 3, Navigation Compose |
 | Dependency injection | Hilt |
-| Storage | Room 2.6 on SQLCipher for Android 4.6; Preferences DataStore for settings |
+| Storage | Room 2.8 on SQLCipher for Android 4.6; Preferences DataStore for settings |
 | Background work | WorkManager, plus foreground services while capturing |
 | Security | Android Keystore, AndroidX Biometric |
 | On-device ML | MediaPipe Tasks 0.10.29 (text embedder, LLM inference, image embedder) |
@@ -348,7 +348,15 @@ flowchart TD
 
 Each lock also clears the app-lock authentication, so the next visit prompts again.
 
-If the stored key material becomes permanently unusable (an invalidated Keystore key, a key file that no longer decrypts, a truncated file, or a Keystore that can't generate keys), the app deletes the dead key and the database and starts a fresh, empty vault rather than crashing on every launch. The data was already unrecoverable at that point. The reset is recorded in a flag, but no screen displays it yet. A "device locked" Keystore error is deliberately not treated this way, because resetting would destroy a perfectly good vault; at the moment it causes the crash on launch listed in the README's known issues.
+The database key is unwrapped on the first query, not when the database object is built. Hilt builds it at every process start, including a start by WorkManager while the phone is locked, when the Keystore refuses the key. `VaultGate` says whether the vault can open right now (phone unlocked, app lock satisfied, key not lost):
+
+- **Background workers** retry while it can't.
+- **The capture pipeline** drops the span it was saving, and reports the drop.
+- **The audit trail** holds records in memory and writes them, in order, once it can.
+
+A locked phone makes the unwrap fail with `VaultLockedException` and changes nothing. Key material that can't be read raises `VaultKeyLostException`. The app then opens the vault once before showing any screen, so a lost key lands on the key-recovery screen, and the vault material is reset only after the user confirms there.
+
+Key material counts as lost when it is permanently unusable: an invalidated Keystore key, a key file that no longer decrypts, a truncated file, or a Keystore that can't generate keys. The data is already unrecoverable at that point, but nothing is deleted until a second, explicit tap on the key-recovery screen. The next open then deletes the dead key and the database and starts a fresh, empty vault, and Home says once that this happened, with a way to restore a backup. A "device locked" Keystore error is never treated as loss, because resetting would destroy a perfectly good vault.
 
 ### Search structures
 
@@ -360,9 +368,8 @@ If the stored key material becomes permanently unusable (an invalidated Keystore
 
 `RetentionEngine` is the one place where memories are deleted.
 
-- **Deleting a memory** removes it in a single transaction, together with its watch spans, queued jobs, full-text row, text and vision vectors, screen-reading signals, card fields, revisit state and rejected-value records. Its capture events go too, once the last memory from that session is gone.
-- **Erasing everything** empties the same tables in one transaction and deletes the encrypted media blob files. Settings, consent choices and the audit trail are kept.
-- **Neither path touches** the memory-graph tables or the capture-session list today. See [PRIVACY.md](PRIVACY.md#known-limits).
+- **Deleting a memory** removes it in a single transaction, together with its watch spans, queued jobs, full-text row, text and vision vectors, screen-reading signals, card fields, revisit state, rejected-value records, and its node and edges in the memory graph. Any other graph node that no remaining edge reaches, such as a creator or topic only this memory had, goes with it. Its capture events go too, once the last memory from that session is gone, and the capture-session row once nothing else refers to it.
+- **Erasing everything** empties the same tables, the memory graph and the capture-session list included, in one transaction and deletes the encrypted media blob files. Settings, consent choices and the audit trail are kept.
 - **Retention** is off by default ("keep everything"). If you pick 30, 90 or 365 days, the daily maintenance job deletes memories captured before the cutoff through the same per-memory cascade, oldest first, 200 per batch and at most 2,000 per run. A missing or unreadable setting means "keep everything", never zero days.
 - **Housekeeping.** The same daily job removes finished and dead queue jobs, and audit rows older than 30 days.
 

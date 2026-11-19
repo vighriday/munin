@@ -91,3 +91,4 @@ Work added after the baseline, oldest first.
 | 2026-11-18 | Ignore rules cover PKCS12 keystores and VS Code settings | [#4](https://github.com/vighriday/munin/pull/4) |
 | 2026-11-18 | Hybrid AI design: privacy router, Firebase AI Logic on-device bridge, ledger, web platform and delivery order | [#5](https://github.com/vighriday/munin/pull/5) |
 | 2026-11-18 | Toolchain: Kotlin 2.3.21, KSP 2.3.14, AGP 8.13.2, Gradle 8.14.7, Hilt 2.58, Room 2.8.5 | [#6](https://github.com/vighriday/munin/pull/6) |
+| 2026-11-19 | Repository overview: raven-branded header, product positioning, feature guide, first-run walkthrough and GitHub description and topics | Pending |

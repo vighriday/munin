@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.munin.core.ai.firebase.CloudStatus
+import app.munin.core.ai.firebase.CloudStatusProvider
 import app.munin.core.common.AppResult
 import app.munin.core.common.DispatcherProvider
 import app.munin.core.common.MuninError
@@ -12,6 +14,7 @@ import app.munin.core.ml.provision.InstallOutcome
 import app.munin.core.ml.provision.InstallableModel
 import app.munin.core.ml.provision.ModelInstaller
 import app.munin.core.model.SourceApp
+import app.munin.core.routing.PrivacyMode
 import app.munin.vault.BackupException
 import app.munin.vault.BackupService
 import app.munin.vault.RetentionEngine
@@ -42,6 +45,9 @@ data class SettingsUiState(
     val disabledApps: Set<String> = emptySet(),
     /** null = keep everything, the default. See [RetentionCard]. */
     val retentionDays: Int? = null,
+    /** Sealed until the user chooses otherwise. See [PrivacyModeCard]. */
+    val privacyMode: PrivacyMode = PrivacyMode.SEALED,
+    val cloudStatus: CloudStatus = CloudStatus.NotConfigured,
 ) {
     fun isAppCaptureEnabled(app: SourceApp): Boolean = app.name !in disabledApps
 }
@@ -53,6 +59,7 @@ data class SettingsUiState(
  *  - app lock → the DEK-unwrap policy in `:core-crypto` (this is the ONLY way to turn it on; without
  *    this screen the whole biometric app-lock was unreachable dead code)
  *  - personal-context consent → gates [app.munin.vault.PersonalContextApi]
+ *  - privacy mode → the Firebase bootstrap and Remote Config: nothing is contacted in Sealed mode
  */
 @HiltViewModel
 class SettingsViewModel
@@ -63,22 +70,28 @@ class SettingsViewModel
         private val backupService: BackupService,
         private val retention: RetentionEngine,
         private val modelInstaller: ModelInstaller,
+        cloudStatusProvider: CloudStatusProvider,
         @ApplicationContext private val context: Context,
     ) : ViewModel() {
         val uiState: StateFlow<SettingsUiState> =
             combine(
-                settings.appLockEnabled,
-                settings.personalContextExportEnabled,
-                settings.disabledSourceApps,
-                settings.retentionDays,
-            ) { appLock, personalContext, disabled, retention ->
-                SettingsUiState(
-                    appLockEnabled = appLock,
-                    personalContextEnabled = personalContext,
-                    disabledApps = disabled,
-                    retentionDays = retention,
-                )
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
+                combine(
+                    settings.appLockEnabled,
+                    settings.personalContextExportEnabled,
+                    settings.disabledSourceApps,
+                    settings.retentionDays,
+                ) { appLock, personalContext, disabled, retention ->
+                    SettingsUiState(
+                        appLockEnabled = appLock,
+                        personalContextEnabled = personalContext,
+                        disabledApps = disabled,
+                        retentionDays = retention,
+                    )
+                },
+                settings.privacyMode,
+                cloudStatusProvider.status,
+            ) { state, mode, cloud -> state.copy(privacyMode = mode, cloudStatus = cloud) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
         fun setAppLockEnabled(enabled: Boolean) = edit { settings.setAppLockEnabled(enabled) }
 
@@ -86,6 +99,8 @@ class SettingsViewModel
 
         /** Set the retention window, or null to keep everything. */
         fun setRetentionDays(days: Int?) = edit { settings.setRetentionDays(days) }
+
+        fun setPrivacyMode(mode: PrivacyMode) = edit { settings.setPrivacyMode(mode) }
 
         fun setAppCaptureEnabled(
             app: SourceApp,

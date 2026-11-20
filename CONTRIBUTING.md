@@ -5,14 +5,24 @@ Thanks for helping. Munin reads people's screens, so a handful of rules here are
 ## Build environment
 
 - **JDK 17 or newer** to run Gradle. All modules compile to Java 17 bytecode. The settings script applies the foojay toolchain resolver, which would download a JDK if a module ever asked for a specific toolchain. None does today, so the JDK that runs Gradle also does the compiling.
-- **Android SDK** with `platforms;android-35` and `build-tools;35.0.0`. The Android Gradle Plugin (8.7.3) may also download its own default build-tools on the first build if they are missing.
+- **Android SDK** with `platforms;android-35` and `build-tools;35.0.0`. The Android Gradle Plugin (8.13.2) may also download its own default build-tools on the first build if they are missing.
 - **`local.properties`** in the repository root (it is gitignored):
 
   ```properties
   sdk.dir=<path to your Android SDK>
   ```
 
-- **Gradle 8.9** comes from the wrapper. Use `./gradlew`, or `.\gradlew.bat` on Windows.
+- **A Firebase project (optional).** Without one, the app builds and runs entirely on the phone, and Settings says the cloud isn't configured in this build. To connect one, add its values to `local.properties`, or set `MUNIN_FIREBASE_API_KEY`, `MUNIN_FIREBASE_APP_ID`, `MUNIN_FIREBASE_PROJECT_ID` and `MUNIN_APPCHECK_DEBUG_TOKEN` in the environment. None of them belongs in the repository.
+
+  ```properties
+  munin.firebase.apiKey=<the API key of the project's Android app>
+  munin.firebase.appId=<the Android app ID, 1:...:android:...>
+  munin.firebase.projectId=<the project ID>
+  # A debug token registered in App Check, used by debug and judge builds.
+  munin.appcheck.debugToken=<token>
+  ```
+
+- **Gradle 8.14.7** comes from the wrapper. Use `./gradlew`, or `.\gradlew.bat` on Windows.
 
 Every dependency and plugin version lives in `gradle/libs.versions.toml`. Add new ones there rather than hardcoding a version in a module script.
 
@@ -34,6 +44,7 @@ A few practical notes:
 
 - `./gradlew ktlintFormat` fixes most formatting failures automatically.
 - Unit tests run once, on the debug variant.
+- Besides `debug` and `release`, the app has a `judge` build type, `./gradlew :app:assembleJudge`. It is release code signed with the debug key and attested by the App Check debug provider with the token from `munin.appcheck.debugToken`, so it installs and passes App Check on any phone. Release builds attest with Play Integrity instead.
 - Screen tests are Compose UI tests that run on the JVM under Robolectric, so they live in `src/test` and run as part of `check`.
 - The instrumented tests (`./gradlew connectedDebugAndroidTest`) need a connected device. They cover Keystore behaviour, wrong-key rejection, cascade deletes, storage integrity and database migrations, and they have not yet been run on hardware.
 
@@ -65,7 +76,7 @@ These hold across the whole codebase. A change that weakens one needs its own di
 
 1. **Capture scope fails closed.** Only a positively identified Reels or Shorts player may be read. In `SurfaceClassifier`, deny rules run before the positive check and win, and unknown structure is denied. Supporting another app means adding its package to the accessibility config and `SourceAppResolver`, plus an adapter that enforces the same gate, with tests built from that app's real but anonymized screen structure, including its DM, story, comment and feed screens. Never loosen a deny rule without a test proving the private screen it guarded is still denied.
 2. **The accessibility service never acts.** No taps, typing, scrolling, gestures, node actions or global actions, anywhere in the code. `t3Guard` fails the build on the common call shapes, and the service configuration must never gain `canPerformGestures`. Reading what a node advertises (`actionList`) is fine; performing it is not. If the ban ever has to be lifted, change `t3Guard` itself in a pull request of its own so the decision is visible.
-3. **No raw media leaves the device, or is even kept.** The app has no INTERNET permission. Keep the `tools:node="remove"` entries for `INTERNET` and `ACCESS_NETWORK_STATE`, and the telemetry-transport removals, in the app manifest, and check the *merged* manifest whenever you add a dependency, because libraries can add permissions back. Screen-reading frames are used in memory only: store derived data, never the frame, and never log it.
+3. **No raw media leaves the device, or is even kept.** The app holds `INTERNET` for Firebase only, used as the user's privacy mode allows: nothing at all in Sealed mode, and never the user's own data, sensitive text or images. Keep the telemetry-transport removals and the `FirebaseInitProvider` removal in the app manifest, and check the *merged* manifest whenever you add a dependency, because libraries can add permissions and components back. Screen-reading frames are used in memory only: store derived data, never the frame, and never log it.
 4. **Sensitivity gates apply to every surface that shows memory text.** Excluded content is never stored as a memory. Any screen, query or API that shows or hands out memory text filters out sensitive categories, as Home, the creator and topic pages, the quiz pool, the revisit queue, Replay and the context API already do. The deliberate exceptions today are Recall results for a typed query and the Consumed history. A new exception needs a code comment explaining why, and a test.
 5. **Every model has a deterministic fallback.** A missing, slow or failing model degrades to plain code; it never crashes or blocks. Catch `Throwable` around model calls (an `OutOfMemoryError` is not an `Exception`), always rethrow `CancellationException`, bound inference time, and record which rung actually produced a result so a fallback is never labelled as model output.
 

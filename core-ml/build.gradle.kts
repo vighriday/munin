@@ -22,12 +22,10 @@ dependencies {
     // the top rung of the fallback ladder.
     implementation(lib("mediapipe-tasks-genai"))
     // On-device OCR (ML Kit Text Recognition) is intentionally NOT on the classpath. It transitively
-    // pulls android.permission.INTERNET + Google's Clearcut/CCT telemetry transport into the shipped
-    // APK, which breaks Munin's zero-egress invariant. OCR
-    // is a stub today (MlKitOcrEngine returns emptyList), so this costs no functionality. Re-add ONLY
-    // with egress fully blocked — an offline OCR engine, or a hard INTERNET-strip in the app manifest
-    // plus a deny-all network_security_config — when the pixel tier is actually built. Never restore
-    // this line bare.
+    // pulls Google's Clearcut/CCT telemetry transport into the shipped APK, and Munin sends no
+    // telemetry. OCR is a stub today (MlKitOcrEngine returns emptyList), so this costs no
+    // functionality. Re-add it, when the pixel tier is built, only with that transport stripped from
+    // the merged manifest. Never restore this line bare.
     // implementation(lib("mlkit-text-recognition"))
     // On-device 512-d vision embedding (MediaPipe Image Embedder) — pixel tier.
     implementation(lib("mediapipe-tasks-vision"))

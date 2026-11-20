@@ -1,6 +1,6 @@
 # Architecture
 
-Munin is a single-activity Android app written in Kotlin with Jetpack Compose. The code is split into 24 Gradle modules, plus an included build, `build-logic`, that holds the shared Gradle conventions. Everything runs on the phone: there is no backend, and the app holds no network permission.
+Munin is a single-activity Android app written in Kotlin with Jetpack Compose. The code is split into 25 Gradle modules, plus an included build, `build-logic`, that holds the shared Gradle conventions. Everything runs on the phone and there is no backend of Munin's own; the only network service is Firebase, which the app contacts only when the user's privacy mode allows it.
 
 A few rules shape most of the design:
 
@@ -13,7 +13,7 @@ A few rules shape most of the design:
 
 | Concern | Choice |
 | --- | --- |
-| Language and build | Kotlin 2.0.21, Gradle 8.9 (wrapper), Android Gradle Plugin 8.7.3, KSP |
+| Language and build | Kotlin 2.3.21, Gradle 8.14.7 (wrapper), Android Gradle Plugin 8.13.2, KSP 2.3.14 |
 | SDK levels | `minSdk` 29 (Android 10); `compileSdk` and `targetSdk` 35 |
 | UI | Jetpack Compose with Material 3, Navigation Compose |
 | Dependency injection | Hilt |
@@ -21,6 +21,7 @@ A few rules shape most of the design:
 | Background work | WorkManager, plus foreground services while capturing |
 | Security | Android Keystore, AndroidX Biometric |
 | On-device ML | MediaPipe Tasks 0.10.29 (text embedder, LLM inference, image embedder) |
+| Cloud (optional) | Firebase BoM 35.2.0, used only outside Sealed mode: Remote Config for the AI settings, and App Check with Play Integrity in release builds and the debug provider in debug and judge builds |
 | Testing | JUnit 4, Truth, Turbine, kotlinx-coroutines-test, MockK; Robolectric for Compose UI tests on the JVM |
 
 Every version lives in `gradle/libs.versions.toml`; no module hardcodes one.
@@ -34,11 +35,12 @@ Every version lives in `gradle/libs.versions.toml`; no module hardcodes one.
 | `:core-common` | Small shared pieces: a result type, the error type, and clock, logger and dispatcher abstractions. |
 | `:core-crypto` | Keystore key management, AES-GCM encryption, the database key provider, vault session and lock control, the app-lock gate, and the encrypted backup container. |
 | `:core-database` | The Room database on SQLCipher: entities, DAOs, migrations, exported schemas, the full-text table, and a debug self-check runner. |
-| `:core-datastore` | Typed settings on Preferences DataStore. |
+| `:core-datastore` | Typed settings on Preferences DataStore, including the privacy mode. |
 | `:core-ui` | The Compose theme, shared components (confidence chip, source link, knowledge card) and window-size breakpoints. |
 | `:core-ml` | On-device inference: the LLM ladder, the text and vision embedders, an OCR seam, the model catalog, and model provisioning. |
 | `:core-testing` | Shared test fixtures and coroutine test helpers. |
 | `:core-routing` | Pure Kotlin, like `:core-model`: the privacy router that decides where each AI request may run, its inputs and reason codes, and deterministic language detection. Its decisions are pinned by `shared/routing-vectors.json`, a language-neutral set of cases that every implementation of the router must pass. |
+| `:core-ai` | Munin's connection to Firebase: the cloud app, created by hand outside Sealed mode and deleted when the user chooses Sealed, App Check (tokens fetched only on demand), the Remote Config values that tune the AI, the cloud status, and network state. |
 | `:vault` | The domain API over storage: memory, session and watch-span repositories, the ingestion queue, deletion and retention, vector indexes, the memory graph, knowledge (cards, pages, quiz facts), the revisit queue, suggestions, backup, and a consent-gated personal context API. |
 | `:recorder` | The capture core: the accessibility service, surface classifier, sensitive-field guard, app resolver, adapter registry, session tracking, the capture foreground service, the boot receiver, the read-only action inventory, and debug-only redacted dumps. |
 | `:recorder-adapters` | One adapter per app: Instagram Reels (by view id) and YouTube Shorts (by content description), plus a generic fallback that is deliberately inert. |
@@ -52,7 +54,7 @@ Every version lives in `gradle/libs.versions.toml`; no module hardcodes one.
 | `:feature-knowledge` | Card, creator, topic and entity pages, the knowledge index with suggestions, and the revisit queue. |
 | `:feature-reflection` | Recall Challenge (a quiz), Replay, and What Changed (a weekly comparison). |
 | `:feature-mirror` | Mirror: descriptive statistics about your viewing. |
-| `:feature-settings` | Settings and privacy: per-app capture, app lock, sharing consent, model install, backup and restore, retention, erase. |
+| `:feature-settings` | Settings and privacy: the privacy mode and cloud status, per-app capture, app lock, sharing consent, model install, backup and restore, retention, erase. |
 
 ### How the modules depend on each other
 
@@ -88,6 +90,7 @@ flowchart TB
         cml[":core-ml"]
         cui[":core-ui"]
         cro[":core-routing"]
+        cai[":core-ai"]
     end
     app --> features
     app --> subsystems
@@ -200,7 +203,7 @@ Tier 1 runs straight away on the capture worker and needs no model.
 
 ### Tier 2: deferred
 
-`ExtractionWorker` drains the ingestion queue in the background. WorkManager runs it only when the phone is charging, idle, not low on battery and on an unmetered network. The network condition was meant for model downloads, which Munin doesn't do; the app has no network permission. Before doing any work, the worker asks the compute gate whether the phone is thermally throttled or over its battery budget, and defers if so.
+`ExtractionWorker` drains the ingestion queue in the background. WorkManager runs it only when the phone is charging, idle, not low on battery and on an unmetered network. The network condition was meant for model downloads, which this worker doesn't do; it makes no network calls. Before doing any work, the worker asks the compute gate whether the phone is thermally throttled or over its battery budget, and defers if so.
 
 The queue is built to survive process death. Claims are atomic, a job left running for 15 minutes is reclaimed, failed jobs retry with exponential backoff, and a job is dead-lettered after five attempts. One run handles at most 500 jobs and stops promptly when WorkManager tells it to.
 
@@ -251,7 +254,7 @@ Capture, realtime extraction and keyword search work the same on every tier. Onl
 
 ### Getting a model onto the phone
 
-Munin has no network permission, so it never downloads a model. A model file reaches the phone in one of two ways:
+Munin doesn't download models. A model file reaches the phone in one of two ways:
 
 - **Settings, under On-device AI** (also reachable from the setup console), lists the files this phone's tier needs and lets you pick each one with the system file picker. A low-tier phone is told it needs none.
 - **The staging folder.** A file placed in `Android/data/app.munin/files/model-staging/` on shared storage, for example with `adb push`, is picked up by a provisioning job that runs on each launch while battery and storage are not low.
@@ -288,7 +291,7 @@ The provisioning and fallback logic are unit-tested, and the deterministic rungs
 3. OCR and the vision embedder run on the frame in memory.
 4. Only derived data is stored: OCR lines in `media_signal` and a 512-dimension vector in `vector_embedding`. The frame itself is never stored, logged or returned.
 
-The frame sampler respects the battery budget and backs off its cadence. Today OCR is a placeholder that returns no text (ML Kit was left out on purpose, because it brings the INTERNET permission and a telemetry transport with it), the vision model file `vision_embedder.tflite` has no install path, and none of this tier has run on a phone.
+The frame sampler respects the battery budget and backs off its cadence. Today OCR is a placeholder that returns no text (ML Kit was left out on purpose, because it brings a telemetry transport with it), the vision model file `vision_embedder.tflite` has no install path, and none of this tier has run on a phone.
 
 ## Storage and encryption
 

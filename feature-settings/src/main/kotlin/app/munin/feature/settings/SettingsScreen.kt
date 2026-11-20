@@ -30,6 +30,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.munin.core.ml.provision.InstallOutcome
 import app.munin.core.model.SourceApp
+import app.munin.core.routing.PrivacyMode
 
 /**
  * Settings / Privacy Center. Every control here changes a setting that is genuinely
@@ -71,6 +72,7 @@ fun SettingsScreen(
         onCancelErase = viewModel::cancelErase,
         onConfirmErase = viewModel::confirmErase,
         onInstallModel = viewModel::installModel,
+        onPrivacyModeChange = viewModel::setPrivacyMode,
     )
 }
 
@@ -96,6 +98,7 @@ internal fun SettingsContent(
     onCancelErase: () -> Unit,
     onConfirmErase: () -> Unit,
     onInstallModel: (String, android.net.Uri) -> Unit,
+    onPrivacyModeChange: (PrivacyMode) -> Unit,
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.settings_title)) }) }) { padding ->
         LazyColumn(
@@ -110,6 +113,15 @@ internal fun SettingsContent(
                     .testTag(SETTINGS_LIST_TAG),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item {
+                // First: it decides what, if anything, may leave the phone.
+                PrivacyModeCard(
+                    mode = state.privacyMode,
+                    cloudStatus = state.cloudStatus,
+                    onSelect = onPrivacyModeChange,
+                )
+            }
+
             item {
                 SettingsCard(stringResource(R.string.settings_capture_title)) {
                     Body(stringResource(R.string.settings_capture_body))

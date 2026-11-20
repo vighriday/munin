@@ -5,17 +5,13 @@
     <!-- Resume capture after reboot IF the user had it on (fail-closed otherwise). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- ZERO-EGRESS ENFORCEMENT.
-         MediaPipe (and ML Kit) transitively inject INTERNET + ACCESS_NETWORK_STATE + a Google Clearcut/CCT
-         telemetry transport into the merged manifest. Munin's core invariant is that nothing leaves the
-         device, ever. We strip the network permissions at merge time: an app with no INTERNET permission
-         physically cannot open a socket, regardless of any bundled telemetry components. On-device model
-         inference (MediaPipe over locally-provisioned model files) needs no network. Re-add ONLY behind
-         explicit, opt-in user consent if the future cloud "power mode" ships — and then with certificate
-         pinning + a deny-by-default network_security_config. The CCT telemetry components are stripped
-         below as defense-in-depth. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <!-- NETWORK ACCESS, FOR FIREBASE ONLY, AS THE PRIVACY MODE ALLOWS.
+         Firebase is Munin's only network service. Nothing contacts it in Sealed mode, the default until the
+         user chooses: no cloud Firebase app is ever created there (core-ai FirebaseBootstrap). Firebase is
+         initialized in code; its startup provider is removed below. Cleartext traffic stays disabled, and
+         the Clearcut/CCT telemetry transport that MediaPipe and ML Kit inject stays stripped below. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:name=".MuninApplication"
@@ -74,9 +70,20 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- Strip the Google Clearcut/CCT telemetry transport injected transitively by MediaPipe/ML Kit
-             (defense-in-depth alongside the INTERNET-permission removal above). With no
-             INTERNET permission these are already inert; removing them leaves no telemetry surface at all.
+        <!-- Firebase is initialized in code, and only as the privacy mode allows, so its automatic startup
+             provider must not run.
+
+             tools:ignore="MissingClass" because Firebase is an implementation detail of :core-ai, so the
+             provider class is on the app's runtime classpath (where the manifest merger adds the provider
+             and this directive removes it) but not on the compile classpath that lint checks. -->
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:ignore="MissingClass"
+            tools:node="remove" />
+
+        <!-- Strip the Google Clearcut/CCT telemetry transport injected transitively by MediaPipe/ML Kit.
+             Munin sends no telemetry; removing these leaves no telemetry surface at all.
 
              tools:ignore="MissingClass" because lint reads THIS file, where the class name appears only
              inside a removal directive, and reports the class as missing. It is missing on purpose. The

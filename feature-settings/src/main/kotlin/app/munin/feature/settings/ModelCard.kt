@@ -26,10 +26,8 @@ import app.munin.core.ml.provision.ModelStatus
 /**
  * Installing the on-device AI model from a file the user supplies.
  *
- * Munin holds no network permission, so it cannot fetch its own model — that restriction is exactly
- * what lets it promise nothing leaves the phone. Rather than weaken it, the user downloads the file
- * themselves and hands it over through the system picker. The bytes are verified on the way in, so a
- * hand-supplied file gets no weaker treatment than one we fetched.
+ * The user downloads the file themselves and hands it over through the system picker. The bytes are
+ * verified on the way in, so a hand-supplied file gets no weaker treatment than a fetched one.
  *
  * A device whose tier runs no model is told so plainly, instead of being invited to sideload something
  * that would never load.

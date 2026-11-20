@@ -24,10 +24,10 @@ import kotlinx.coroutines.withContext
  * invokes this must never block Main.
  *
  * **DEVICE-PROOF-PENDING (📱) + dependency intentionally removed.** The ML Kit Text Recognition
- * dependency is NOT on the classpath: it injects android.permission.INTERNET + Google's Clearcut/CCT
- * telemetry transport, breaking the zero-egress invariant. This stub
- * therefore returns an empty list unconditionally. When the pixel tier is built, re-add OCR with egress
- * fully blocked (offline engine, or manifest INTERNET-strip + deny-all network_security_config). The
+ * dependency is NOT on the classpath: it injects Google's Clearcut/CCT telemetry transport, and Munin
+ * sends no telemetry. This stub
+ * therefore returns an empty list unconditionally. When the pixel tier is built, re-add OCR with that
+ * transport stripped from the merged manifest, as the app manifest already does for MediaPipe's. The
  * orchestration around it (dispatcher hop, degrade-on-Throwable, cancellation propagation) is fully
  * unit-tested via the injected [recognizer] seam without constructing an android.graphics.Bitmap.
  */

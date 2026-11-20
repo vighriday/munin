@@ -93,3 +93,4 @@ Work added after the baseline, oldest first.
 | 2026-11-18 | Toolchain: Kotlin 2.3.21, KSP 2.3.14, AGP 8.13.2, Gradle 8.14.7, Hilt 2.58, Room 2.8.5 | [#6](https://github.com/vighriday/munin/pull/6) |
 | 2026-11-19 | Vault safety: a locked phone can no longer wipe the vault; key loss asks before a fresh vault; delete and erase remove graph, session and job rows | [#7](https://github.com/vighriday/munin/pull/7) |
 | 2026-11-19 | Privacy router: Sealed, Balanced and Boost decide where each AI request may run, pinned by 65 shared cases; sensitivity word lists add Hindi, Hinglish and Spanish | [#8](https://github.com/vighriday/munin/pull/8) |
+| 2026-11-19 | Firebase foundation: Sealed, Balanced and Boost privacy modes in Settings; Firebase started by hand only outside Sealed mode, with App Check and Remote Config; a judge build type | [#11](https://github.com/vighriday/munin/pull/11) |

@@ -1,0 +1,43 @@
+import org.gradle.api.artifacts.VersionCatalogsExtension
+
+plugins {
+    alias(libs.plugins.munin.android.library)
+    alias(libs.plugins.munin.android.hilt)
+}
+
+// :core-ai owns Munin's connection to Firebase: the app it initializes by hand, App Check, and the
+// Remote Config values that tune the AI. libs.<library> accessors are not bound in build-script bodies
+// here; use the catalog API via lib(), matching the other modules.
+val versionCatalog = extensions.getByType(VersionCatalogsExtension::class.java).named("libs")
+
+fun lib(alias: String) = versionCatalog.findLibrary(alias).get()
+
+android {
+    namespace = "app.munin.core.ai"
+
+    testOptions {
+        // Firebase finds its components through manifest meta-data, which Robolectric merges only when
+        // the Android resources are included.
+        unitTests.isIncludeAndroidResources = true
+    }
+}
+
+dependencies {
+    api(project(":core-routing"))
+    implementation(project(":core-common"))
+    implementation(project(":core-datastore"))
+
+    implementation(platform(lib("firebase-bom")))
+    implementation(lib("firebase-appcheck"))
+    implementation(lib("firebase-appcheck-debug"))
+    implementation(lib("firebase-appcheck-playintegrity"))
+    implementation(lib("firebase-config"))
+    implementation(lib("kotlinx-coroutines-play-services"))
+
+    testImplementation(project(":core-testing"))
+    // The settings tests build a real Preferences DataStore in a temporary folder.
+    testImplementation(lib("datastore-preferences"))
+    testImplementation(lib("robolectric"))
+    testImplementation(lib("androidx-test-core"))
+    testImplementation(lib("androidx-test-ext-junit"))
+}

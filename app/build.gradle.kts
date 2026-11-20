@@ -1,3 +1,4 @@
+import com.android.build.api.variant.HasUnitTestBuilder
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import java.io.FileInputStream
 import java.util.Properties
@@ -66,13 +67,46 @@ if (!hasReleaseSigning) {
     }
 }
 
+// ─── Firebase ────────────────────────────────────────────────────────────────
+// The Firebase project and the App Check debug token come from local.properties (gitignored) or the
+// environment, never from the repository. With none present the build still succeeds: the app runs
+// fully on the device and reports the cloud as not configured in this build.
+val localProperties =
+    Properties().apply {
+        val file = rootProject.file("local.properties")
+        if (file.exists()) FileInputStream(file).use { load(it) }
+    }
+
+fun localOrEnv(
+    propKey: String,
+    envKey: String,
+): String = localProperties.getProperty(propKey)?.takeIf { it.isNotBlank() } ?: System.getenv(envKey).orEmpty()
+
+val firebaseApiKey = localOrEnv("munin.firebase.apiKey", "MUNIN_FIREBASE_API_KEY")
+val firebaseAppId = localOrEnv("munin.firebase.appId", "MUNIN_FIREBASE_APP_ID")
+val firebaseProjectId = localOrEnv("munin.firebase.projectId", "MUNIN_FIREBASE_PROJECT_ID")
+val appCheckDebugToken = localOrEnv("munin.appcheck.debugToken", "MUNIN_APPCHECK_DEBUG_TOKEN")
+
+/** A Java string literal for a BuildConfig field. */
+fun literal(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
 android {
     namespace = "app.munin"
+
+    buildFeatures {
+        buildConfig = true
+    }
 
     defaultConfig {
         applicationId = "app.munin"
         versionCode = 1
         versionName = "0.1.0"
+
+        buildConfigField("String", "FIREBASE_API_KEY", literal(firebaseApiKey))
+        buildConfigField("String", "FIREBASE_APP_ID", literal(firebaseAppId))
+        buildConfigField("String", "FIREBASE_PROJECT_ID", literal(firebaseProjectId))
+        // Release builds attest with Play Integrity; debug and judge builds override this below.
+        buildConfigField("String", "APP_CHECK_MODE", literal("PLAY_INTEGRITY"))
 
         // Opt-in ABI filter for device installs: `-Pmunin.abi=arm64-v8a`.
         //
@@ -129,6 +163,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "APP_CHECK_MODE", literal("DEBUG"))
+            // Without a registered token the debug provider generates one and logs it for registration.
+            if (appCheckDebugToken.isNotEmpty()) {
+                resValue("string", "firebase_app_check_debug_token", appCheckDebugToken)
+            }
+        }
         release {
             // Minification stays OFF, deliberately, and the keep-rules are written and wired below
             // so that turning it on is a one-line change plus a device pass.
@@ -157,6 +198,27 @@ android {
                     signingConfigs.getByName("debug")
                 }
         }
+        // The APK judges install: release code, the debug signing key so it installs anywhere, and the
+        // App Check debug provider with the registered token baked in, so Firebase services that
+        // enforce App Check accept it on any phone without Play Integrity.
+        create("judge") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+            signingConfig = signingConfigs.getByName("debug")
+            versionNameSuffix = "-judge"
+            buildConfigField("String", "APP_CHECK_MODE", literal("DEBUG"))
+            if (appCheckDebugToken.isNotEmpty()) {
+                resValue("string", "firebase_app_check_debug_token", appCheckDebugToken)
+            }
+        }
+    }
+}
+
+// Unit tests run once, on the debug variant (build-logic switches off the release ones by name). The
+// judge build type is new to that filter, so its unit tests are not generated at all.
+androidComponents {
+    beforeVariants(selector().withBuildType("judge")) { variant ->
+        (variant as? HasUnitTestBuilder)?.enableUnitTest = false
     }
 }
 
@@ -169,6 +231,7 @@ dependencies {
     implementation(project(":core-datastore"))
     implementation(project(":core-ui"))
     implementation(project(":core-ml"))
+    implementation(project(":core-ai"))
     implementation(project(":vault"))
     implementation(project(":recorder"))
     implementation(project(":recorder-adapters"))

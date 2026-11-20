@@ -1,0 +1,3 @@
+# Keep LF line endings in the web workspace on every platform, including Windows checkouts with core.autocrlf, so
+# Prettier's check sees the same files locally as in CI.
+* text=auto eol=lf

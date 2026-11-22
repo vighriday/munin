@@ -34,8 +34,8 @@ import app.munin.core.model.Card as CardModel
  * The shared Card surface: a reel's typed knowledge rendered under the under-claim discipline
  * HIGH values read plain, MEDIUM values read soft with an "inferred" chip, LOW values
  * are quarantined behind an expandable "low confidence" disclosure (never inline), and SUPPRESSED
- * values are dropped defensively. A [ProvenanceLink] at the bottom taps back to the source memory,
- * so every claim keeps a receipt.
+ * values are dropped defensively. A [ProvenanceChip] says what made the card and where it ran, and a
+ * [ProvenanceLink] at the bottom taps back to the source memory, so every claim keeps a receipt.
  */
 @Composable
 fun KnowledgeCard(
@@ -61,6 +61,8 @@ fun KnowledgeCard(
             )
 
             card.fields.forEach { field -> FieldBlock(field, onRejectValue) }
+
+            card.outputSources().forEach { source -> ProvenanceChip(source) }
 
             ProvenanceLink(onClick = { onOpenSource(card.memoryId) })
         }

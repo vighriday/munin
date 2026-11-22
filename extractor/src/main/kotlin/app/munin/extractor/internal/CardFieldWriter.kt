@@ -104,6 +104,8 @@ class CardFieldWriter
                 extractorVersion = prov.extractorVersion,
                 signalState = a.signalState.name,
                 capturedAtMs = prov.capturedAt.toEpochMilli(),
+                runnerTier = prov.runnerTier,
+                routingReasons = prov.routingReasons,
             )
         }
 

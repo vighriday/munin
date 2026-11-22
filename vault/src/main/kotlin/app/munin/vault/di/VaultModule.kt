@@ -9,6 +9,7 @@ import app.munin.core.ml.internal.EmbeddingGemmaModel
 import app.munin.core.ml.internal.MediaPipeVisionEmbedder
 import app.munin.core.ml.internal.UnavailableEmbeddingModel
 import app.munin.core.model.DeviceProfile
+import app.munin.core.routing.AiLedger
 import app.munin.vault.BackupService
 import app.munin.vault.CardWriter
 import app.munin.vault.Embedder
@@ -24,6 +25,7 @@ import app.munin.vault.VaultHealth
 import app.munin.vault.VectorIndex
 import app.munin.vault.VisionVectorIndex
 import app.munin.vault.WatchSpanRepository
+import app.munin.vault.internal.AiLedgerImpl
 import app.munin.vault.internal.CardWriterImpl
 import app.munin.vault.internal.GemmaEmbedder
 import app.munin.vault.internal.GraphRepositoryImpl
@@ -81,6 +83,11 @@ internal abstract class VaultModule {
     @Binds
     @Singleton
     abstract fun cardWriter(impl: CardWriterImpl): CardWriter
+
+    /** The record of every AI call and of everything that left the phone. */
+    @Binds
+    @Singleton
+    abstract fun aiLedger(impl: AiLedgerImpl): AiLedger
 
     /** Encrypted export/restore of the memory corpus. */
     @Binds

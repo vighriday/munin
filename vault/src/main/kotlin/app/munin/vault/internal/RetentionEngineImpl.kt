@@ -4,6 +4,7 @@ import app.munin.core.common.AppResult
 import app.munin.core.common.MuninClock
 import app.munin.core.common.MuninError
 import app.munin.core.common.asSuccess
+import app.munin.core.database.dao.AiEventDao
 import app.munin.core.database.dao.AuditDao
 import app.munin.core.database.dao.IngestionJobDao
 import app.munin.core.database.dao.MemoryDao
@@ -26,6 +27,7 @@ internal class RetentionEngineImpl
         private val mediaBlobStore: MediaBlobStore,
         private val ingestionJobDao: IngestionJobDao,
         private val auditDao: AuditDao,
+        private val aiEventDao: AiEventDao,
         private val telemetry: TelemetryBus,
         private val clock: MuninClock,
     ) : RetentionEngine {
@@ -90,7 +92,8 @@ internal class RetentionEngineImpl
             runCatching {
                 val jobs = ingestionJobDao.purgeCompletedBefore(olderThanEpochMillis)
                 val audit = auditDao.purgeOlderThan(olderThanEpochMillis)
-                jobs + audit
+                val ledger = aiEventDao.purgeOnDeviceBefore(olderThanEpochMillis)
+                jobs + audit + ledger
             }.fold(
                 onSuccess = { it.asSuccess() },
                 onFailure = { AppResult.Failure(MuninError.Storage("failed to purge transient rows", it)) },

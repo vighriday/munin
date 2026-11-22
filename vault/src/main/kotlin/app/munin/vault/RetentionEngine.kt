@@ -35,8 +35,9 @@ interface RetentionEngine {
     suspend fun purgeCapturedBefore(cutoffEpochMillis: Long): AppResult<Int>
 
     /**
-     * Purge queue/audit hygiene rows older than [olderThanEpochMillis]. Returns rows removed.
-     * No Memory Object content is touched — this is operational cleanup only.
+     * Purge queue/audit hygiene rows, and AI ledger rows for work that stayed on the phone, older than
+     * [olderThanEpochMillis]. Returns rows removed. No Memory Object content is touched, and ledger
+     * rows for anything that left the phone are kept — this is operational cleanup only.
      */
     suspend fun purgeTransient(olderThanEpochMillis: Long): AppResult<Int>
 

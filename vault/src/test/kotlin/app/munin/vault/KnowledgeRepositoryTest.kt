@@ -532,6 +532,8 @@ class FakeMemoryDao : MemoryDao {
 
     override suspend fun deleteFieldRedactions(id: String) = Unit
 
+    override suspend fun scrubAiEvents(id: String) = Unit
+
     override suspend fun deleteIngestionJobs(id: String) = Unit
 
     override suspend fun linkIngestionJobToMemory(
@@ -568,6 +570,8 @@ class FakeMemoryDao : MemoryDao {
     override suspend fun deleteAllRevisitState() = Unit
 
     override suspend fun deleteAllFieldRedactions() = Unit
+
+    override suspend fun deleteAllAiEvents() = Unit
 
     override suspend fun deleteAllIngestionJobs() = Unit
 

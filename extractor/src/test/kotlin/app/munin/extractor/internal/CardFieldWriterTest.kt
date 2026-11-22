@@ -97,4 +97,27 @@ class CardFieldWriterTest {
             CardFieldWriter(sink).write(MemoryId.new(), TypedExtraction.Untyped)
             assertThat(sink.written).isEmpty()
         }
+
+    @Test
+    fun `a field keeps the engine and the reasons that produced it`() {
+        val base = asserted("pasta")
+        val field =
+            base.copy(
+                provenance =
+                    base.provenance.copy(
+                        modelId = "gemma-4-e2b-litertlm",
+                        runnerTier = RunnerTier.ON_DEVICE_HIGH,
+                        routingReasons = listOf("ON_DEVICE_PREFERRED"),
+                    ),
+            )
+
+        val row =
+            CardFieldWriter(FakeCardWriter())
+                .flatten(TypedExtraction.Product(name = field, price = null, url = null))
+                .single()
+
+        assertThat(row.runnerTier).isEqualTo(RunnerTier.ON_DEVICE_HIGH)
+        assertThat(row.modelId).isEqualTo("gemma-4-e2b-litertlm")
+        assertThat(row.routingReasons).containsExactly("ON_DEVICE_PREFERRED")
+    }
 }

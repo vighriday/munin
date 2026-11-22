@@ -39,6 +39,16 @@ class FirebaseBootstrap
         }
 
         /**
+         * The app behind every on-device model. Its options are placeholders, because nothing on it ever
+         * reaches a server, so even Sealed mode can call Firebase AI Logic.
+         */
+        fun sealedApp(): FirebaseApp =
+            synchronized(lock) {
+                FirebaseApp.getApps(context).firstOrNull { it.name == SEALED_APP_NAME }
+                    ?: FirebaseApp.initializeApp(context, sealedOptions(), SEALED_APP_NAME)
+            }
+
+        /**
          * Deletes the cloud app, if one exists, with every Firebase component attached to it. Called when
          * the user chooses Sealed mode; a later [cloudAppOrNull] outside Sealed mode creates a fresh one.
          */
@@ -54,4 +64,16 @@ class FirebaseBootstrap
                 .setApplicationId(config.appId)
                 .setProjectId(config.projectId)
                 .build()
+
+        private fun sealedOptions(): FirebaseOptions =
+            FirebaseOptions.Builder()
+                .setApiKey(SEALED_APP_NAME)
+                .setApplicationId(SEALED_APP_ID)
+                .setProjectId(SEALED_APP_NAME)
+                .build()
+
+        companion object {
+            const val SEALED_APP_NAME = "munin-sealed"
+            private const val SEALED_APP_ID = "1:000000000000:android:0000000000000000"
+        }
     }

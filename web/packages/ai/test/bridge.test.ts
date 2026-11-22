@@ -331,6 +331,19 @@ describe("GemmaBridge", () => {
         },
     );
 
+    test("doesn't wake the GPU when Chrome's model already serves", async () => {
+        const hasWebGpu = vi.fn(() => Promise.resolve(true));
+        const { store } = storeWith(new Uint8Array(4), vi.fn());
+        const bridge = new GemmaBridge({
+            scope: { LanguageModel: chromeModel("available") },
+            store,
+            runtime: new FakeGemmaRuntime(),
+            hasWebGpu,
+        });
+        await bridge.refresh();
+        expect(hasWebGpu).not.toHaveBeenCalled();
+    });
+
     test("says Gemma can't run without WebGPU", async () => {
         const { bridge, scope } = bridgeWith({ webGpu: false });
         expect((await bridge.refresh()).gemma).toBe("unsupported");

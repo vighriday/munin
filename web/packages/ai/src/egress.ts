@@ -17,6 +17,34 @@ export interface EgressRecord {
     readonly sha256: string;
 }
 
+/** Why the page talked to a service other than the AI endpoint. None of these requests carries personal data. */
+export type ServicePurpose =
+    "remote-config" | "app-check" | "installation" | "model-download" | "model-runtime" | "other";
+
+/** A request to a service other than the AI endpoint. */
+export interface ServiceRequest {
+    readonly at: number;
+    readonly host: string;
+    readonly purpose: ServicePurpose;
+}
+
+function purposeOf(hostname: string): ServicePurpose {
+    switch (hostname) {
+        case "firebaseremoteconfig.googleapis.com":
+            return "remote-config";
+        case "content-firebaseappcheck.googleapis.com":
+            return "app-check";
+        case "firebaseinstallations.googleapis.com":
+            return "installation";
+        case "huggingface.co":
+            return "model-download";
+        case "cdn.jsdelivr.net":
+            return "model-runtime";
+        default:
+            return "other";
+    }
+}
+
 /** Thrown in place of a request the guard refused to send. */
 export class EgressBlockedError extends Error {
     override readonly name = "EgressBlockedError";
@@ -38,6 +66,7 @@ export class EgressGuard {
     private sealedMode = false;
     private sending = 0;
     private activityListener: ((sending: number) => void) | null = null;
+    private serviceListener: ((request: ServiceRequest) => void) | null = null;
 
     constructor(scope: FetchScope, now: () => number = Date.now) {
         this.scope = scope;
@@ -61,6 +90,11 @@ export class EgressGuard {
     /** Tells `listener` whenever {@link inFlight} changes. */
     onActivity(listener: (sending: number) => void): void {
         this.activityListener = listener;
+    }
+
+    /** Tells `listener` about each request to another service, so those are on the record as well. */
+    onService(listener: (request: ServiceRequest) => void): void {
+        this.serviceListener = listener;
     }
 
     /** Wraps the scope's `fetch`. Safe to call twice. */
@@ -124,6 +158,9 @@ export class EgressGuard {
             } finally {
                 this.setSending(this.sending - 1);
             }
+        }
+        if (url.origin !== this.scope.location?.origin) {
+            this.serviceListener?.({ at: this.now(), host: url.host, purpose: purposeOf(url.hostname) });
         }
         return original(input, init);
     }

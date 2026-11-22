@@ -694,6 +694,56 @@ describe("the daily budget", () => {
     });
 });
 
+describe("other services", () => {
+    test("each request to a service that isn't the AI endpoint is on the record, with no payload", async () => {
+        const services: unknown[] = [];
+        const ai = new MuninAi({
+            env: CLOUD_ENV,
+            scope: globalThis,
+            mode: PrivacyMode.BALANCED,
+            budgetStore: memoryStore(),
+            onEvent: () => undefined,
+            onService: (request) => services.push(request),
+            gemmaRuntime: new FakeGemmaRuntime(),
+            cloudStartup: startup,
+        });
+        await ai.start();
+        await fetch("https://firebaseremoteconfig.googleapis.com/v1/projects/p/namespaces/firebase:fetch", {
+            method: "POST",
+            body: "{}",
+        });
+        await fetch("https://huggingface.co/some/model");
+        expect(services).toMatchObject([
+            { host: "firebaseremoteconfig.googleapis.com", purpose: "remote-config" },
+            { host: "huggingface.co", purpose: "model-download" },
+        ]);
+        expect(JSON.stringify(services)).not.toContain("payload");
+    });
+
+    test("a request to the AI endpoint isn't double-counted as a service", async () => {
+        const services: unknown[] = [];
+        const ai = new MuninAi({
+            env: CLOUD_ENV,
+            scope: globalThis,
+            mode: PrivacyMode.BALANCED,
+            budgetStore: memoryStore(),
+            onEvent: () => undefined,
+            onService: (request) => services.push(request),
+            gemmaRuntime: new FakeGemmaRuntime(),
+            cloudStartup: startup,
+        });
+        await ai.start();
+        await ai.inference.run(caption());
+        expect(network).toHaveBeenCalledTimes(1);
+        expect(services).toEqual([]);
+    });
+
+    test("reports which App Check path this build has", () => {
+        expect(aiWith().status.appCheck).toBe("debug");
+        expect(aiWith({ env: {} }).status.appCheck).toBeNull();
+    });
+});
+
 describe("cloud status", () => {
     test("reports offline", async () => {
         vi.stubGlobal("navigator", { onLine: false });

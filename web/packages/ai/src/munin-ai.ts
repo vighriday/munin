@@ -12,7 +12,7 @@ import { GemmaBridge, probeWebGpu, type EngineSnapshot } from "./bridge/gemma-br
 import { createLiteRtRuntime, type GemmaRuntime } from "./bridge/gemma-runtime.ts";
 import { GemmaStore, type StoreDirectory } from "./bridge/gemma-store.ts";
 import type { LanguageModelScope } from "./bridge/language-model.ts";
-import { EgressGuard, type FetchScope } from "./egress.ts";
+import { EgressGuard, type FetchScope, type ServiceRequest } from "./egress.ts";
 import { FirebaseBootstrap, type CloudStartup } from "./firebase-bootstrap.ts";
 import { readCloudConfig, type CloudConfig } from "./firebase-config.ts";
 import { ModelHandles } from "./handles.ts";
@@ -36,6 +36,8 @@ export interface AiStatus {
     readonly remote: AiRemoteValues;
     readonly budgetLeft: number;
     readonly online: boolean;
+    /** How this build proves itself to App Check, if it has a cloud at all. */
+    readonly appCheck: "recaptcha" | "debug" | null;
 }
 
 /** A small key-value store for the daily budget. */
@@ -100,6 +102,8 @@ export interface MuninAiOptions {
     readonly mode: PrivacyMode;
     readonly budgetStore: BudgetStore;
     readonly onEvent: (event: AiEvent) => void;
+    /** Told about each request to a service other than the AI endpoint. */
+    readonly onService?: (request: ServiceRequest) => void;
     /** Replaces the LiteRT-LM runtime; tests never load a real model. */
     readonly gemmaRuntime?: GemmaRuntime;
     /** Replaces App Check and Remote Config start-up in tests. */
@@ -135,6 +139,7 @@ export class MuninAi {
         this.guard.onActivity(() => {
             this.notify();
         });
+        if (options.onService !== undefined) this.guard.onService(options.onService);
 
         const fetchThroughGuard: typeof globalThis.fetch = (input, init) => scope.fetch(input, init);
         const store = new GemmaStore({
@@ -230,6 +235,7 @@ export class MuninAi {
             remote: this.remoteValues,
             budgetLeft: this.budgetLeft(),
             online: this.scope.navigator.onLine,
+            appCheck: this.cloudConfig.status === "configured" ? this.cloudConfig.config.appCheck.kind : null,
         };
     }
 

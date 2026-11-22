@@ -98,14 +98,15 @@ export class GemmaBridge {
      */
     async refresh(useBuiltIn: boolean = this.useBuiltIn): Promise<EngineSnapshot> {
         this.useBuiltIn = useBuiltIn;
-        const [builtIn, webGpu, stored] = await Promise.all([
+        const [builtIn, stored] = await Promise.all([
             this.readBuiltIn(),
-            this.deps.hasWebGpu(),
             // A browser that refuses origin storage (a private window, say) simply has no model.
             this.deps.store.status().catch(() => "absent" as const),
         ]);
         const builtInServes =
             useBuiltIn && (builtIn === "available" || builtIn === "downloadable" || builtIn === "downloading");
+        // Asking for a GPU adapter wakes the GPU process, so it's done only when Gemma could be the answer.
+        const webGpu = builtInServes ? this.current.webGpu : await this.deps.hasWebGpu();
 
         const busy = this.current.gemma === "downloading" || this.current.gemma === "preparing";
         let gemma: GemmaPhase;

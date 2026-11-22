@@ -751,6 +751,30 @@ describe("the encrypted store", () => {
         reopened.close();
     });
 
+    test("a ledger row with the same id replaces the old one", async () => {
+        const store = await open();
+        const sending = event({ status: "sending" });
+        await store.appendEvent(sending);
+        await store.appendEvent({ ...sending, status: "model" });
+        expect(store.events).toHaveLength(1);
+        expect(store.events[0]?.status).toBe("model");
+        store.close();
+        const reopened = await open();
+        expect(reopened.events).toHaveLength(1);
+        expect(reopened.events[0]?.status).toBe("model");
+        reopened.close();
+    });
+
+    test("an open connection in another tab doesn't block an erase", async () => {
+        const first = await open();
+        const second = await open();
+        await first.eraseEverything();
+        const reopened = await open();
+        expect(reopened.reels).toEqual([]);
+        reopened.close();
+        second.close();
+    });
+
     test("erasing removes everything, key included", async () => {
         const store = await open();
         await store.putReels(reels.slice(0, 2));

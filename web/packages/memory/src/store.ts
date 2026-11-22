@@ -107,6 +107,11 @@ export class MemoryStore {
         let key: CryptoKey;
         try {
             db = await openDatabase(factory, name);
+            // Another tab erasing the store must not be blocked by this connection.
+            const connection = db;
+            db.onversionchange = () => {
+                connection.close();
+            };
             key = await loadOrCreateKey(db, subtle);
         } catch (error) {
             throw new StoreUnavailableError(error instanceof Error ? error.message : "storage is not available");
@@ -182,9 +187,17 @@ export class MemoryStore {
         return this.eventList;
     }
 
-    /** Appends a ledger row, keeping the newest {@link MAX_EVENTS}. */
+    /** Stores a ledger row, replacing the row with the same id, and keeps the newest {@link MAX_EVENTS}. */
     async appendEvent(event: AiEvent): Promise<void> {
         const record = await this.seal("events", event.id, event);
+        const existing = this.eventList.findIndex((row) => row.id === event.id);
+        if (existing >= 0) {
+            const transaction = this.db.transaction("events", "readwrite");
+            transaction.objectStore("events").put(record);
+            await committed(transaction);
+            this.eventList = this.eventList.map((row) => (row.id === event.id ? event : row));
+            return;
+        }
         const overflow = Math.max(0, this.eventList.length + 1 - MAX_EVENTS);
         const dropped = this.eventList.slice(0, overflow);
         const transaction = this.db.transaction("events", "readwrite");

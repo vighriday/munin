@@ -461,7 +461,8 @@ Every user-facing claim of "no internet" or "nothing leaves your phone" is rewri
 
 ## 9. Delivery
 
-- **Workflow.** Each PR is a feature branch with small Conventional Commits, merged with a merge commit after CI passes. Each adds its row to the hackathon log in `docs/BASELINE.md`.
+- **Workflow.** Each PR is a feature branch with a few feature-sized Conventional Commits, merged with a merge commit after CI passes. Each adds its row to the hackathon log in `docs/BASELINE.md`.
+- **Platforms.** New capture platforms follow [`docs/ROADMAP.md`](../ROADMAP.md). LinkedIn video is first, and its adapter starts from redacted structure dumps taken during device verification.
 - **Order** (also the priority order). Web work interleaves with Android work from item 8 on, while Android CI runs:
   1. Design and plan docs.
   2. Toolchain upgrade.
@@ -475,6 +476,7 @@ Every user-facing claim of "no internet" or "nothing leaves your phone" is rewri
   10. Cards, summaries, translation, the sensitivity screen and catch-up.
   11. Ask Munin and Recall fixes.
   12. Mirror, quiz, topic digest and What Changed.
+      - Memory Graph v2 and repository views: store the music line and visible counts, write every graph relationship the data supports, and add the graph and activity views on Android and the web.
   13. Card chat and shared cards.
   14. The screen-reading tier: OCR, frame description and vision recall.
   15. Privacy Center, onboarding consent, truthful strings and the screen-recording toggle.
@@ -496,7 +498,7 @@ Every user-facing claim of "no internet" or "nothing leaves your phone" is rewri
 - **The user's steps:**
   - Create the Firebase project: Spark plan, Gemini Developer API, App Check, anonymous Auth, Firestore with the TTL policy, Hosting, and a reCAPTCHA v3 site key. Exact steps will be supplied when the cloud work starts.
   - Shoot the demo clips on a test channel.
-  - Run the Nord test.
+  - Run the Nord test, including redacted structure dumps from LinkedIn video.
   - Upload the video.
   - Make the repository public.
 

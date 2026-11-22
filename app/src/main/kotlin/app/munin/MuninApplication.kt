@@ -5,6 +5,7 @@ import android.content.ComponentCallbacks2
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import app.munin.core.ai.firebase.RemoteSettings
+import app.munin.core.ai.ondevice.OnDeviceBridge
 import app.munin.core.common.DispatcherProvider
 import app.munin.core.crypto.VaultLockController
 import app.munin.core.datastore.SettingsDataStore
@@ -57,6 +58,8 @@ class MuninApplication : Application(), Configuration.Provider {
 
     @Inject lateinit var remoteSettings: RemoteSettings
 
+    @Inject lateinit var onDeviceBridge: OnDeviceBridge
+
     override fun onCreate() {
         super.onCreate()
         // FIRST: Munin sends no crash reports, so this local log is the only record a field crash can
@@ -105,6 +108,7 @@ class MuninApplication : Application(), Configuration.Provider {
         if (::llmService.isInitialized) llmService.releaseNativeMemory()
         if (::embeddingModel.isInitialized) embeddingModel.releaseNativeMemory()
         if (::visionEmbedder.isInitialized) visionEmbedder.releaseNativeMemory()
+        if (::onDeviceBridge.isInitialized) onDeviceBridge.releaseNativeMemory()
     }
 
     /**

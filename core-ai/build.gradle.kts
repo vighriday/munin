@@ -3,6 +3,7 @@ import org.gradle.api.artifacts.VersionCatalogsExtension
 plugins {
     alias(libs.plugins.munin.android.library)
     alias(libs.plugins.munin.android.hilt)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 // :core-ai owns Munin's connection to Firebase: the app it initializes by hand, App Check, the Remote
@@ -26,6 +27,7 @@ dependencies {
     api(project(":core-routing"))
     implementation(project(":core-common"))
     implementation(project(":core-datastore"))
+    implementation(project(":core-ml"))
 
     implementation(platform(lib("firebase-bom")))
     implementation(lib("firebase-appcheck"))
@@ -39,6 +41,11 @@ dependencies {
     implementation(lib("firebase-ai-ondevice-interop"))
     implementation(lib("mlkit-genai-common"))
     implementation(lib("lifecycle-process"))
+    implementation(lib("kotlinx-serialization-json"))
+    // The Gemma download is background work that survives the app closing.
+    implementation(lib("work-runtime-ktx"))
+    implementation(lib("hilt-work"))
+    ksp(lib("hilt-ext-compiler"))
     implementation(lib("kotlinx-coroutines-play-services"))
 
     testImplementation(project(":core-testing"))

@@ -14,13 +14,13 @@ class ModelArtifactsTest {
     @Test
     fun `MID provisions the embedder and the e2b generative variant`() {
         val names = ModelArtifacts.forTier(DeviceTier.MID).map { it.fileName }
-        assertThat(names).containsExactly("embeddinggemma.task", "gemma-e2b.task")
+        assertThat(names).containsExactly("embeddinggemma.task", "gemma-4-E2B-it.litertlm")
     }
 
     @Test
     fun `HIGH provisions the embedder and the e4b generative variant`() {
         val names = ModelArtifacts.forTier(DeviceTier.HIGH).map { it.fileName }
-        assertThat(names).containsExactly("embeddinggemma.task", "gemma-e4b.task")
+        assertThat(names).containsExactly("embeddinggemma.task", "gemma-4-E4B-it.litertlm")
     }
 
     @Test

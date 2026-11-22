@@ -5,6 +5,7 @@ An npm workspace for Munin's web platform. It needs Node 22.13 or a later LTS re
 | Package                             | What it is                                                                                                                                |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | [`@munin/router`](packages/router/) | The privacy router, ported from the Android app's `core-routing` module: it decides where each AI request runs, by whose data it carries. |
+| [`@munin/ai`](packages/ai/)         | Firebase AI Logic with its four inference modes, the Gemma 4 `LanguageModel` bridge, the shared prompts, and validated structured output. |
 
 ## Commands
 
@@ -25,3 +26,30 @@ CI runs the same checks on every pull request and every push to `main`. Formatti
 `@munin/router` must make exactly the decisions the Kotlin router makes. Both test suites run every case in [`shared/routing-vectors.json`](../shared/routing-vectors.json), so a change to the policy goes into both routers and that file together, or one of the suites fails.
 
 The port follows Kotlin down to the details that decide edge cases: text is read one UTF-16 code unit at a time, lower-casing ignores the locale, and integer arithmetic wraps at 32 bits, as Kotlin's `Int` does.
+
+## How an AI request runs
+
+Every generative call goes through `HybridInference` in `@munin/ai`:
+
+1. **Route.** `@munin/router` decides from whose data the request carries, its sensitivity and language, the engines on this device, the privacy mode and the state of the cloud.
+2. **Run.** The decision picks one of four handles, one per Firebase AI Logic inference mode. Only the on-device handle accepts a prompt that may hold private text; the compiler rejects anything else.
+3. **Validate.** A structured reply is checked against its schema from [`shared/prompts/tasks.json`](../shared/prompts/tasks.json), with one repair turn. If no model can answer, the deterministic fallback does.
+4. **Record.** A ledger event says what ran, where and why. A cloud request is recorded byte for byte by the egress guard, which also refuses any request to the AI endpoint that the router did not allow.
+
+The guard is there because of how the SDK behaves: with no `LanguageModel` on the page, a model created with `ONLY_ON_DEVICE` calls the cloud. Munin checks for an engine first, gives on-device models an unroutable cloud address, and blocks the request at `fetch` if anything still tries.
+
+### The Gemma bridge
+
+If Chrome's built-in model is available, downloading or downloadable, Munin leaves it alone. Otherwise, on a machine with WebGPU and only after the user agrees to the 2.3 GB download, it fetches Gemma 4 E2B, verifies its SHA-256, and installs a `LanguageModel` backed by LiteRT-LM, so the same Firebase call runs Gemma in the browser. The runtime loads from jsDelivr and the model from Hugging Face, both at pinned versions; the model is kept in origin-private storage.
+
+### Connecting a Firebase project
+
+Without a project, everything runs on the device or with the deterministic rules, and the app says the cloud isn't configured. To connect one, set these when building; none of them belongs in the repository:
+
+| Variable                             | Value                                                                        |
+| ------------------------------------ | ---------------------------------------------------------------------------- |
+| `VITE_FIREBASE_API_KEY`              | The web app's API key                                                        |
+| `VITE_FIREBASE_APP_ID`               | The web app's ID                                                             |
+| `VITE_FIREBASE_PROJECT_ID`           | The project ID                                                               |
+| `VITE_FIREBASE_RECAPTCHA_SITE_KEY`   | The reCAPTCHA v3 site key registered in App Check                            |
+| `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN` | Local runs only: a registered debug token. Never set it for a public deploy. |

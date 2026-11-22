@@ -50,6 +50,9 @@ export interface BudgetStore {
 
 const BUDGET_KEY = "munin.cloud-budget";
 
+// A browser that takes longer than this to report its engines is treated as having none for this request.
+const ENGINE_DETECTION_LIMIT_MS = 5000;
+
 /** Today's cloud requests, counted per local day. */
 export class DailyBudget {
     private readonly store: BudgetStore;
@@ -125,6 +128,7 @@ export class MuninAi {
     private remoteValues: AiRemoteValues = DEFAULT_REMOTE_VALUES;
     private readonly handles: ModelHandles;
     private builtInProgress: number | null = null;
+    private detection: Promise<void> | null = null;
 
     constructor(options: MuninAiOptions) {
         const { scope } = options;
@@ -169,6 +173,7 @@ export class MuninAi {
         this.inference = new HybridInference({
             handles: this.handles,
             guard: this.guard,
+            enginesKnown: () => this.enginesKnown(),
             device: () => this.deviceState(),
             cloud: () => this.cloudState(),
             mode: () => this.privacyMode,
@@ -197,9 +202,23 @@ export class MuninAi {
         await this.refreshRemoteConfig();
     }
 
-    /** Finds out which on-device engines this browser has. It touches no network, so a page can wait for it. */
-    async detectEngines(): Promise<void> {
-        await this.bridge.refresh(this.remoteValues.nanoEnabled);
+    /** Finds out which on-device engines this browser has. It touches no network. */
+    detectEngines(): Promise<void> {
+        this.detection = this.bridge.refresh(this.remoteValues.nanoEnabled).then(
+            () => undefined,
+            () => undefined,
+        );
+        return this.detection;
+    }
+
+    private async enginesKnown(): Promise<void> {
+        const detection = this.detection ?? this.detectEngines();
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const limit = new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, ENGINE_DETECTION_LIMIT_MS);
+        });
+        await Promise.race([detection, limit]);
+        clearTimeout(timer);
     }
 
     /**

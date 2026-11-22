@@ -93,6 +93,8 @@ export type AiOutcome<T> = ProducedOutcome<T> | RefusedOutcome;
 export interface InferenceContext {
     readonly handles: ModelHandles;
     readonly guard: EgressGuard;
+    /** Resolves once the on-device engines are known, so a request isn't routed on a guess. */
+    enginesKnown(): Promise<void>;
     device(): DeviceState;
     cloud(): CloudState;
     mode(): PrivacyMode;
@@ -154,6 +156,7 @@ export class HybridInference {
         request: TaskRequest<K>,
         onText: ((text: string) => void) | null,
     ): Promise<AiOutcome<TaskOutputs[K]>> {
+        await this.context.enginesKnown();
         const startedAt = this.context.now();
         const routeRequest = this.routeRequest(request);
         const decision = await this.decide(request, routeRequest);

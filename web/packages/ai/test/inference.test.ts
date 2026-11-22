@@ -694,6 +694,35 @@ describe("the daily budget", () => {
     });
 });
 
+describe("engine detection", () => {
+    test("a request made before detection finishes waits for it", async () => {
+        const runtime = installModel(SUMMARY);
+        const ai = aiWith();
+        // No start(): the first request is what finds the engine.
+        const outcome = await ai.inference.run(caption());
+        expect(outcome.event.engine).toBe("NANO");
+        expect(runtime.requests).toHaveLength(1);
+        expect(network).not.toHaveBeenCalled();
+    });
+
+    test("a browser that never answers doesn't hold a request forever", async () => {
+        vi.useFakeTimers();
+        try {
+            (globalThis as { LanguageModel?: LanguageModelProvider }).LanguageModel = {
+                availability: () => new Promise(() => undefined),
+                create: () => Promise.reject(new Error("not used")),
+            };
+            const ai = aiWith({ env: {} });
+            const running = ai.inference.run(answer("that recipe"));
+            await vi.advanceTimersByTimeAsync(5000);
+            const outcome = await running;
+            expect(outcome.status).toBe("rules");
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});
+
 describe("App Check", () => {
     function aiCounting(activate: CloudStartup["activateAppCheck"]): MuninAi {
         return new MuninAi({

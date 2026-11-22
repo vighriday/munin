@@ -4,23 +4,39 @@ Munin is version control for what you watch. Every short video that holds your a
 
 This page separates what exists from what comes next. The [status table in the README](../README.md#status) records what has been tested and how.
 
-## One memory for all short-form video
+## Focus now: master Reels and Shorts
 
-Short-form video no longer lives in one app. Munin captures through per-platform adapters, so a new platform feeds the same vault, privacy router and graph without changing them.
+The long-term goal is one memory for all short-form video. Today, all of Munin's capture work goes into doing two platforms properly.
 
 | Platform | Stage | Notes |
 | --- | --- | --- |
-| Instagram Reels | Available | Captured on a real phone |
-| YouTube Shorts | Available | Built and unit-tested; phone test pending |
-| LinkedIn video | Next | The first new platform |
-| Facebook Reels | Planned | |
-| Snapchat Spotlight | Planned | |
-| TikTok | Planned | In regions where the app is available |
-| X and Reddit video | Planned | Only their dedicated vertical players |
-| Regional apps such as Moj and Josh | Planned | Important for Hindi and other Indian-language viewers |
-| Chrome extension | In development | YouTube Shorts first, then platforms with a dedicated web player |
+| Instagram Reels | Focus | Captured on a real phone |
+| YouTube Shorts | Focus | Built and unit-tested; phone test pending |
+| Chrome extension | In development | Captures YouTube Shorts on desktop |
 
-LinkedIn comes first because its video feed carries work-related learning that people want to find again. It also holds private surfaces such as messages and job applications, so it will test the capture rules properly.
+Mastering a platform means:
+
+- **The right reel, every time.** Swipes, loops, returns and repeated captions never create a wrong or duplicate memory.
+- **Everything the player shows.** The creator, the caption, the music line and visible counts, each stored with where it came from.
+- **True watch time.** A pause, a locked screen or another app doesn't count as watching.
+- **Every way in.** Each route to the player works, and every private screen around it is refused.
+- **Ads kept out.** A sponsored reel doesn't become a memory.
+- **Any language and layout.** Capture holds up across interface languages, font sizes and screen shapes.
+- **Honest when it breaks.** If an app update changes its screens, Munin reads nothing and says so.
+- **Light on the phone.** Capture stays cheap enough to leave running.
+
+## Long term: all short-form video
+
+Munin captures through per-platform adapters, so a new platform feeds the same vault, privacy router and graph without changing them. Once Reels and Shorts are mastered, the roadmap continues with:
+
+- LinkedIn video
+- Facebook Reels
+- Snapchat Spotlight
+- TikTok, in regions where the app is available
+- X and Reddit, only their dedicated vertical players
+- Regional apps such as Moj and Josh
+- Desktop capture for platforms with a dedicated web player
+- One video recognized across platforms
 
 ### What every new platform must pass
 
@@ -78,20 +94,15 @@ Once more platforms are connected, `repost_of` and `same_content_as` let Munin r
 
 **For the #BuildHybridAI submission**
 
-1. Hybrid inference behind every AI feature, through Firebase AI Logic.
-2. Memory Graph v2: store the music line and visible counts, write every relationship the data supports, and add the graph view on Android and the web.
-3. Repository views: the activity calendar, topic digests and a clear path into What Changed.
-4. The Chrome extension and shared cards.
-5. Device verification, including redacted structure dumps from LinkedIn video.
+1. Gemini Nano 4 and hybrid inference behind every AI feature, through Firebase AI Logic.
+2. Reels and Shorts mastery, as defined above.
+3. Memory Graph v2: store the music line and visible counts, write every relationship the data supports, and add the graph view on Android and the web.
+4. Repository views: the activity calendar, topic digests and a clear path into What Changed.
+5. The Chrome extension and shared cards.
+6. Full verification on real devices, last.
 
-**Next**
+**After that**
 
 1. Per-platform surface profiles.
-2. The LinkedIn video adapter, built from those dumps and tested on a phone.
-3. Facebook Reels and Snapchat Spotlight.
-
-**Later**
-
-1. TikTok, X, Reddit and regional short-video apps.
-2. One video recognized across platforms.
-3. Desktop capture for platforms with a dedicated web player.
+2. New platforms, in the order listed above.
+3. One video recognized across platforms.

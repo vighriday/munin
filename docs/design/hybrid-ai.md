@@ -44,14 +44,15 @@ Munin also brings on-device AI to phones Gemini Nano doesn't support. It plugs o
 
 ## 3. Constraints
 
-### Hackathon rules (official rules and FAQ, read 2026-11-18)
+### Hackathon rules (Official Rules read 2026-11-23, FAQ read 2026-11-18)
 
 - Build with Firebase AI Logic; supported products named: App Check, Remote Config, Firestore, Authentication.
-- Platforms: Web (Chrome) or Android with Gemini Nano 4, or iOS with Apple Foundation Models, all through Firebase AI Logic. Multi-platform entries get strong consideration for the Grand Prize.
+- Platforms: Web (Chrome) or Android integrating **Gemini Nano 4**, or iOS with Apple Foundation Models, all through Firebase AI Logic. A multi-platform solution is preferred.
 - "All of your app's AI inference should go through Firebase AI Logic."
-- Firebase AI Logic requires App Check; debug tokens are accepted in submissions.
+- Firebase AI Logic requires App Check, which Firebase has enforced in all projects since 2026-11-02; debug tokens are accepted in submissions.
+- Stage One is pass or fail on every submission requirement. Stage Two scores technical implementation, design, impact and idea equally, and judging may include automated AI analysis of the repository.
 - The repository must show Firebase AI Logic imported and called at runtime, must be public with an open-source license, and must not contain production API keys, live Google Cloud secrets or personal data.
-- An existing project must be significantly updated during the period, with a summary of what was built; `docs/BASELINE.md` keeps that log.
+- An existing project must be significantly updated during the period, with pre-existing work disclosed and a summary of what was built; `docs/BASELINE.md` keeps that log.
 - The video is at most 3 minutes, public on YouTube, in English, with no third-party logos, trademarks or content.
 - Judges' access stays free until judging ends on 2026-12-16.
 - Deadline: 2026-11-30, 2:00 PM PT. Commits after the deadline are not evaluated.
@@ -64,6 +65,7 @@ Munin also brings on-device AI to phones Gemini Nano doesn't support. It plugs o
 | The KSP processor runs on the KSP 2 API (2.3.6+) | Toolchain upgrade: Kotlin 2.3.21, KSP 2.3.14, AGP 8.13.2, Gradle 8.14.7, Hilt 2.58, Room 2.8.5, kotlinx-serialization 1.11.0. Firebase's own sample uses AGP 9 with Hilt 2.59; Munin stays on AGP 8, because Hilt 2.59 and later require AGP 9 and Gradle 9.1. Build-logic plugins never reference KSP classes, since Gradle compiles them with an embedded Kotlin that cannot read KSP 2.3's metadata. |
 | On-device structured output requires `@Generable` data classes | All AI outputs are typed data classes; enum properties, nested classes and lists are supported. |
 | `PREFER_ON_DEVICE` falls back to the cloud on **any** on-device exception (`FallbackGenerativeModelProvider`) | Only data that is allowed in the cloud may ever be sent to a `PREFER_*` or cloud model. The router enforces it. |
+| Gemini Nano 4 is `OnDeviceModelOption.PREVIEW` (`nano-v4-full`, based on Gemma 4 E4B) or `PREVIEW_FAST` (`nano-v4-fast`, based on E2B); `STABLE` is Gemini Nano 3 or 2 | Munin asks for Nano 4 first, reverts to stable Nano where Nano 4 isn't available, then uses Gemma 4. |
 | The on-device engine is a Firebase component behind the public interface `FirebaseAIOnDeviceGenerativeModelFactory`, looked up as an optional provider | Munin can register its own engine (section 5.3). |
 | AICore: foreground only, about 4,000 tokens per request, output ideally under 256 tokens, English and Korean validated, per-app quota (`BUSY`, `PER_APP_BATTERY_USE_QUOTA_EXCEEDED`), refuses unlocked bootloaders | The router accounts for each of these. |
 | `firebase-ai` merges `INTERNET`, `ACCESS_NETWORK_STATE` and `RECORD_AUDIO` into the manifest | Restore the first two; strip `RECORD_AUDIO`. |
@@ -152,7 +154,7 @@ New top-level folders: `web/` (npm workspaces) and `shared/` (routing vectors, p
 
 | Engine | Used when | Runtime |
 | --- | --- | --- |
-| Gemini Nano | App in foreground, AICore model `AVAILABLE`, quota not exhausted, language English or Korean (or no Gemma installed), at most one image | ML Kit Prompt API through Google's own component (`OnDeviceModelOption.STABLE`) |
+| Gemini Nano | App in foreground, AICore model `AVAILABLE`, quota not exhausted, language English or Korean (or no Gemma installed), at most one image | ML Kit Prompt API through Google's own component: Gemini Nano 4 Full (`PREVIEW`), then Nano 4 Fast (`PREVIEW_FAST`), then the stable model (`STABLE`) |
 | Gemma 4 | Nano not usable for this request, Gemma installed | LiteRT-LM 0.19.1: GPU backend first, CPU fallback; constrained JSON through `ResponseFormat.json(schema)`; images through the vision backend |
 | Gemma (MediaPipe) | A `.task` model the user already installed through the existing flow, and no LiteRT-LM model | Existing `GemmaLlmService` (MediaPipe LLM Inference) |
 
@@ -164,7 +166,7 @@ If no engine can serve the request, the bridge throws `FirebaseAIOnDeviceNotAvai
 
 **Status and download.** `checkStatus()` reports `AVAILABLE` when either engine is ready. `download()` starts the AICore download where supported and the Gemma download otherwise.
 
-**Model identity.** Each response's `modelVersion` names the engine (`gemini-nano`, `gemma-4-e2b-litertlm`, `gemma-4-e4b-litertlm`, `gemma-mediapipe`), and provenance records it.
+**Model identity.** Each response's `modelVersion` names the engine (`gemini-nano`, `gemma-4-e2b-litertlm`, `gemma-4-e4b-litertlm`, `gemma-mediapipe`), and provenance records it. Munin says Gemini Nano 4 only when that model served the request.
 
 **Gemma model catalog** (pinned revisions; downloads are SHA-256 verified):
 
@@ -462,7 +464,8 @@ Every user-facing claim of "no internet" or "nothing leaves your phone" is rewri
 ## 9. Delivery
 
 - **Workflow.** Each PR is a feature branch with a few feature-sized Conventional Commits, merged with a merge commit after CI passes. Each adds its row to the hackathon log in `docs/BASELINE.md`.
-- **Platforms.** New capture platforms follow [`docs/ROADMAP.md`](../ROADMAP.md). LinkedIn video is first, and its adapter starts from redacted structure dumps taken during device verification.
+- **Capture focus.** Before submission, capture work goes only into mastering Instagram Reels and YouTube Shorts, as defined in [`docs/ROADMAP.md`](../ROADMAP.md). Other platforms stay on the long-term roadmap.
+- **Testing.** Device testing comes last, once everything is built.
 - **Order** (also the priority order). Web work interleaves with Android work from item 8 on, while Android CI runs:
   1. Design and plan docs.
   2. Toolchain upgrade.
@@ -498,7 +501,7 @@ Every user-facing claim of "no internet" or "nothing leaves your phone" is rewri
 - **The user's steps:**
   - Create the Firebase project: Spark plan, Gemini Developer API, App Check, anonymous Auth, Firestore with the TTL policy, Hosting, and a reCAPTCHA v3 site key. Exact steps will be supplied when the cloud work starts.
   - Shoot the demo clips on a test channel.
-  - Run the Nord test, including redacted structure dumps from LinkedIn video.
+  - Run the Nord test.
   - Upload the video.
   - Make the repository public.
 
@@ -509,12 +512,14 @@ Every user-facing claim of "no internet" or "nothing leaves your phone" is rewri
   | Time | Beat |
   |---|---|
   | 0:00–0:20 | The problem and who it's for |
-  | 0:20–0:50 | Catch-up filling cards on the Nord, with Gemma 4 chips |
-  | 0:50–1:30 | Ask Munin, plus a Hindi caption routed to the cloud with its Flights entry |
+  | 0:20–0:50 | Catch-up filling cards, with Gemini Nano 4 on a supported phone and Gemma 4 on the Nord, each named on its chip |
+  | 0:50–1:30 | Ask Munin, plus one non-English caption translated in the cloud, shown in English, with its Flights entry |
   | 1:30–2:00 | A health reel that stays on the phone, airplane mode, Sealed mode |
   | 2:00–2:25 | Mirror and the Recall Challenge |
   | 2:25–2:50 | Chrome: the extension capturing Shorts, the hosted app, and a shared card opening from the phone |
   | 2:50–3:00 | Close: "Memory stays home. Only thought flies." |
+
+  Only the entrant's own test posts appear. The video shows no third-party logos, trademarks, ads or content, and any non-English text carries English subtitles.
 
 - **Devpost write-up:**
   - The problem.

@@ -32,7 +32,7 @@ Munin is an Android app that turns the Instagram Reels and YouTube Shorts you sp
 
 **Models are optional.** Capture and extraction work without installing a language model. The default vector fallback matches shared words; meaning-based retrieval requires an installed embedding model. Real model inference has not yet been proven on a phone.
 
-Munin is built for all short-form video. Instagram Reels and YouTube Shorts come first, LinkedIn video is next, and every platform feeds the same private repository and memory graph. See the [roadmap](docs/ROADMAP.md).
+Munin's long-term goal is one memory for all short-form video. Today it goes deep on Instagram Reels and YouTube Shorts, and every platform added later feeds the same private repository and memory graph. See the [roadmap](docs/ROADMAP.md).
 
 Munin is named for the raven of memory in Norse myth, who returns each day to tell what he saw.
 
@@ -178,7 +178,7 @@ Known issues:
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Modules, data flow, on-device ML, storage and encryption, observability, build conventions |
 | [docs/PRIVACY.md](docs/PRIVACY.md) | What is read and what never is, encryption, your controls, known limits |
 | [docs/BASELINE.md](docs/BASELINE.md) | What existed before this repository, and what has been built since |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Platforms beyond Instagram and YouTube, the repository model and the Memory Graph |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Mastering Reels and Shorts, the long-term platform plan, the repository model and the Memory Graph |
 | [docs/design/hybrid-ai.md](docs/design/hybrid-ai.md) | The consent-aware hybrid AI and web design and its delivery order. The privacy router, the privacy modes and the Firebase foundation are built; the rest is still to come |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Build setup, project rules, device testing, commit style |
 | [web/README.md](web/README.md) | The web workspace: the TypeScript privacy router and its checks |

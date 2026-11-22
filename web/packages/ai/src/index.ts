@@ -3,6 +3,7 @@ export * from "./bridge/gemma-language-model.ts";
 export * from "./bridge/gemma-runtime.ts";
 export * from "./bridge/gemma-store.ts";
 export * from "./bridge/language-model.ts";
+export * from "./bridge/runtime-files.ts";
 export * from "./egress.ts";
 export * from "./firebase-bootstrap.ts";
 export * from "./firebase-config.ts";

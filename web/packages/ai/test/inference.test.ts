@@ -77,7 +77,9 @@ function aiWith(options: { mode?: PrivacyMode; env?: Record<string, unknown>; bu
         scope: globalThis,
         mode: options.mode ?? PrivacyMode.BALANCED,
         budgetStore: options.budget ?? memoryStore(),
-        onEvent: (event) => events.push(event),
+        onEvent: (event) => {
+            events.push(event);
+        },
         gemmaRuntime: new FakeGemmaRuntime(),
         cloudStartup: startup,
     });
@@ -723,6 +725,128 @@ describe("engine detection", () => {
     });
 });
 
+describe("the ledger comes first", () => {
+    const stored = (id: string): AiEvent | undefined => events.filter((event) => event.id === id).at(-1);
+
+    test("a request's row is stored before the request leaves", async () => {
+        let rowsAtSend = -1;
+        network.mockImplementation(() => {
+            rowsAtSend = events.length;
+            return Promise.resolve(geminiResponse(SUMMARY));
+        });
+        const ai = aiWith();
+        await ai.start();
+        const outcome = await ai.inference.run(caption());
+        expect(rowsAtSend).toBe(1);
+        expect(events[0]).toMatchObject({ status: "sending", engine: "CLOUD" });
+        expect(events[0]?.sends).toHaveLength(1);
+        await vi.waitFor(() => {
+            expect(stored(outcome.event.id)?.status).toBe("model");
+        });
+        expect(events[0]?.id).toBe(outcome.event.id);
+    });
+
+    test("if the row can't be stored, nothing is sent", async () => {
+        const ai = new MuninAi({
+            env: CLOUD_ENV,
+            scope: globalThis,
+            mode: PrivacyMode.BALANCED,
+            budgetStore: memoryStore(),
+            onEvent: () => Promise.reject(new Error("disk full")),
+            gemmaRuntime: new FakeGemmaRuntime(),
+            cloudStartup: startup,
+        });
+        await ai.start();
+        const outcome = await ai.inference.run(caption());
+        expect(outcome.status).toBe("rules");
+        expect(outcome.event.sends).toEqual([]);
+        expect(network).not.toHaveBeenCalled();
+        expect(ai.status.budgetLeft).toBe(300);
+    });
+
+    test("a request that never returns still leaves its row", async () => {
+        network.mockImplementation(() => new Promise(() => undefined));
+        const ai = aiWith();
+        await ai.start();
+        void ai.inference.run(caption());
+        await vi.waitFor(() => {
+            expect(events[0]?.status).toBe("sending");
+        });
+        expect(events[0]?.sends[0]?.payload).toContain("Quick dal tadka");
+    });
+});
+
+describe("text the lexicons can't read", () => {
+    const planning = (question: string): TaskRequest<"QUERY_PLAN"> => {
+        const typed = PrivateText.of(question);
+        return {
+            task: AiTask.QUERY_PLAN,
+            vars: { question: typed },
+            minimized: { question: MinimizedText.question(typed) },
+            fallback: () => ({
+                keywords: [],
+                expansions: [],
+                creators: [],
+                topics: [],
+                kinds: [],
+                timeWindow: "ANY",
+                language: "und",
+            }),
+        };
+    };
+
+    test("a question in German stays here even in Boost with no model", async () => {
+        const ai = aiWith({ mode: PrivacyMode.BOOST });
+        await ai.start();
+        const outcome = await ai.inference.run(planning("Ich habe Krebs, was soll ich essen?"));
+        expect(outcome.status).toBe("rules");
+        expect(outcome.event.reasons).toContain(ReasonCode.STAYED_UNKNOWN_SENSITIVITY);
+        expect(network).not.toHaveBeenCalled();
+    });
+
+    test("an English question in Boost can still go", async () => {
+        network.mockImplementation(() =>
+            Promise.resolve(
+                geminiResponse(
+                    '{"keywords":["dal"],"expansions":[],"creators":[],"topics":[],"kinds":[],"timeWindow":"ANY","language":"en"}',
+                ),
+            ),
+        );
+        const ai = aiWith({ mode: PrivacyMode.BOOST });
+        await ai.start();
+        await ai.inference.run(planning("What was that dal recipe?"));
+        expect(network).toHaveBeenCalledTimes(1);
+    });
+
+    test("English card text doesn't vouch for a question in another language", async () => {
+        const ai = aiWith({ mode: PrivacyMode.BOOST });
+        await ai.start();
+        const question = PrivateText.of("Ich habe Krebs, darf ich das essen?");
+        const card = new PublicText("The dal with cumin and garlic that you can make in a pot");
+        await ai.inference.run({
+            task: AiTask.CARD_CHAT,
+            vars: { card, history: new PublicText("(none)"), question },
+            minimized: {
+                card: MinimizedText.cardFields(card),
+                history: MinimizedText.literal("(none)"),
+                question: MinimizedText.question(question),
+            },
+            fallback: () => "rules",
+        });
+        expect(network).not.toHaveBeenCalled();
+    });
+
+    test("a caption in French is screened on the device before it may go", async () => {
+        const runtime = installModel('{"category":"HEALTH","confidence":0.9}', SUMMARY);
+        const ai = aiWith();
+        await ai.start();
+        const outcome = await ai.inference.run(caption("Je vis seule depuis deux ans, voici mon quotidien"));
+        expect(runtime.requests[0]?.system).toContain("screen text");
+        expect(outcome.event.route).toBe(Route.ON_DEVICE_ONLY);
+        expect(network).not.toHaveBeenCalled();
+    });
+});
+
 describe("App Check", () => {
     function aiCounting(activate: CloudStartup["activateAppCheck"]): MuninAi {
         return new MuninAi({
@@ -730,7 +854,9 @@ describe("App Check", () => {
             scope: globalThis,
             mode: PrivacyMode.BALANCED,
             budgetStore: memoryStore(),
-            onEvent: (event) => events.push(event),
+            onEvent: (event) => {
+                events.push(event);
+            },
             gemmaRuntime: new FakeGemmaRuntime(),
             cloudStartup: { ...startup, activateAppCheck: activate },
         });
@@ -855,6 +981,44 @@ describe("Chrome's own model download", () => {
         expect(network).not.toHaveBeenCalled();
     });
 
+    test("is on the record, and entering Sealed mode stops it", async () => {
+        const services: unknown[] = [];
+        let signal: AbortSignal | undefined;
+        (globalThis as { LanguageModel?: LanguageModelProvider }).LanguageModel = {
+            availability: () => Promise.resolve("downloadable"),
+            create: (options = {}) => {
+                signal = options.signal;
+                return new Promise((_resolve, reject) => {
+                    options.signal?.addEventListener("abort", () => {
+                        reject(new DOMException("stopped", "AbortError"));
+                    });
+                });
+            },
+        };
+        const ai = new MuninAi({
+            env: CLOUD_ENV,
+            scope: globalThis,
+            mode: PrivacyMode.BALANCED,
+            budgetStore: memoryStore(),
+            onEvent: () => undefined,
+            onService: (request) => {
+                services.push(request);
+            },
+            gemmaRuntime: new FakeGemmaRuntime(),
+            cloudStartup: startup,
+        });
+        await ai.start();
+        const downloading = ai.downloadBuiltInModel();
+        await vi.waitFor(() => {
+            expect(signal).toBeDefined();
+        });
+        expect(services).toMatchObject([{ purpose: "chrome-model" }]);
+        await ai.setMode(PrivacyMode.SEALED);
+        expect(signal?.aborted).toBe(true);
+        await expect(downloading).rejects.toBeDefined();
+        expect(ai.status.builtInProgress).toBeNull();
+    });
+
     test("Sealed mode refuses it", async () => {
         const { provider, downloaded } = downloadableModel();
         (globalThis as { LanguageModel?: LanguageModelProvider }).LanguageModel = provider;
@@ -881,7 +1045,9 @@ describe("other services", () => {
             mode: PrivacyMode.BALANCED,
             budgetStore: memoryStore(),
             onEvent: () => undefined,
-            onService: (request) => services.push(request),
+            onService: (request) => {
+                services.push(request);
+            },
             gemmaRuntime: new FakeGemmaRuntime(),
             cloudStartup: startup,
         });
@@ -906,7 +1072,9 @@ describe("other services", () => {
             mode: PrivacyMode.BALANCED,
             budgetStore: memoryStore(),
             onEvent: () => undefined,
-            onService: (request) => services.push(request),
+            onService: (request) => {
+                services.push(request);
+            },
             gemmaRuntime: new FakeGemmaRuntime(),
             cloudStartup: startup,
         });
@@ -914,6 +1082,31 @@ describe("other services", () => {
         await ai.inference.run(caption());
         expect(network).toHaveBeenCalledTimes(1);
         expect(services).toEqual([]);
+    });
+
+    test("loading reCAPTCHA is on the record, once", async () => {
+        const services: unknown[] = [];
+        const ai = new MuninAi({
+            env: {
+                VITE_FIREBASE_API_KEY: "test-key",
+                VITE_FIREBASE_APP_ID: "1:1:web:1",
+                VITE_FIREBASE_PROJECT_ID: "test-project",
+                VITE_FIREBASE_RECAPTCHA_SITE_KEY: "site-key",
+            },
+            scope: globalThis,
+            mode: PrivacyMode.BALANCED,
+            budgetStore: memoryStore(),
+            onEvent: () => undefined,
+            onService: (request) => {
+                services.push(request);
+            },
+            gemmaRuntime: new FakeGemmaRuntime(),
+            cloudStartup: startup,
+        });
+        await ai.start();
+        await ai.inference.run(caption());
+        await ai.inference.run(caption());
+        expect(services).toMatchObject([{ host: "www.google.com", purpose: "app-check" }]);
     });
 
     test("reports which App Check path this build has", () => {

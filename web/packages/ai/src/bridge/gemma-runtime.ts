@@ -2,6 +2,7 @@
 // and never load a model.
 
 import type { Conversation, Engine, Message } from "@litert-lm/core";
+import type { RuntimeFiles } from "./runtime-files.ts";
 
 /** One complete request to the on-device model. */
 export interface GemmaRequest {
@@ -22,6 +23,11 @@ export interface GemmaRuntime {
     dispose(): Promise<void>;
 }
 
+/** The engine could not be loaded at all, as opposed to one answer failing. */
+export class GemmaLoadError extends Error {
+    override readonly name = "GemmaLoadError";
+}
+
 // The model's context window: enough for the router's 3,500-token input budget plus an answer.
 const CONTEXT_TOKENS = 4096;
 
@@ -34,14 +40,16 @@ function messageText(message: Message): string {
 
 /**
  * The real runtime: `@litert-lm/core` on WebGPU. The library is imported only when a model is first needed, and its
- * WebAssembly comes from the version-pinned jsDelivr path the package itself names.
+ * WebAssembly comes from this origin (see `RuntimeFiles`), so starting it makes no request to anyone else.
  */
-export function createLiteRtRuntime(loadModel: () => Promise<Blob>): GemmaRuntime {
+export function createLiteRtRuntime(loadModel: () => Promise<Blob>, files: RuntimeFiles): GemmaRuntime {
     let engine: Promise<Engine> | null = null;
 
     const loadEngine = (): Promise<Engine> => {
         engine ??= (async () => {
-            const { Backend, Engine: LiteRtEngine } = await import("@litert-lm/core");
+            if (!(await files.isInstalled())) throw new GemmaLoadError("the Gemma runtime isn't on this device");
+            const { Backend, Engine: LiteRtEngine, getOrLoadGlobalLiteRtLm } = await import("@litert-lm/core");
+            await getOrLoadGlobalLiteRtLm(files.scriptUrl());
             return LiteRtEngine.create({
                 model: await loadModel(),
                 backend: Backend.GPU,
@@ -49,7 +57,8 @@ export function createLiteRtRuntime(loadModel: () => Promise<Blob>): GemmaRuntim
             });
         })().catch((error: unknown) => {
             engine = null;
-            throw error;
+            if (error instanceof GemmaLoadError) throw error;
+            throw new GemmaLoadError(error instanceof Error ? error.message : "the Gemma engine could not start");
         });
         return engine;
     };

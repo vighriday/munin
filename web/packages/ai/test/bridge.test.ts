@@ -1,18 +1,26 @@
 import { createHash, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { describe, expect, test, vi } from "vitest";
 import {
+    CachedRuntimeFiles,
+    chooseRuntimeVariant,
     createGemmaLanguageModel,
     GEMMA_E2B_WEB,
     GemmaBridge,
+    GemmaLoadError,
     GemmaStore,
     GemmaStoreError,
     probeWebGpu,
+    RUNTIME_CACHE,
+    RUNTIME_PATH,
+    RUNTIME_VARIANTS,
     type GemmaManifest,
     type GemmaProgress,
     type LanguageModelProvider,
     type LanguageModelScope,
+    type RuntimeFiles,
 } from "../src/index.ts";
-import { FakeGemmaRuntime, MemoryDirectory } from "./helpers.ts";
+import { fakeRuntimeFiles, FakeGemmaRuntime, MemoryCaches, MemoryDirectory } from "./helpers.ts";
 
 const CHUNK = 1024;
 
@@ -300,6 +308,7 @@ function bridgeWith(options: {
     data?: Uint8Array;
     root?: MemoryDirectory;
     runtime?: FakeGemmaRuntime;
+    runtimeFiles?: RuntimeFiles;
 }) {
     const data = options.data ?? new Uint8Array(randomBytes(CHUNK + 3));
     const scope: LanguageModelScope = options.builtIn === undefined ? {} : { LanguageModel: options.builtIn };
@@ -310,6 +319,7 @@ function bridgeWith(options: {
         scope,
         store,
         runtime,
+        runtimeFiles: options.runtimeFiles ?? fakeRuntimeFiles(),
         hasWebGpu: () => Promise.resolve(options.webGpu ?? true),
     });
     return { bridge, scope, runtime, store, fetchFn, data };
@@ -338,6 +348,7 @@ describe("GemmaBridge", () => {
             scope: { LanguageModel: chromeModel("available") },
             store,
             runtime: new FakeGemmaRuntime(),
+            runtimeFiles: fakeRuntimeFiles(),
             hasWebGpu,
         });
         await bridge.refresh();
@@ -484,6 +495,7 @@ describe("GemmaBridge", () => {
             scope: {},
             store,
             runtime: new FakeGemmaRuntime(),
+            runtimeFiles: fakeRuntimeFiles(),
             hasWebGpu: () => Promise.resolve(true),
         });
         await bridge.refresh();
@@ -495,10 +507,137 @@ describe("GemmaBridge", () => {
         expect(await store.status()).toBe("partial");
     });
 
+    test("the consent has to cover the runtime as well as the model", async () => {
+        const data = new Uint8Array(randomBytes(CHUNK));
+        const { bridge, fetchFn } = bridgeWith({ data, runtimeFiles: fakeRuntimeFiles({ downloadBytes: 500 }) });
+        await bridge.refresh();
+        expect(bridge.downloadBytes).toBe(data.length + 500);
+        await expect(bridge.installWithConsent({ acceptedDownloadBytes: data.length })).rejects.toThrow(RangeError);
+        expect(fetchFn).not.toHaveBeenCalled();
+    });
+
+    test("installs the runtime with the model and removes it with the model", async () => {
+        const install = vi.fn(() => Promise.resolve());
+        const remove = vi.fn(() => Promise.resolve());
+        const { bridge } = bridgeWith({ runtimeFiles: fakeRuntimeFiles({ install, remove }) });
+        await bridge.refresh();
+        await bridge.installWithConsent(CONSENT);
+        expect(install).toHaveBeenCalledTimes(1);
+        await bridge.remove();
+        expect(remove).toHaveBeenCalledTimes(1);
+    });
+
+    test("an engine that can't load stops being reported as running", async () => {
+        const root = new MemoryDirectory();
+        const data = new Uint8Array(randomBytes(CHUNK + 3));
+        const setup = bridgeWith({ root, data });
+        await setup.bridge.refresh();
+        await setup.bridge.installWithConsent(CONSENT);
+
+        const runtime = new FakeGemmaRuntime(new GemmaLoadError("the Gemma runtime isn't on this device"));
+        const { bridge, scope } = bridgeWith({ root, data, runtime });
+        expect((await bridge.refresh()).active).toBe("GEMMA");
+        const session = await scope.LanguageModel?.create();
+        await expect(session?.prompt("Hello")).rejects.toBeInstanceOf(GemmaLoadError);
+        expect(bridge.snapshot.gemma).toBe("failed");
+        expect(bridge.snapshot.active).toBeNull();
+        expect(bridge.snapshot.gemmaError).toContain("runtime");
+        expect(scope.LanguageModel).toBeUndefined();
+        expect((await bridge.refresh()).gemma).toBe("failed");
+    });
+
+    test("one failed answer doesn't take the engine down", async () => {
+        const root = new MemoryDirectory();
+        const data = new Uint8Array(randomBytes(CHUNK + 3));
+        const setup = bridgeWith({ root, data });
+        await setup.bridge.refresh();
+        await setup.bridge.installWithConsent(CONSENT);
+
+        const runtime = new FakeGemmaRuntime(new Error("one bad answer"));
+        const { bridge, scope } = bridgeWith({ root, data, runtime });
+        await bridge.refresh();
+        const session = await scope.LanguageModel?.create();
+        await expect(session?.prompt("Hello")).rejects.toThrow("one bad answer");
+        expect(bridge.snapshot.gemma).toBe("ready");
+    });
+
     test("probeWebGpu needs a real adapter", async () => {
         expect(await probeWebGpu({})).toBe(false);
         expect(await probeWebGpu({ gpu: { requestAdapter: () => Promise.resolve(null) } })).toBe(false);
         expect(await probeWebGpu({ gpu: { requestAdapter: () => Promise.resolve({}) } })).toBe(true);
         expect(await probeWebGpu({ gpu: { requestAdapter: () => Promise.reject(new Error("x")) } })).toBe(false);
+    });
+});
+
+describe("the LiteRT-LM runtime files", () => {
+    const features = { relaxedSimd: true, jspi: true };
+    const wasmDirectory = new URL("../../../node_modules/@litert-lm/core/wasm/", import.meta.url);
+
+    /** A CDN that serves the real files from the installed package. */
+    function cdn() {
+        return vi.fn<typeof fetch>((url) => {
+            const name = (url as string).split("/").at(-1) ?? "";
+            return Promise.resolve(new Response(readFileSync(new URL(name, wasmDirectory))));
+        });
+    }
+
+    test("the pins match the package in the lockfile", () => {
+        for (const { script, wasm } of Object.values(RUNTIME_VARIANTS)) {
+            for (const file of [script, wasm]) {
+                const bytes = readFileSync(new URL(file.name, wasmDirectory));
+                expect(bytes.length, file.name).toBe(file.bytes);
+                expect(createHash("sha256").update(bytes).digest("hex"), file.name).toBe(file.sha256);
+            }
+        }
+    });
+
+    test("picks the build the library would", () => {
+        expect(chooseRuntimeVariant({ relaxedSimd: true, jspi: true }).script.name).toBe("litertlm_wasm_internal.js");
+        expect(chooseRuntimeVariant({ relaxedSimd: true, jspi: false }).script.name).toBe(
+            "litertlm_wasm_asyncify_internal.js",
+        );
+        expect(chooseRuntimeVariant({ relaxedSimd: false, jspi: true }).script.name).toBe(
+            "litertlm_wasm_compat_internal.js",
+        );
+        expect(chooseRuntimeVariant({ relaxedSimd: false, jspi: false }).script.name).toBe(
+            "litertlm_wasm_compat_asyncify_internal.js",
+        );
+    });
+
+    test("stores verified files under this origin and loads from there", async () => {
+        const caches = new MemoryCaches();
+        const fetchFn = cdn();
+        const files = new CachedRuntimeFiles({ caches, fetch: fetchFn, features: () => features });
+        expect(await files.isInstalled()).toBe(false);
+        await files.install();
+        expect(await files.isInstalled()).toBe(true);
+        expect(fetchFn).toHaveBeenCalledTimes(2);
+        expect(files.scriptUrl()).toBe(`${RUNTIME_PATH}litertlm_wasm_internal.js`);
+        const stored = caches.stores.get(RUNTIME_CACHE)?.get(`${RUNTIME_PATH}litertlm_wasm_internal.wasm`);
+        expect(stored?.headers.get("Content-Type")).toBe("application/wasm");
+        await files.install();
+        expect(fetchFn).toHaveBeenCalledTimes(2);
+        await files.remove();
+        expect(await files.isInstalled()).toBe(false);
+    });
+
+    test("refuses a file that doesn't match its pin", async () => {
+        const caches = new MemoryCaches();
+        const fetchFn = vi.fn<typeof fetch>(() => Promise.resolve(new Response("tampered")));
+        const files = new CachedRuntimeFiles({ caches, fetch: fetchFn, features: () => features });
+        await expect(files.install()).rejects.toMatchObject({ kind: "integrity" });
+        expect(await files.isInstalled()).toBe(false);
+    });
+
+    test("a failed response is a network error", async () => {
+        const fetchFn = vi.fn<typeof fetch>(() => Promise.resolve(new Response("", { status: 503 })));
+        const files = new CachedRuntimeFiles({ caches: new MemoryCaches(), fetch: fetchFn, features: () => features });
+        await expect(files.install()).rejects.toMatchObject({ kind: "network" });
+    });
+
+    test("a browser with no Cache Storage can't install it", async () => {
+        const files = new CachedRuntimeFiles({ caches: undefined, fetch: cdn(), features: () => features });
+        expect(await files.isInstalled()).toBe(false);
+        await expect(files.install()).rejects.toMatchObject({ kind: "storage" });
     });
 });

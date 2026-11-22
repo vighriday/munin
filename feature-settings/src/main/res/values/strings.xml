@@ -91,6 +91,7 @@
     <string name="gemma_mobile_data_body">Off by default, because the model is large.</string>
     <string name="gemma_failed">The download did not finish. Try again and it continues from where it stopped.</string>
     <string name="gemma_no_space">This phone needs %1$s of free space for the model.</string>
+    <string name="gemma_not_recorded">Munin could not list this download in its privacy record, so it did not start. Try again.</string>
 
     <!-- App display names. Product names, deliberately NOT translated. -->
     <string name="app_instagram_reels" translatable="false">Instagram Reels</string>

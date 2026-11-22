@@ -30,6 +30,8 @@ import app.munin.core.ml.download.ResumableDownloader
 import app.munin.core.ml.provision.ModelArtifacts
 import app.munin.core.ml.provision.ModelProvisioner
 import app.munin.core.model.DeviceProfile
+import app.munin.core.routing.AiLedger
+import app.munin.core.routing.LedgerEntry
 import app.munin.core.routing.PrivacyMode
 import com.google.firebase.ai.ondevice.interop.DownloadStatusInterop
 import com.google.firebase.ai.ondevice.interop.FirebaseAIOnDeviceNotAvailableException
@@ -54,6 +56,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.selects.select
 import java.io.File
+import java.net.URI
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -89,7 +92,14 @@ enum class GemmaDownloadStart {
     /** There isn't enough free storage for the model. */
     NOT_ENOUGH_SPACE,
     NOT_FOR_THIS_PHONE,
+
+    /** The AI ledger could not list the request, so it wasn't made. */
+    NOT_RECORDED,
 }
+
+/** The ledger row for requesting this model: a public file, so it says nothing about the user. */
+internal fun ModelDownload.ledgerEntry(): LedgerEntry =
+    LedgerEntry.modelDownload(spec.modelId, checkNotNull(URI(url).host) { "A model URL names a host" })
 
 /** The state to show, from whether the file is there and what the download job is doing. */
 internal fun gemmaStateOf(
@@ -113,7 +123,8 @@ internal fun gemmaStateOf(
 /**
  * Downloads and tracks the Gemma 4 model for this phone's tier. The download is a WorkManager job, so it
  * survives the app closing and resumes after an interruption. Mobile data is used only if the user
- * turned it on, and Sealed mode allows no download at all.
+ * turned it on, and Sealed mode allows no download at all. Each download is listed in the AI ledger
+ * before it is queued.
  */
 @Singleton
 class GemmaModelManager
@@ -122,6 +133,7 @@ class GemmaModelManager
         @ApplicationContext private val context: Context,
         deviceProfile: DeviceProfile,
         private val settings: SettingsDataStore,
+        private val ledger: AiLedger,
     ) {
         /** The model this phone would fetch, or null for a tier that runs none. */
         val download: ModelDownload? = ModelDownloads.gemma(deviceProfile.tier)
@@ -157,6 +169,10 @@ class GemmaModelManager
             val model = download ?: return GemmaDownloadStart.NOT_FOR_THIS_PHONE
             if (settings.privacyMode.first() == PrivacyMode.SEALED) return GemmaDownloadStart.BLOCKED_BY_SEALED_MODE
             if (!hasRoomFor(model)) return GemmaDownloadStart.NOT_ENOUGH_SPACE
+            // Re-queuing a running download under a new network choice is the same request.
+            if (state.value !is GemmaState.Downloading && ledger.record(model.ledgerEntry()) == null) {
+                return GemmaDownloadStart.NOT_RECORDED
+            }
             val network =
                 if (settings.modelDownloadOnMobileData.first()) NetworkType.CONNECTED else NetworkType.UNMETERED
             val request =

@@ -3,6 +3,8 @@ package app.munin.core.ai.ondevice
 import app.munin.core.ai.firebase.FirebaseBootstrap
 import app.munin.core.common.MuninLogger
 import app.munin.core.datastore.SettingsDataStore
+import app.munin.core.routing.AiLedger
+import app.munin.core.routing.LedgerEntry
 import app.munin.core.routing.PrivacyMode
 import com.google.firebase.Firebase
 import com.google.firebase.ai.DownloadStatus
@@ -40,7 +42,7 @@ sealed interface NanoDownload {
 /**
  * Status and download of the on-device model, through Firebase AI Logic's own on-device API on the
  * network-free `munin-sealed` app. The AICore download is refused in Sealed mode, because there nothing
- * may reach the network on Munin's behalf.
+ * may reach the network on Munin's behalf. Elsewhere it is listed in the AI ledger before it starts.
  */
 @OptIn(PublicPreviewAPI::class)
 @Singleton
@@ -50,6 +52,7 @@ class OnDeviceModelManager
         private val bootstrap: FirebaseBootstrap,
         private val bridge: OnDeviceBridge,
         private val settings: SettingsDataStore,
+        private val ledger: AiLedger,
         private val logger: MuninLogger,
     ) {
         private val onDevice: OnDeviceExtension? by lazy {
@@ -87,6 +90,10 @@ class OnDeviceModelManager
                     emit(NanoDownload.Failed)
                     return@flow
                 }
+                if (ledger.record(LedgerEntry.modelDownload(NANO_MODEL_ID, AICORE_DESTINATION)) == null) {
+                    emit(NanoDownload.Failed)
+                    return@flow
+                }
                 var total = 0L
                 extension
                     .download()
@@ -116,5 +123,9 @@ class OnDeviceModelManager
 
             /** Only the cloud uses a model name, and this model has no cloud side. */
             const val ON_DEVICE_MODEL_NAME = "gemini-on-device"
+            const val NANO_MODEL_ID = "gemini-nano"
+
+            /** The system service fetches Gemini Nano, so Munin itself never sees a host name. */
+            const val AICORE_DESTINATION = "Android AICore"
         }
     }

@@ -174,4 +174,11 @@ class GemmaModelRowTest {
 
         compose.onNodeWithTag(GEMMA_STATUS_TAG).assertDoesNotExist()
     }
+
+    @Test
+    fun `a download the ledger could not list says why it did not start`() {
+        card(GemmaUiState(model = GemmaState.NotInstalled(size), notice = GemmaDownloadStart.NOT_RECORDED))
+
+        compose.onNodeWithText(context.getString(R.string.gemma_not_recorded)).assertIsDisplayed()
+    }
 }

@@ -52,6 +52,7 @@ dependencies {
     // The settings tests build a real Preferences DataStore in a temporary folder.
     testImplementation(lib("datastore-preferences"))
     testImplementation(lib("robolectric"))
+    testImplementation(lib("work-testing"))
     testImplementation(lib("androidx-test-core"))
     testImplementation(lib("androidx-test-ext-junit"))
 }

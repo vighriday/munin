@@ -191,7 +191,10 @@ test.describe("with no cloud and no model", () => {
         await startApp(page);
         await page.goto("/#/mirror");
         await page.reload();
+        // The load event comes before the memory has opened, and the opening screen has nothing to focus.
+        await expect(page.getByRole("heading", { name: "Mirror", exact: true })).toBeVisible();
         await page.keyboard.press("Tab");
+        await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
         await page.keyboard.press("Enter");
         await expect(page.getByRole("main")).toBeFocused();
         expect(page.url()).toContain("#/mirror");

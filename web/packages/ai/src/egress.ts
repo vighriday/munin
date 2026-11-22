@@ -19,7 +19,7 @@ export interface EgressRecord {
 
 /** Why the page talked to a service other than the AI endpoint. None of these requests carries personal data. */
 export type ServicePurpose =
-    "remote-config" | "app-check" | "installation" | "model-download" | "model-runtime" | "other";
+    "remote-config" | "app-check" | "installation" | "model-download" | "model-runtime" | "chrome-model" | "other";
 
 /** A request to a service other than the AI endpoint. */
 export interface ServiceRequest {
@@ -62,7 +62,7 @@ export class EgressGuard {
     private readonly scope: FetchScope;
     private readonly now: () => number;
     private original: Fetch | null = null;
-    private permit: ((record: EgressRecord) => void) | null = null;
+    private permit: ((record: EgressRecord) => void | Promise<void>) | null = null;
     private sealedMode = false;
     private sending = 0;
     private activityListener: ((sending: number) => void) | null = null;
@@ -113,11 +113,11 @@ export class EgressGuard {
     }
 
     /**
-     * Runs `call` with permission to reach the AI endpoint. `onSend` receives each request's record before the request
-     * leaves. Only one call runs at a time (the inference queue sees to it), so a permit can't cover someone else's
-     * request.
+     * Runs `call` with permission to reach the AI endpoint. `onSend` receives each request's record and the request
+     * leaves only after it settles; if it rejects, the request is not sent. Only one call runs at a time (the inference
+     * queue sees to it), so a permit can't cover someone else's request.
      */
-    async withPermit<T>(onSend: (record: EgressRecord) => void, call: () => Promise<T>): Promise<T> {
+    async withPermit<T>(onSend: (record: EgressRecord) => void | Promise<void>, call: () => Promise<T>): Promise<T> {
         if (this.sealedMode) throw new EgressBlockedError("Sealed mode: nothing may be sent");
         this.permit = onSend;
         try {
@@ -145,7 +145,7 @@ export class EgressGuard {
         if (url.host === AI_LOGIC_HOST) {
             if (this.permit === null) throw new EgressBlockedError("no routing decision allows this request");
             const payload = typeof init?.body === "string" ? init.body : "";
-            this.permit({
+            await this.permit({
                 at: this.now(),
                 host: url.host,
                 payload,

@@ -38,10 +38,16 @@ export const Engine = Object.freeze({
 } as const);
 export type Engine = (typeof Engine)[keyof typeof Engine];
 
+// The literal a chat prompt carries when there are no earlier turns.
+const EMPTY_HISTORY = "(none)";
+
 export const MODEL_IDS = Object.freeze({ NANO: "gemini-nano", GEMMA: "gemma-4-e2b-litertlm", RULES: "rules" });
 
 /** How a request ended: a model's answer, the rules, a wait for the foreground, or a refusal. */
 export type OutcomeStatus = "model" | "rules" | "deferred" | "refused";
+
+/** A ledger row's status: an outcome, or `sending` while a request is in the air. */
+export type EventStatus = OutcomeStatus | "sending";
 
 /** One row of the ledger: one AI call. */
 export interface AiEvent {
@@ -59,7 +65,7 @@ export interface AiEvent {
     readonly reasons: readonly ReasonCode[];
     readonly latencyMs: number;
     readonly estimatedTokens: number;
-    readonly status: OutcomeStatus;
+    readonly status: EventStatus;
     /** Every request that left the device for this call, byte for byte. */
     readonly sends: readonly EgressRecord[];
 }
@@ -103,7 +109,8 @@ export interface InferenceContext {
     onDeviceEngine(): "NANO" | "GEMMA" | null;
     /** Counts one request against the day's cloud budget. */
     spendBudget(): void;
-    onEvent(event: AiEvent): void;
+    /** Stores a ledger row. A later call with the same id replaces it. A rejection stops a send. */
+    onEvent(event: AiEvent): void | Promise<void>;
     now(): number;
     newId(): string;
 }
@@ -161,6 +168,35 @@ export class HybridInference {
         const routeRequest = this.routeRequest(request);
         const decision = await this.decide(request, routeRequest);
         const sends: EgressRecord[] = [];
+        const eventId = this.context.newId();
+
+        // On disk before the request leaves, so a tab closed mid-flight can't lose the row. No row, no flight.
+        const onSend = async (record: EgressRecord): Promise<void> => {
+            sends.push(record);
+            const remote = this.context.remote();
+            try {
+                await this.context.onEvent({
+                    id: eventId,
+                    at: startedAt,
+                    task: request.task,
+                    route: decision.route,
+                    origin: routeRequest.origin,
+                    payload: decision.payload,
+                    engine: Engine.CLOUD,
+                    modelId: request.task === AiTask.CARD_CHAT ? remote.chatModel : remote.cloudModel,
+                    inferenceMode: decision.route.toLowerCase(),
+                    reasons: decision.reasons,
+                    latencyMs: this.context.now() - startedAt,
+                    estimatedTokens: routeRequest.estimatedTokens,
+                    status: "sending",
+                    sends: [...sends],
+                });
+            } catch {
+                sends.pop();
+                throw new EgressBlockedError("the ledger couldn't record this request, so it wasn't sent");
+            }
+            this.context.spendBudget();
+        };
 
         const finish = (
             status: OutcomeStatus,
@@ -170,7 +206,7 @@ export class HybridInference {
             reasons: readonly ReasonCode[],
         ): AiEvent => {
             const event: AiEvent = {
-                id: this.context.newId(),
+                id: eventId,
                 at: startedAt,
                 task: request.task,
                 route: decision.route,
@@ -185,7 +221,7 @@ export class HybridInference {
                 status,
                 sends,
             };
-            this.context.onEvent(event);
+            this.record(event);
             return event;
         };
 
@@ -203,7 +239,7 @@ export class HybridInference {
         }
 
         try {
-            const attempt = await this.attempt(request, decision, routeRequest.language, onText, sends);
+            const attempt = await this.attempt(request, decision, routeRequest.language, onText, onSend);
             const engine = attempt.reply.onDevice ? (this.context.onDeviceEngine() ?? Engine.NANO) : Engine.CLOUD;
             const modelId = engine === Engine.CLOUD ? attempt.handle.cloudModel : MODEL_IDS[engine];
             const event = finish("model", engine, modelId, attempt.handle.mode, attempt.reasons);
@@ -216,11 +252,22 @@ export class HybridInference {
         }
     }
 
+    /** Stores a finished row. The call's answer doesn't depend on it, so a failure here is the store's to report. */
+    private record(event: AiEvent): void {
+        void Promise.resolve()
+            .then(() => this.context.onEvent(event))
+            .catch(() => undefined);
+    }
+
     private routeRequest(request: TaskRequest<AiTask>): RouteRequest {
         const parts = Object.values(request.vars);
         const text = parts.map((part) => part.text).join("\n");
         const language = LanguageDetector.detect(text);
         const category = SensitivityClassifier.classify(text);
+        const origin = mostRestrictive(parts.map((part) => part.origin));
+        const readable = textThatCouldLeave(request, origin, text).every((part) =>
+            SensitivityClassifier.reads(part, LanguageDetector.detect(part).code),
+        );
         const sensitivity = mostProtective(
             request.storedSensitivity ?? SensitivityLevel.PUBLIC,
             sensitivityLevel(category),
@@ -228,10 +275,11 @@ export class HybridInference {
         const remote = this.context.remote();
         return {
             task: request.task,
-            origin: mostRestrictive(parts.map((part) => part.origin)),
+            origin,
             sensitivity,
-            // A match is a known answer in any language; a clean result counts only where the lexicons reach.
-            sensitivityKnown: category !== SensitivityCategory.NONE || SensitivityClassifier.covers(language.code),
+            // A match is a known answer in any language, and totals are Munin's own labels and numbers. Otherwise a
+            // clean result counts only where the lexicons can actually read the text.
+            sensitivityKnown: category !== SensitivityCategory.NONE || origin === DataOrigin.USER_AGGREGATE || readable,
             language,
             estimatedTokens: TokenEstimator.estimate(`${TASK_SPECS[request.task].system}\n${text}`),
             device: this.context.device(),
@@ -273,7 +321,7 @@ export class HybridInference {
         } catch (error) {
             if (!isModelFailure(error)) throw error;
         }
-        this.context.onEvent({
+        this.record({
             id: this.context.newId(),
             at: startedAt,
             task: AiTask.SENSITIVITY_SCREEN,
@@ -297,7 +345,7 @@ export class HybridInference {
         decision: RouteDecision,
         language: DetectedLanguage,
         onText: ((text: string) => void) | null,
-        sends: EgressRecord[],
+        onSend: (record: EgressRecord) => Promise<void>,
     ): Promise<Attempt<TaskOutputs[K]>> {
         const { handles } = this.context;
         if (decision.route === Route.ON_DEVICE_ONLY) {
@@ -309,11 +357,7 @@ export class HybridInference {
         if (!mayUseCloud(decision.route)) throw new CallFailed(`unexpected route ${decision.route}`);
 
         const prompt = this.cloudPromptFor(request, decision);
-        const permitted = <T>(call: () => Promise<T>): Promise<T> =>
-            this.context.guard.withPermit((record) => {
-                sends.push(record);
-                this.context.spendBudget();
-            }, call);
+        const permitted = <T>(call: () => Promise<T>): Promise<T> => this.context.guard.withPermit(onSend, call);
 
         if (decision.route === Route.ONLY_IN_CLOUD) {
             const handle = await handles.onlyInCloud(prompt, language.code);
@@ -396,6 +440,22 @@ export class HybridInference {
         if (!reparsed.ok) throw new CallFailed(`${task}: invalid output after repair: ${reparsed.error}`);
         return { value: reparsed.value, reply: repaired };
     }
+}
+
+/**
+ * What the lexicons must be able to read before this request may be considered for the cloud. A creator's text goes
+ * whole. A personal request can only ever go in its minimized form, so that is what's judged, with the person's own
+ * words on their own: English card text beside a question in another language doesn't vouch for it.
+ */
+function textThatCouldLeave(request: TaskRequest<AiTask>, origin: DataOrigin, text: string): readonly string[] {
+    if (origin === DataOrigin.CREATOR_TEXT) return [text];
+    const minimized = Object.values(request.minimized ?? {});
+    const own = minimized.filter((part) => part.origin === DataOrigin.USER_PRIVATE).map((part) => part.text);
+    const creator = minimized
+        .filter((part) => part.origin === DataOrigin.CREATOR_TEXT && part.text !== EMPTY_HISTORY)
+        .map((part) => part.text)
+        .join("\n");
+    return creator === "" ? own : [...own, creator];
 }
 
 /** Anything a model or its SDK can throw counts as a failed call; only programming errors propagate. */

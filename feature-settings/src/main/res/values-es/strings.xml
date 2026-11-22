@@ -57,6 +57,16 @@
     <string name="model_rejected">Ese archivo no era lo que debía ser este modelo, así que no se ha instalado. No se ha cambiado nada.</string>
     <string name="model_unreadable">No se ha podido leer ese archivo.</string>
     <string name="model_not_for_this_device">Este teléfono no usa ese modelo.</string>
+    <string name="nano_status_checking">Comprobando este teléfono…</string>
+    <string name="nano_status_ready">Listo en este teléfono</string>
+    <string name="nano_status_downloadable">Disponible para este teléfono. Android lo descarga una vez y lo guarda en el teléfono.</string>
+    <string name="nano_status_downloadable_sealed">Disponible para este teléfono. El modo Sellado no permite descargas, así que elige Equilibrado o Impulso para obtenerlo.</string>
+    <string name="nano_status_downloading">Descargando…</string>
+    <string name="nano_status_downloading_bytes">Descargando: %1$s de %2$s</string>
+    <string name="nano_status_exhausted">Agotado por hoy. Vuelve a medianoche, y hasta entonces Munin usa otro motor.</string>
+    <string name="nano_status_unavailable">No disponible en este teléfono.</string>
+    <string name="nano_action_download">Descargar</string>
+    <string name="nano_download_failed">La descarga no terminó. Revisa tu conexión e inténtalo de nuevo.</string>
 
     <string name="app_other">Otras aplicaciones</string>
     <string name="app_unknown">Desconocido</string>

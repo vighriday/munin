@@ -6,6 +6,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.munin.core.ai.firebase.CloudStatus
 import app.munin.core.ai.firebase.CloudStatusProvider
+import app.munin.core.ai.ondevice.NanoDownload
+import app.munin.core.ai.ondevice.NanoStatus
+import app.munin.core.ai.ondevice.OnDeviceModelManager
 import app.munin.core.common.AppResult
 import app.munin.core.common.DispatcherProvider
 import app.munin.core.common.MuninError
@@ -27,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -70,6 +74,7 @@ class SettingsViewModel
         private val backupService: BackupService,
         private val retention: RetentionEngine,
         private val modelInstaller: ModelInstaller,
+        private val onDeviceModels: OnDeviceModelManager,
         cloudStatusProvider: CloudStatusProvider,
         @ApplicationContext private val context: Context,
     ) : ViewModel() {
@@ -225,6 +230,49 @@ class SettingsViewModel
             }
         }
 
+        // --- Gemini Nano (managed by AICore, reached through Firebase AI Logic) ---
+
+        private val _nano = MutableStateFlow(NanoUiState())
+        val nano: StateFlow<NanoUiState> = _nano.asStateFlow()
+
+        /** Re-read Gemini Nano's state, unless a download is reporting it already. */
+        fun refreshNano() {
+            if (_nano.value.downloading) return
+            viewModelScope.launch {
+                val status = withContext(dispatchers.io) { onDeviceModels.nanoStatus() }
+                _nano.update { if (it.downloading) it else it.copy(status = status) }
+            }
+        }
+
+        /** Ask AICore to fetch Gemini Nano. Refused in Sealed mode, by the manager and not only by the UI. */
+        fun downloadNano() {
+            if (_nano.value.downloading) return
+            _nano.update { it.copy(downloading = true, failed = false, downloadedBytes = 0, totalBytes = 0) }
+            viewModelScope.launch {
+                var failed = false
+                try {
+                    withContext(dispatchers.io) {
+                        onDeviceModels.downloadNano().collect { event ->
+                            when (event) {
+                                is NanoDownload.Progress ->
+                                    _nano.update {
+                                        it.copy(downloadedBytes = event.downloadedBytes, totalBytes = event.totalBytes)
+                                    }
+                                NanoDownload.Completed, NanoDownload.BlockedBySealedMode -> Unit
+                                NanoDownload.Failed -> failed = true
+                            }
+                        }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failed = true
+                }
+                val status = withContext(dispatchers.io) { onDeviceModels.nanoStatus() }
+                _nano.update { it.copy(status = status, downloading = false, failed = failed) }
+            }
+        }
+
         /** The last install result, as a typed outcome the UI turns into localized copy. */
         private val _modelOutcome = MutableStateFlow<InstallOutcome?>(null)
         val modelOutcome: StateFlow<InstallOutcome?> = _modelOutcome.asStateFlow()
@@ -276,6 +324,15 @@ data class ModelUiState(
     val busy: Boolean = false,
     val message: String? = null,
     val isError: Boolean = false,
+)
+
+/** Gemini Nano on this phone. A null [status] means it has not been read yet. */
+data class NanoUiState(
+    val status: NanoStatus? = null,
+    val downloading: Boolean = false,
+    val downloadedBytes: Long = 0,
+    val totalBytes: Long = 0,
+    val failed: Boolean = false,
 )
 
 /** Progress + outcome of the most recent backup or restore. */

@@ -50,14 +50,20 @@ fun SettingsScreen(
     val backup by viewModel.backup.collectAsStateWithLifecycle()
     val model by viewModel.model.collectAsStateWithLifecycle()
     val modelOutcome by viewModel.modelOutcome.collectAsStateWithLifecycle()
+    val nano by viewModel.nano.collectAsStateWithLifecycle()
     val erase by viewModel.erase.collectAsStateWithLifecycle()
     // The install state is read from disk, so refresh on entry rather than trusting a stale snapshot.
-    LaunchedEffect(Unit) { viewModel.refreshModels() }
+    LaunchedEffect(Unit) {
+        viewModel.refreshModels()
+        viewModel.refreshNano()
+    }
     SettingsContent(
         state = state,
         backup = backup,
         model = model,
         modelOutcome = modelOutcome,
+        nano = nano,
+        onDownloadNano = viewModel::downloadNano,
         appLockSupported = appLockSupported,
         onAppLockChange = viewModel::setAppLockEnabled,
         onPersonalContextChange = viewModel::setPersonalContextEnabled,
@@ -99,6 +105,8 @@ internal fun SettingsContent(
     onConfirmErase: () -> Unit,
     onInstallModel: (String, android.net.Uri) -> Unit,
     onPrivacyModeChange: (PrivacyMode) -> Unit,
+    nano: NanoUiState = NanoUiState(),
+    onDownloadNano: () -> Unit = {},
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.settings_title)) }) }) { padding ->
         LazyColumn(
@@ -149,7 +157,14 @@ internal fun SettingsContent(
             }
 
             item {
-                ModelCard(state = model, outcome = modelOutcome, onInstall = onInstallModel)
+                ModelCard(
+                    state = model,
+                    outcome = modelOutcome,
+                    nano = nano,
+                    sealed = state.privacyMode == PrivacyMode.SEALED,
+                    onDownloadNano = onDownloadNano,
+                    onInstall = onInstallModel,
+                )
             }
 
             item {

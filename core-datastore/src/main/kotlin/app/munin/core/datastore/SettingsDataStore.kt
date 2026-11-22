@@ -70,6 +70,10 @@ class SettingsDataStore
                 PrivacyMode.entries.firstOrNull { it.name == prefs[PRIVACY_MODE] } ?: PrivacyMode.SEALED
             }
 
+        /** Whether the large model download may use mobile data. Off until the user turns it on. */
+        val modelDownloadOnMobileData: Flow<Boolean> =
+            dataStore.data.map { it[MODEL_DOWNLOAD_ON_MOBILE_DATA] ?: false }
+
         suspend fun setCaptureEnabled(enabled: Boolean) {
             dataStore.edit { it[CAPTURE_ENABLED] = enabled }
         }
@@ -112,6 +116,10 @@ class SettingsDataStore
             dataStore.edit { it[PRIVACY_MODE] = mode.name }
         }
 
+        suspend fun setModelDownloadOnMobileData(allowed: Boolean) {
+            dataStore.edit { it[MODEL_DOWNLOAD_ON_MOBILE_DATA] = allowed }
+        }
+
         private companion object {
             val CAPTURE_ENABLED = booleanPreferencesKey("capture_enabled")
             val ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
@@ -120,5 +128,6 @@ class SettingsDataStore
             val PERSONAL_CONTEXT_EXPORT_ENABLED = booleanPreferencesKey("personal_context_export_enabled")
             val RETENTION_DAYS = intPreferencesKey("retention_days")
             val PRIVACY_MODE = stringPreferencesKey("privacy_mode")
+            val MODEL_DOWNLOAD_ON_MOBILE_DATA = booleanPreferencesKey("model_download_on_mobile_data")
         }
     }

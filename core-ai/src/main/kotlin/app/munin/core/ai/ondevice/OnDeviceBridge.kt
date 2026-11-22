@@ -5,6 +5,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import app.munin.core.ai.firebase.RemoteSettings
 import app.munin.core.common.MuninLogger
+import app.munin.core.ml.ModelCatalog
+import app.munin.core.ml.gemma.LiteRtGemmaEngine
+import app.munin.core.ml.internal.GemmaLlmService
+import app.munin.core.model.DeviceProfile
 import app.munin.core.routing.EngineAvailability
 import com.google.firebase.ai.ondevice.interop.FirebaseAIOnDeviceGenerativeModelFactory
 import com.google.firebase.ai.ondevice.interop.GenerationConfig
@@ -19,6 +23,7 @@ import com.google.firebase.components.Dependency
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CancellationException
 import java.time.Clock
@@ -48,19 +53,39 @@ class AppForeground
 
 /**
  * What Munin plugs into Firebase AI Logic's on-device slot: a factory whose models run Gemini Nano through
- * Google's own component, created by name because that class is internal to its library. Nano stays
- * absent, never a crash, on a phone or build where it cannot load.
+ * Google's own component, created by name because that class is internal to its library, and Gemma 4 on
+ * LiteRT-LM wherever Nano can't serve. Nano stays absent, never a crash, on a phone or build where it
+ * cannot load.
  */
 @Singleton
 class OnDeviceBridge
     @Inject
     constructor(
+        @ApplicationContext context: Context,
+        deviceProfile: DeviceProfile,
+        gemmaModels: GemmaModelManager,
+        schemas: SchemaRegistry,
         private val remoteSettings: RemoteSettings,
         private val appForeground: AppForeground,
         private val logger: MuninLogger,
     ) {
         private val nanoQuota = NanoQuotaTracker(Clock.systemDefaultZone())
         private val nanoEngines = ConcurrentHashMap<NanoConfigKey, NanoEngine>()
+
+        private val gemma: LiteRtGemmaEngine? =
+            ModelCatalog.generativeLlm(deviceProfile.tier)?.let { LiteRtGemmaEngine.create(context, logger, it) }
+
+        /** A `.task` model the user handed over before Munin moved to LiteRT-LM. */
+        private val mediaPipeGemma: MediaPipeGemma? =
+            ModelCatalog.mediaPipeLlm(deviceProfile.tier)?.let {
+                MediaPipeGemma(GemmaLlmService.create(context, logger, it), MEDIAPIPE_MODEL_ID)
+            }
+
+        private val gemmaSlots: List<SlotEngine> =
+            listOfNotNull(
+                gemma?.let { GemmaSlotEngine(EngineKind.GEMMA_LITERTLM, it, schemas, gemmaModels.slotDownloads) },
+                mediaPipeGemma?.let { GemmaSlotEngine(EngineKind.GEMMA_MEDIAPIPE, it, schemas) },
+            )
 
         private val googleComponent: FirebaseAIOnDeviceGenerativeModelFactory? by lazy {
             try {
@@ -87,8 +112,17 @@ class OnDeviceBridge
                 override fun newGenerativeModel(): GenerativeModel = newGenerativeModel(null)
 
                 override fun newGenerativeModel(generationConfig: GenerationConfig?): GenerativeModel =
-                    MuninOnDeviceModel(listOfNotNull(nanoEngine(generationConfig)), appForeground::isForeground)
+                    MuninOnDeviceModel(
+                        engines = listOfNotNull(nanoEngine(generationConfig)) + gemmaSlots,
+                        foreground = appForeground::isForeground,
+                    )
             }
+
+        /** Frees the loaded Gemma model under memory pressure. The next request loads it again. */
+        fun releaseNativeMemory() {
+            gemma?.releaseNativeMemory()
+            mediaPipeGemma?.releaseNativeMemory()
+        }
 
         /** Gemini Nano's state, read from AICore. */
         suspend fun nanoStatus(): NanoStatus {
@@ -134,6 +168,7 @@ class OnDeviceBridge
         private companion object {
             const val TAG = "OnDeviceBridge"
             const val GOOGLE_COMPONENT = "com.google.firebase.ai.ondevice.FirebaseAIOnDeviceComponent"
+            const val MEDIAPIPE_MODEL_ID = "gemma-mediapipe"
 
             /** The configuration Munin's models use, so status is read for the same model they run. */
             val STABLE_CONFIG = GenerationConfig(ModelConfig(ModelReleaseStage.STABLE, ModelPreference.FULL))

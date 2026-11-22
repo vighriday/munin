@@ -6,7 +6,16 @@
          Remote Config is never tried offline. Reading the network's state sends nothing anywhere. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- The Gemma model download runs as a foreground job with a progress notification. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
     <application>
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+
         <!-- Firebase AI Logic finds its on-device engine through these entries. Munin registers its own
              bridge, which runs Gemini Nano through Google's component and Gemma where Nano is missing, so
              Google's registrar is removed: Firebase accepts only one provider for the slot. -->

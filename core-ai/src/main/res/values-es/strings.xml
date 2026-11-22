@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gemma_download_channel">Descarga del modelo de IA</string>
+    <string name="gemma_download_title">Descargando Gemma 4</string>
+    <string name="gemma_download_body">%1$d%% · el modelo funciona en este teléfono</string>
+    <string name="gemma_download_cancel">Cancelar</string>
+</resources>

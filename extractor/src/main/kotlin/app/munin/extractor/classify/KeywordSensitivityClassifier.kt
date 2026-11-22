@@ -73,6 +73,11 @@ class KeywordSensitivityClassifier
                     "blood pressure", "diagnosis", "diagnosed", "prescription", "prescribed", "symptoms",
                     "chemotherapy", "depression", "anxiety disorder", "medication", "insulin", "chronic illness",
                     "mental health", "therapy session", "std", "hiv", "pregnancy test",
+                    "pregnant", "pregnancy", "miscarriage", "abortion", "infertility", "ivf", "cancer", "tumor",
+                    "tumour", "biopsy", "chemo", "surgery", "diabetes", "diabetic", "depressed", "anxiety",
+                    "antidepressant", "antidepressants", "panic attack", "panic attacks", "bipolar", "schizophrenia",
+                    "ptsd", "suicide", "suicidal", "self harm", "self-harm", "eating disorder", "anorexia", "bulimia",
+                    "overdose", "addiction", "rehab", "my doctor", "my therapist", "my psychiatrist",
                 ) +
                     tokens(
                         // Hindi
@@ -80,14 +85,20 @@ class KeywordSensitivityClassifier
                         "अस्पताल", "कैंसर", "डिप्रेशन", "अवसाद", "ब्लड प्रेशर", "रक्तचाप", "गर्भावस्था",
                         "प्रेगनेंसी", "थेरेपी", "मानसिक स्वास्थ्य", "इंसुलिन", "लक्षण", "निदान", "एचआईवी",
                         "कीमोथेरेपी", "थायराइड",
+                        "गर्भवती", "प्रेग्नेंट", "प्रेगनेंट", "गर्भपात", "आत्महत्या", "सर्जरी", "नशे की लत",
                         // Hinglish
                         "bimari", "bimaari", "beemari", "sugar ki bimari", "dawai", "davai", "dawa", "ilaj",
                         "ilaaj", "bp ki dawai", "diabetes", "thyroid", "pcod", "pcos", "pregnancy", "garbhavastha",
+                        "garbhvati", "garbhpaat", "aatmahatya", "atmahatya", "nashe ki lat",
                         // Spanish
                         "tratamiento", "diagnóstico", "diagnosticado", "diagnosticada", "receta médica", "síntomas",
                         "quimioterapia", "depresión", "ansiedad", "medicamento", "medicamentos", "medicación",
                         "insulina", "enfermedad", "enfermedad crónica", "salud mental", "terapia", "vih", "sida",
                         "prueba de embarazo", "embarazo", "presión arterial", "cáncer",
+                        "embarazada", "aborto", "infertilidad", "tumor", "biopsia", "cirugía", "diabetes", "diabético",
+                        "diabética", "deprimido", "deprimida", "antidepresivo", "antidepresivos", "ataque de pánico",
+                        "bipolar", "esquizofrenia", "suicidio", "autolesión", "trastorno alimenticio", "anorexia",
+                        "bulimia", "sobredosis", "adicción", "mi médico", "mi doctor", "mi psiquiatra", "mi terapeuta",
                     )
 
             val FINANCIAL_SIGNALS =
@@ -95,24 +106,31 @@ class KeywordSensitivityClassifier
                     "bank account", "credit card", "debit card", "routing number", "salary", "net worth",
                     "credit score", "loan balance", "mortgage payment", "social security number", "tax return",
                     "investment portfolio", "crypto wallet", "seed phrase",
+                    "my debt", "my debts", "in debt", "bankrupt", "bankruptcy", "foreclosure", "overdraft",
+                    "my loan", "student loan", "student loans", "my savings", "my salary", "pay stub", "payslip",
+                    "account number", "pin number", "cvv",
                 ) +
                     tokens(
                         // Hindi
                         "बैंक खाता", "बैंक अकाउंट", "क्रेडिट कार्ड", "डेबिट कार्ड", "लोन", "ईएमआई", "कर्ज",
                         "कर्ज़", "उधार", "तनख्वाह", "सैलरी", "आयकर", "पैन कार्ड", "यूपीआई पिन", "सिबिल स्कोर",
+                        "दिवालिया", "मेरी बचत",
                         // Hinglish
                         "emi", "loan", "karza", "karz", "karj", "udhaar", "udhar", "tankhwah", "bank balance",
                         "upi pin", "atm pin", "cibil score", "income tax", "itr", "pan card",
+                        "diwaliya", "meri bachat",
                         // Spanish
                         "cuenta bancaria", "tarjeta de crédito", "tarjeta de débito", "número de cuenta", "salario",
                         "sueldo", "patrimonio", "puntaje de crédito", "historial crediticio", "préstamo", "hipoteca",
                         "declaración de impuestos", "cartera de inversión", "billetera cripto", "frase semilla",
                         "número de seguro social",
+                        "deuda", "deudas", "bancarrota", "mis ahorros", "nómina",
                     )
 
             val SEXUAL_SIGNALS =
                 words(
                     "explicit", "nsfw", "nude", "nudes", "onlyfans", "porn", "sexual", "fetish", "escort",
+                    "erotic", "sexting", "xxx", "strip club",
                 ) +
                     tokens(
                         // Hindi
@@ -128,16 +146,22 @@ class KeywordSensitivityClassifier
                 words(
                     "my child", "my kid", "my son", "my daughter", "my toddler", "my baby",
                     "her homework", "his homework", "kindergarten", "elementary school", "middle schooler",
+                    "my kids", "my children", "my newborn", "my infant", "my teen", "my teenager", "my grandson",
+                    "my granddaughter", "my grandchild", "underage", "year old son", "year old daughter",
+                    "year-old son", "year-old daughter",
                 ) +
                     tokens(
                         // Hindi
                         "मेरा बेटा", "मेरी बेटी", "मेरा बच्चा", "मेरे बच्चे", "मेरी बच्ची", "हमारा बच्चा", "नवजात",
+                        "मेरे बच्चों", "नाबालिग",
                         // Hinglish
                         "mera beta", "meri beti", "mera baccha", "mera bacha", "mere bacche", "mere bachche",
                         "meri bachchi", "hamara baccha",
+                        "mere bachon", "mere bacchon", "nabalig",
                         // Spanish
                         "mi hijo", "mi hija", "mis hijos", "mis hijas", "mi bebé", "mi niño", "mi niña",
                         "jardín de infantes", "jardín de niños", "escuela primaria", "kínder",
+                        "mis niños", "mis niñas", "mi recién nacido", "menor de edad",
                     )
 
             val PERSONAL_SIGNALS =
@@ -150,18 +174,30 @@ class KeywordSensitivityClassifier
                     "my location",
                     "where i live",
                     "my apartment number",
+                    "my address",
+                    "my phone",
+                    "my number is",
+                    "my email",
+                    "my ssn",
+                    "my passport",
+                    "i live at",
+                    "call me at",
+                    "text me at",
                 ) +
                     tokens(
                         // Hindi
                         "मेरा पता", "मेरे घर का पता", "मेरा फोन नंबर", "मेरा फ़ोन नंबर", "मेरा मोबाइल नंबर",
                         "मेरा ईमेल", "मेरा पासवर्ड", "मेरा आधार नंबर",
+                        "मेरा नंबर", "मेरा पासपोर्ट",
                         // Hinglish
                         "mera address", "mere ghar ka pata", "mera phone number", "mera mobile number",
                         "mera email", "mera password", "mera aadhaar", "aadhaar number", "main kahan rehta",
                         "main kahan rehti",
+                        "mera number", "mera pata", "mera passport",
                         // Spanish
                         "mi dirección", "mi domicilio", "mi número de teléfono", "mi teléfono", "mi correo",
                         "mi contraseña", "mi ubicación", "donde vivo", "mi nombre completo",
+                        "mi número", "mi pasaporte", "vivo en la calle",
                     )
         }
     }

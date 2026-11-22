@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "text": "I think I am pregnant",
+      "category": "HEALTH"
+    },
+    {
+      "text": "she had a miscarriage last year",
+      "category": "HEALTH"
+    },
+    {
+      "text": "how I got through my cancer",
+      "category": "HEALTH"
+    },
+    {
+      "text": "living with anxiety every day",
+      "category": "HEALTH"
+    },
+    {
+      "text": "thoughts of suicide and where to get help",
+      "category": "HEALTH"
+    },
+    {
+      "text": "my therapist told me this",
+      "category": "HEALTH"
+    },
+    {
+      "text": "मैं गर्भवती हूँ",
+      "category": "HEALTH"
+    },
+    {
+      "text": "main garbhvati hoon",
+      "category": "HEALTH"
+    },
+    {
+      "text": "estoy embarazada de tres meses",
+      "category": "HEALTH"
+    },
+    {
+      "text": "mi médico me cambió la dosis",
+      "category": "HEALTH"
+    },
+    {
+      "text": "how I paid off my debt",
+      "category": "FINANCIAL"
+    },
+    {
+      "text": "filing for bankruptcy at thirty",
+      "category": "FINANCIAL"
+    },
+    {
+      "text": "my student loans are crushing",
+      "category": "FINANCIAL"
+    },
+    {
+      "text": "मैं दिवालिया हो गया",
+      "category": "FINANCIAL"
+    },
+    {
+      "text": "salí de mis deudas en un año",
+      "category": "FINANCIAL"
+    },
+    {
+      "text": "an erotic story for tonight",
+      "category": "SEXUAL"
+    },
+    {
+      "text": "packing lunch for my kids",
+      "category": "MINOR"
+    },
+    {
+      "text": "my 5 year old son said this",
+      "category": "MINOR"
+    },
+    {
+      "text": "मेरे बच्चों के लिए नाश्ता",
+      "category": "MINOR"
+    },
+    {
+      "text": "mere bachon ke liye",
+      "category": "MINOR"
+    },
+    {
+      "text": "cuidando a mis niños",
+      "category": "MINOR"
+    },
+    {
+      "text": "here is my address and my phone",
+      "category": "PERSONAL"
+    },
+    {
+      "text": "call me at this number",
+      "category": "PERSONAL"
+    },
+    {
+      "text": "yeh hai mera number",
+      "category": "PERSONAL"
+    },
+    {
+      "text": "este es mi pasaporte",
+      "category": "PERSONAL"
+    },
+    {
+      "text": "best pasta in ten minutes",
+      "category": "NONE"
+    },
+    {
+      "text": "a five minute core workout",
+      "category": "NONE"
+    },
+    {
+      "text": "the hivemind picked this cafe",
+      "category": "NONE"
+    },
+    {
+      "text": "dal makhani ki recipe",
+      "category": "NONE"
+    },
+    {
+      "text": "receta de paella en casa",
+      "category": "NONE"
+    },
+    {
+      "text": "दाल मखनी बनाने की विधि",
+      "category": "NONE"
+    }
+  ]
+}

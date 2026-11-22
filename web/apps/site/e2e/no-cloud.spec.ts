@@ -164,6 +164,29 @@ test.describe("with no cloud and no model", () => {
         expect(urls.filter((url) => url.includes("zebrafish"))).toEqual([]);
     });
 
+    test("words typed the moment Ask opens are kept, and Enter asks them", async ({ page }) => {
+        await startApp(page);
+        // Types as soon as the screen is in the page, before the browser has painted it.
+        await page.evaluate(() => {
+            new MutationObserver((_, observer) => {
+                const input = document.querySelector<HTMLInputElement>("#ask-question");
+                if (input === null) return;
+                observer.disconnect();
+                input.focus();
+                input.value = "core workout";
+                input.dispatchEvent(new Event("input", { bubbles: true }));
+            }).observe(document.body, { childList: true, subtree: true });
+            document.querySelector<HTMLAnchorElement>('nav a[href="/#/ask"]')?.click();
+        });
+        // The title is set after the first paint, so by now nothing is left to take the words or the focus back.
+        await expect(page).toHaveTitle("Ask Munin");
+        const question = page.getByRole("searchbox", { name: "Your question" });
+        await expect(question).toHaveValue("core workout");
+        await expect(question).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect(page.getByRole("region", { name: "Answer" })).toContainText("core");
+    });
+
     test("the skip link moves focus without leaving the screen", async ({ page }) => {
         await startApp(page);
         await page.goto("/#/mirror");

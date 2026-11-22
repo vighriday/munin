@@ -1,6 +1,6 @@
 import { cardFor } from "@munin/memory";
 import type { JSX } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { AppLink, EngineChip, htmlLang, KindLabel, Notice, PageTitle, Working } from "../components.tsx";
 import type { AppModel, AskResult } from "../model.ts";
 import { navigate } from "../router.ts";
@@ -15,8 +15,12 @@ export function Ask({ model, query }: { readonly model: AppModel; readonly query
     const [failed, setFailed] = useState(false);
     const latest = useRef(0);
 
-    useEffect(() => {
+    // Before the screen can take input, so it can never overwrite what someone has started typing.
+    useLayoutEffect(() => {
         setInput(query);
+    }, [query]);
+
+    useEffect(() => {
         const question = query.trim();
         setResult(null);
         setStreamed("");

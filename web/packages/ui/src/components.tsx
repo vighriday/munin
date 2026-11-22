@@ -3,7 +3,7 @@
 import { Engine, type CardKind } from "@munin/ai";
 import { cardFor, isSensitive, type Provenance, type Reel } from "@munin/memory";
 import type { AnchorHTMLAttributes, ComponentChildren, JSX, RefObject } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { AppModel } from "./model.ts";
 import { arrivedByNavigation, linkHref, onLinkClick } from "./router.ts";
 
@@ -266,7 +266,8 @@ export function ReelSlip({ reel }: { readonly reel: Reel }): JSX.Element {
 /** Moves focus to a new page's title, so keyboard and screen-reader users land on what changed. */
 export function useFocusOnArrival(): RefObject<HTMLHeadingElement | null> {
     const heading = useRef<HTMLHeadingElement>(null);
-    useEffect(() => {
+    // Before the screen can take input, so focus can't be pulled away from a field someone has already moved to.
+    useLayoutEffect(() => {
         // On a fresh page load the browser's own starting point is right, with the skip link first.
         if (arrivedByNavigation()) heading.current?.focus({ preventScroll: true });
     }, []);

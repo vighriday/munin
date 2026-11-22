@@ -1,0 +1,10 @@
+{
+    "name": "Munin",
+    "short_name": "Munin",
+    "description": "Your scroll, remembered.",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#10121d",
+    "theme_color": "#10121d",
+    "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

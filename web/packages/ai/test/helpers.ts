@@ -1,4 +1,13 @@
-import type { GemmaRequest, GemmaRuntime, StoreDirectory, StoreFile, StoreWritable } from "../src/index.ts";
+import type {
+    GemmaRequest,
+    GemmaRuntime,
+    RuntimeCache,
+    RuntimeCacheStorage,
+    RuntimeFiles,
+    StoreDirectory,
+    StoreFile,
+    StoreWritable,
+} from "../src/index.ts";
 
 /** An in-memory origin-private directory, with the commit-on-close behaviour of the real one. */
 export class MemoryDirectory implements StoreDirectory {
@@ -109,4 +118,37 @@ export function geminiStream(...chunks: readonly string[]): Response {
         )
         .join("");
     return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+}
+
+/** Runtime files that are always there and cost nothing to download. */
+export function fakeRuntimeFiles(overrides: Partial<RuntimeFiles> = {}): RuntimeFiles {
+    return {
+        downloadBytes: 0,
+        isInstalled: () => Promise.resolve(true),
+        install: () => Promise.resolve(),
+        scriptUrl: () => "/munin-runtime/fake.js",
+        remove: () => Promise.resolve(),
+        ...overrides,
+    };
+}
+
+/** An in-memory Cache Storage. */
+export class MemoryCaches implements RuntimeCacheStorage {
+    readonly stores = new Map<string, Map<string, Response>>();
+
+    open(name: string): Promise<RuntimeCache> {
+        const entries = this.stores.get(name) ?? new Map<string, Response>();
+        this.stores.set(name, entries);
+        return Promise.resolve({
+            match: (request) => Promise.resolve(entries.get(request)?.clone()),
+            put: (request, response) => {
+                entries.set(request, response);
+                return Promise.resolve();
+            },
+        });
+    }
+
+    delete(name: string): Promise<boolean> {
+        return Promise.resolve(this.stores.delete(name));
+    }
 }

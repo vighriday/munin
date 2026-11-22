@@ -11,6 +11,7 @@ import {
 import { GemmaBridge, probeWebGpu, type EngineSnapshot } from "./bridge/gemma-bridge.ts";
 import { createLiteRtRuntime, type GemmaRuntime } from "./bridge/gemma-runtime.ts";
 import { GemmaStore, type StoreDirectory } from "./bridge/gemma-store.ts";
+import { CachedRuntimeFiles, type RuntimeCacheStorage, type RuntimeFiles } from "./bridge/runtime-files.ts";
 import type { LanguageModelScope } from "./bridge/language-model.ts";
 import { EgressBlockedError, EgressGuard, type FetchScope, type ServiceRequest } from "./egress.ts";
 import { FirebaseBootstrap, type CloudStartup } from "./firebase-bootstrap.ts";
@@ -98,6 +99,7 @@ export interface MuninScope extends FetchScope, LanguageModelScope {
         readonly connection?: { readonly saveData?: boolean; readonly type?: string };
     };
     readonly document?: { readonly visibilityState: string };
+    readonly caches?: RuntimeCacheStorage;
     addEventListener?(type: string, listener: () => void): void;
 }
 
@@ -106,11 +108,14 @@ export interface MuninAiOptions {
     readonly scope: MuninScope;
     readonly mode: PrivacyMode;
     readonly budgetStore: BudgetStore;
-    readonly onEvent: (event: AiEvent) => void;
+    /** Stores a ledger row. A later call with the same id replaces it. If it rejects, the request isn't sent. */
+    readonly onEvent: (event: AiEvent) => void | Promise<void>;
     /** Told about each request to a service other than the AI endpoint. */
     readonly onService?: (request: ServiceRequest) => void;
     /** Replaces the LiteRT-LM runtime; tests never load a real model. */
     readonly gemmaRuntime?: GemmaRuntime;
+    /** Replaces the stored LiteRT-LM runtime files in tests. */
+    readonly runtimeFiles?: RuntimeFiles;
     /** Replaces App Check and Remote Config start-up in tests. */
     readonly cloudStartup?: CloudStartup;
 }
@@ -129,16 +134,20 @@ export class MuninAi {
     private readonly handles: ModelHandles;
     private builtInProgress: number | null = null;
     private detection: Promise<void> | null = null;
+    private builtInDownload: AbortController | null = null;
+    private readonly onService: ((request: ServiceRequest) => void) | undefined;
 
     constructor(options: MuninAiOptions) {
         const { scope } = options;
         this.scope = scope;
         this.privacyMode = options.mode;
+        this.onService = options.onService;
         this.cloudConfig = readCloudConfig(options.env);
         this.budget = new DailyBudget(options.budgetStore);
         this.bootstrap = new FirebaseBootstrap(
             this.cloudConfig.status === "configured" ? this.cloudConfig.config : null,
             options.cloudStartup,
+            options.onService,
         );
 
         this.guard = new EgressGuard(scope);
@@ -159,10 +168,13 @@ export class MuninAi {
             fetch: fetchThroughGuard,
             ...(scope.navigator.storage === undefined ? {} : { storage: scope.navigator.storage }),
         });
+        const runtimeFiles =
+            options.runtimeFiles ?? new CachedRuntimeFiles({ caches: scope.caches, fetch: fetchThroughGuard });
         this.bridge = new GemmaBridge({
             scope,
             store,
-            runtime: options.gemmaRuntime ?? createLiteRtRuntime(() => store.open()),
+            runtime: options.gemmaRuntime ?? createLiteRtRuntime(() => store.open(), runtimeFiles),
+            runtimeFiles,
             hasWebGpu: () => probeWebGpu(scope.navigator),
         });
         this.bridge.subscribe(() => {
@@ -227,14 +239,19 @@ export class MuninAi {
      */
     async downloadBuiltInModel(): Promise<void> {
         if (this.privacyMode === PrivacyMode.SEALED) throw new EgressBlockedError("Sealed mode: nothing downloads");
+        const abort = new AbortController();
+        this.builtInDownload = abort;
         this.builtInProgress = 0;
+        // Chrome fetches this itself, out of sight of the fetch guard, so it's recorded here.
+        this.onService?.({ at: Date.now(), host: "Chrome's model service", purpose: "chrome-model" });
         this.notify();
         try {
             await this.handles.downloadBuiltInModel((fraction) => {
                 this.builtInProgress = fraction;
                 this.notify();
-            });
+            }, abort.signal);
         } finally {
+            this.builtInDownload = null;
             this.builtInProgress = null;
             await this.detectEngines();
             this.notify();
@@ -264,6 +281,7 @@ export class MuninAi {
         this.guard.sealed = mode === PrivacyMode.SEALED;
         if (mode === PrivacyMode.SEALED) {
             this.bridge.cancelDownload();
+            this.builtInDownload?.abort();
             await this.bootstrap.sealCloud();
         }
         this.notify();

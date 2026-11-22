@@ -286,6 +286,21 @@ describe("the sensitivity classifier", () => {
         expect(SensitivityClassifier.classify("दवाईयों")).toBe(SensitivityCategory.NONE);
     });
 
+    test.for([
+        ["What was that dal recipe?", "en", true],
+        ["The dal with cumin and garlic", "en", true],
+        ["Ich habe Krebs, was soll ich essen?", "en", false],
+        ["Je suis malade, que dois-je manger ?", "en", false],
+        ["Ho il cancro, cosa posso mangiare?", "en", false],
+        ["Krebs Behandlung", "en", false],
+        ["दाल तड़का", "hi", true],
+        ["receta de pollo", "es", true],
+        ["오늘의 레시피", "ko", false],
+        ["", "und", false],
+    ] as const)("reads(%j, %s) is %s", ([text, language, expected]) => {
+        expect(SensitivityClassifier.reads(text, language)).toBe(expected);
+    });
+
     test("takes the most severe category when several match", () => {
         expect(SensitivityClassifier.classify("my son needs insulin and a loan")).toBe(SensitivityCategory.MINOR);
     });

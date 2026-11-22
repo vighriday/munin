@@ -3,9 +3,10 @@
 // Firebase AI Logic's on-device path runs Gemma with no other change.
 
 import { createGemmaLanguageModel } from "./gemma-language-model.ts";
-import type { GemmaRuntime } from "./gemma-runtime.ts";
+import { GemmaLoadError, type GemmaRequest, type GemmaRuntime } from "./gemma-runtime.ts";
 import { GemmaStoreError, type GemmaProgress, type GemmaStore } from "./gemma-store.ts";
 import type { Availability, LanguageModelProvider, LanguageModelScope } from "./language-model.ts";
+import type { RuntimeFiles } from "./runtime-files.ts";
 
 export type BuiltInStatus = Availability | "absent";
 
@@ -51,6 +52,7 @@ export interface GemmaBridgeDeps {
     readonly scope: LanguageModelScope;
     readonly store: GemmaStore;
     readonly runtime: GemmaRuntime;
+    readonly runtimeFiles: RuntimeFiles;
     readonly hasWebGpu: () => Promise<boolean>;
 }
 
@@ -78,11 +80,47 @@ export class GemmaBridge {
         this.deps = deps;
         // Taken before anything installs over it.
         this.builtInProvider = deps.scope.LanguageModel ?? null;
-        this.gemmaProvider = createGemmaLanguageModel(deps.runtime);
+        this.gemmaProvider = createGemmaLanguageModel({
+            prepare: () => deps.runtime.prepare(),
+            generate: (request) =>
+                deps.runtime.generate(request).catch((error: unknown) => {
+                    this.noteLoadFailure(error);
+                    throw error;
+                }),
+            stream: (request) => this.watchedStream(request),
+            dispose: () => deps.runtime.dispose(),
+        });
     }
 
     get snapshot(): EngineSnapshot {
         return this.current;
+    }
+
+    /** Everything the user agrees to download: the model and its runtime. */
+    get downloadBytes(): number {
+        return this.deps.store.sizeBytes + this.deps.runtimeFiles.downloadBytes;
+    }
+
+    private async *watchedStream(request: GemmaRequest): AsyncIterable<string> {
+        try {
+            yield* this.deps.runtime.stream(request);
+        } catch (error) {
+            this.noteLoadFailure(error);
+            throw error;
+        }
+    }
+
+    /** An engine that can't load is not running, so nothing may keep saying it is. */
+    private noteLoadFailure(error: unknown): void {
+        if (!(error instanceof GemmaLoadError)) return;
+        this.place(this.fallbackProvider());
+        const builtInActive = this.useBuiltIn && this.current.builtIn === "available";
+        this.publish({
+            ...this.current,
+            gemma: "failed",
+            gemmaError: error.message,
+            active: builtInActive ? "NANO" : null,
+        });
     }
 
     subscribe(listener: (snapshot: EngineSnapshot) => void): () => void {
@@ -135,7 +173,7 @@ export class GemmaBridge {
      */
     async installWithConsent(consent: { readonly acceptedDownloadBytes: number }): Promise<void> {
         const { store } = this.deps;
-        if (consent.acceptedDownloadBytes < store.sizeBytes) {
+        if (consent.acceptedDownloadBytes < this.downloadBytes) {
             throw new RangeError("the user has not agreed to the size of this download");
         }
         if (this.download !== null) return;
@@ -150,6 +188,7 @@ export class GemmaBridge {
             await store.download((gemmaProgress) => {
                 this.publish({ ...this.current, gemmaProgress });
             }, controller.signal);
+            await this.deps.runtimeFiles.install(controller.signal);
             this.publish({ ...this.current, gemma: "preparing", gemmaProgress: null });
             await this.deps.runtime.prepare();
             this.place(this.gemmaProvider);
@@ -182,6 +221,7 @@ export class GemmaBridge {
         this.place(this.fallbackProvider());
         await this.deps.runtime.dispose();
         await this.deps.store.remove();
+        await this.deps.runtimeFiles.remove();
         this.current = { ...this.current, gemma: "absent", gemmaProgress: null, gemmaError: null };
         await this.refresh();
     }

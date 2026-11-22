@@ -205,7 +205,7 @@ export class ModelHandles {
      * Asks Chrome to download its built-in model, through the SDK. Chrome requires a user gesture for this, so call it
      * from a click. `onProgress` receives a fraction from 0 to 1.
      */
-    async downloadBuiltInModel(onProgress: (fraction: number) => void): Promise<void> {
+    async downloadBuiltInModel(onProgress: (fraction: number) => void, signal?: AbortSignal): Promise<void> {
         if (typeof this.deps.scope.LanguageModel?.create !== "function") {
             throw new OnDeviceUnavailableError("this browser has no built-in model");
         }
@@ -214,7 +214,13 @@ export class ModelHandles {
             this.deps.bootstrap.deviceAi(),
             {
                 mode: InferenceMode.ONLY_ON_DEVICE,
-                onDeviceParams: { createOptions: { expectedInputs: text, expectedOutputs: text } },
+                onDeviceParams: {
+                    createOptions: {
+                        expectedInputs: text,
+                        expectedOutputs: text,
+                        ...(signal === undefined ? {} : { signal }),
+                    },
+                },
                 inCloudParams: { model: this.deps.remote().cloudModel },
             },
             { baseUrl: ON_DEVICE_ONLY_BASE_URL },

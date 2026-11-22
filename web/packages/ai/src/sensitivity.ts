@@ -125,6 +125,26 @@ const PERSONAL_SIGNALS = [
     ),
 ];
 
+// Everyday English words that aren't also everyday words in other Latin-script languages. The language detector calls
+// any Latin text English unless it looks Hinglish or Spanish, so these are what shows the English lexicon can judge it.
+// prettier-ignore
+const ENGLISH_EVIDENCE: ReadonlySet<string> = new Set([
+    "the", "and", "with", "that", "this", "these", "those", "you", "your", "they", "them", "their", "there",
+    "what", "when", "where", "which", "who", "why", "how", "has", "are", "been", "from", "about", "would",
+    "could", "should", "can", "just", "like", "than", "then", "some", "because", "after", "before", "first",
+    "most", "very", "much", "many", "only", "good", "need", "make", "get", "take", "know", "think", "look",
+    "work", "time", "people", "way", "our", "out", "into", "each", "every", "here", "does", "did",
+]);
+
+// At least one evidence word for every eight words of text.
+const WORDS_PER_EVIDENCE = 8;
+
+function looksEnglish(text: string): boolean {
+    const tokens = text.toLowerCase().match(/\p{L}+/gu) ?? [];
+    const evidence = tokens.filter((token) => ENGLISH_EVIDENCE.has(token)).length;
+    return evidence > 0 && evidence * WORDS_PER_EVIDENCE >= tokens.length;
+}
+
 function matches(folded: string, signals: readonly RegExp[]): boolean {
     return signals.some((signal) => signal.test(folded));
 }
@@ -145,6 +165,16 @@ export const SensitivityClassifier = Object.freeze({
     /** Whether the lexicons cover this language, so that a NONE result counts as known. */
     covers(languageCode: string): boolean {
         return COVERED_LANGUAGES.has(languageCode);
+    },
+
+    /**
+     * Whether a clean result on this text can be trusted. Hindi, Hinglish and Spanish are detected from evidence in the
+     * text. English is the detector's default for any Latin script, so it must show evidence here, or German or French
+     * would pass as screened.
+     */
+    reads(text: string, languageCode: string): boolean {
+        if (!COVERED_LANGUAGES.has(languageCode)) return false;
+        return languageCode !== "en" || looksEnglish(text);
     },
 });
 

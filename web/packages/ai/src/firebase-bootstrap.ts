@@ -7,6 +7,7 @@
 
 import { getAI, GoogleAIBackend, type AI } from "firebase/ai";
 import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
+import type { ServiceRequest } from "./egress.ts";
 import type { AppCheckConfig, FirebaseWebConfig } from "./firebase-config.ts";
 import {
     DEFAULT_REMOTE_VALUES,
@@ -40,13 +41,19 @@ export class CloudNotConfiguredError extends Error {
 export class FirebaseBootstrap {
     private readonly config: FirebaseWebConfig | null;
     private readonly startup: CloudStartup;
+    private readonly onService: ((request: ServiceRequest) => void) | undefined;
     private sealedApp: FirebaseApp | null = null;
     private cloudApp: FirebaseApp | null = null;
     private appCheck: Promise<void> | null = null;
 
-    constructor(config: FirebaseWebConfig | null, startup: CloudStartup = sdkCloudStartup) {
+    constructor(
+        config: FirebaseWebConfig | null,
+        startup: CloudStartup = sdkCloudStartup,
+        onService?: (request: ServiceRequest) => void,
+    ) {
         this.config = config;
         this.startup = startup;
+        this.onService = onService;
     }
 
     get cloudConfigured(): boolean {
@@ -67,6 +74,10 @@ export class FirebaseBootstrap {
         const app = this.realApp();
         const appCheckConfig = this.config?.appCheck;
         if (appCheckConfig === undefined) throw new CloudNotConfiguredError("this build has no Firebase project");
+        // reCAPTCHA arrives as a script tag, which the fetch guard can't see, so it's recorded here.
+        if (this.appCheck === null && appCheckConfig.kind === "recaptcha") {
+            this.onService?.({ at: Date.now(), host: "www.google.com", purpose: "app-check" });
+        }
         this.appCheck ??= this.startup.activateAppCheck(app, appCheckConfig).catch((error: unknown) => {
             this.appCheck = null;
             throw error;

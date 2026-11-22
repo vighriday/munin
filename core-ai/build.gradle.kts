@@ -5,8 +5,8 @@ plugins {
     alias(libs.plugins.munin.android.hilt)
 }
 
-// :core-ai owns Munin's connection to Firebase: the app it initializes by hand, App Check, and the
-// Remote Config values that tune the AI. libs.<library> accessors are not bound in build-script bodies
+// :core-ai owns Munin's connection to Firebase: the app it initializes by hand, App Check, the Remote
+// Config values that tune the AI, and the engines behind Firebase AI Logic's on-device slot. libs.<library> accessors are not bound in build-script bodies
 // here; use the catalog API via lib(), matching the other modules.
 val versionCatalog = extensions.getByType(VersionCatalogsExtension::class.java).named("libs")
 
@@ -32,6 +32,13 @@ dependencies {
     implementation(lib("firebase-appcheck-debug"))
     implementation(lib("firebase-appcheck-playintegrity"))
     implementation(lib("firebase-config"))
+    implementation(lib("firebase-ai"))
+    // Google's Gemini Nano engine. Munin's own registrar replaces the one it ships, so that this engine
+    // and Munin's Gemma engines serve the same on-device slot.
+    implementation(lib("firebase-ai-ondevice"))
+    implementation(lib("firebase-ai-ondevice-interop"))
+    implementation(lib("mlkit-genai-common"))
+    implementation(lib("lifecycle-process"))
     implementation(lib("kotlinx-coroutines-play-services"))
 
     testImplementation(project(":core-testing"))

@@ -56,6 +56,7 @@ import { AiTask, mayUseCloud, PrivacyMode, Route } from "@munin/router";
 const SETTING_ONBOARDED = "onboarded";
 const SETTING_MODE = "privacyMode";
 const SETTING_NARRATIVES = "narratives";
+const SETTING_LEDGER_CLEARED = "ledgerClearedAt";
 const ROUND_SIZE = 5;
 
 // Reels in a row with no model answer before a catch-up stops, rather than spending the cloud budget on failures.
@@ -95,11 +96,41 @@ export interface Narratives {
     readonly weekly: Attributed<string>;
 }
 
+/** How open tabs tell each other about a change of mode or an erase: a `BroadcastChannel` in the browser. */
+export interface AppChannel {
+    postMessage(message: unknown): void;
+    addEventListener(type: "message", listener: (event: MessageEvent<unknown>) => void): void;
+}
+
 export interface AppDeps {
     readonly ai: MuninAi;
     readonly store: MemoryStore;
     readonly loadSample: () => Promise<SampleFile>;
     readonly now?: () => number;
+    readonly channel?: AppChannel;
+    /** What this tab does when another tab has erased everything. */
+    readonly reload?: () => void;
+}
+
+/**
+ * The order to read reels in. On the device, what the person saved or rewatched goes first. When captions may go to the
+ * cloud, that order would itself tell the cloud which reels mattered, so it is shuffled.
+ */
+export function catchUpOrder(
+    reels: readonly Reel[],
+    cloudMayRun: boolean,
+    random: () => number = Math.random,
+): readonly Reel[] {
+    const queue = [...reels];
+    if (!cloudMayRun) {
+        return queue.sort(
+            (a, b) => Number(b.saved || b.rewatched) - Number(a.saved || a.rewatched) || b.watchedAt - a.watchedAt,
+        );
+    }
+    return queue
+        .map((reel) => ({ reel, key: random() }))
+        .sort((a, b) => a.key - b.key)
+        .map(({ reel }) => reel);
 }
 
 function provenanceOf(event: AiEvent): Provenance {
@@ -135,14 +166,34 @@ export class AppModel {
     private catchUpAbort: AbortController | null = null;
     private progress: CatchUpProgress | null = null;
     private lastError: string | null = null;
+    private readonly channel: AppChannel | undefined;
+    private readonly readable = new Map<string, boolean>();
+    private readableKey = "";
 
     constructor(deps: AppDeps) {
         this.ai = deps.ai;
         this.store = deps.store;
         this.loadSampleFile = deps.loadSample;
         this.clock = deps.now ?? Date.now;
+        this.channel = deps.channel;
+        const reload =
+            deps.reload ??
+            ((): void => {
+                location.reload();
+            });
         this.ai.subscribe(() => {
             this.notify();
+        });
+        this.channel?.addEventListener("message", ({ data }) => {
+            if (typeof data !== "object" || data === null) return;
+            const { type, mode } = data as { type?: unknown; mode?: unknown };
+            if (type === "erased") reload();
+            // Sealed in one tab has to mean Sealed in all of them.
+            if (type === "mode" && Object.values(PrivacyMode).includes(mode as PrivacyMode)) {
+                void this.ai.setMode(mode as PrivacyMode).then(() => {
+                    this.notify();
+                });
+            }
         });
     }
 
@@ -157,12 +208,14 @@ export class AppModel {
         for (const listener of this.listeners) listener();
     }
 
-    /** Records a ledger row. The AI layer calls this for every model call. */
+    /** Records a ledger row. If it can't be stored this rejects, and a request waiting on it isn't sent. */
     async record(event: AiEvent): Promise<void> {
         try {
             await this.store.appendEvent(event);
-        } catch {
+        } catch (error) {
             this.lastError = "A ledger entry could not be saved.";
+            this.notify();
+            throw error;
         }
         this.notify();
     }
@@ -237,6 +290,7 @@ export class AppModel {
 
     async setMode(mode: PrivacyMode): Promise<void> {
         await this.ai.setMode(mode);
+        this.channel?.postMessage({ type: "mode", mode });
         await this.store.setSetting(SETTING_MODE, mode);
         this.notify();
     }
@@ -263,7 +317,14 @@ export class AppModel {
 
     async clearLedger(): Promise<void> {
         await this.store.clearEvents();
+        await this.store.setSetting(SETTING_LEDGER_CLEARED, this.clock());
         this.notify();
+    }
+
+    /** When the person last cleared the ledger, since the totals only count from then. */
+    get ledgerClearedAt(): number | null {
+        const cleared = this.store.setting(SETTING_LEDGER_CLEARED);
+        return typeof cleared === "number" ? cleared : null;
     }
 
     /** Erases everything Munin stores in this browser, including the encryption key and any downloaded model. */
@@ -271,6 +332,7 @@ export class AppModel {
         this.cancelCatchUp();
         await this.ai.bridge.remove().catch(() => undefined);
         await this.store.eraseEverything();
+        this.channel?.postMessage({ type: "erased" });
     }
 
     // Ask Munin
@@ -348,12 +410,33 @@ export class AppModel {
     // Reading reels
 
     /**
-     * Reels an engine could read now and hasn't. A sensitive reel may only be read on this device, so without an
-     * on-device engine it isn't waiting for anything.
+     * Reels an engine could read now and hasn't. The router decides: a sensitive reel, or one in a language the lexicons
+     * can't check, may only be read on this device, so without an on-device engine it isn't waiting for anything.
      */
     get unreadReels(): readonly Reel[] {
-        const onDevice = this.status.engines.active !== null;
-        return this.reels.filter((reel) => reel.ai.readAt === undefined && (onDevice || !isSensitive(reel)));
+        return this.reels.filter((reel) => reel.ai.readAt === undefined && this.canReadNow(reel));
+    }
+
+    // The answer depends only on the reel and these three states, and Home asks on every render.
+    private canReadNow(reel: Reel): boolean {
+        const { mode, cloud, engines } = this.status;
+        const key = `${mode}|${cloud.kind}|${String(engines.active)}`;
+        if (key !== this.readableKey) {
+            this.readableKey = key;
+            this.readable.clear();
+        }
+        let can = this.readable.get(reel.id);
+        if (can === undefined) {
+            const { route } = this.ai.inference.preview({
+                task: AiTask.REEL_SUMMARY,
+                vars: { caption: new PublicText(reel.caption) },
+                storedSensitivity: sensitivityLevel(reel.sensitivity),
+                fallback: () => ({ summary: "", topics: [] }),
+            });
+            can = route !== Route.RULES && route !== Route.DEFER && route !== Route.REFUSE;
+            this.readable.set(reel.id, can);
+        }
+        return can;
     }
 
     private publicVars(reel: Reel): { caption: PublicText; creator: PublicText } {
@@ -414,9 +497,7 @@ export class AppModel {
         if (this.catchUpAbort !== null || !this.hasEngine) return;
         const abort = new AbortController();
         this.catchUpAbort = abort;
-        const queue = [...this.unreadReels].sort(
-            (a, b) => Number(b.saved || b.rewatched) - Number(a.saved || a.rewatched) || b.watchedAt - a.watchedAt,
-        );
+        const queue = catchUpOrder(this.unreadReels, this.status.cloud.kind === "ready");
         this.progress = { done: 0, total: queue.length };
         this.notify();
         // A getter the compiler would otherwise take as still true from the check above; it can change at any await.

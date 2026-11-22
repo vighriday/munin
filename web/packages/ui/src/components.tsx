@@ -5,7 +5,7 @@ import { cardFor, isSensitive, type Provenance, type Reel } from "@munin/memory"
 import type { AnchorHTMLAttributes, ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { AppModel } from "./model.ts";
-import { arrivedByNavigation, onLinkClick } from "./router.ts";
+import { arrivedByNavigation, linkHref, onLinkClick } from "./router.ts";
 
 // The raven from the app's launcher icon, drawn on a 108 grid. The branch is separate so the bird can leave it.
 const RAVEN_BODY =
@@ -84,7 +84,7 @@ type LinkProps = AnchorHTMLAttributes & { readonly href: string; readonly "data-
 export function AppLink({ href, onClick, ...rest }: LinkProps): JSX.Element {
     return (
         <a
-            href={href}
+            href={linkHref(href)}
             onClick={(event) => {
                 onClick?.(event);
                 onLinkClick(event, href);

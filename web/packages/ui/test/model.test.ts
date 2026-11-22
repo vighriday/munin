@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { MuninAi, type LanguageModelProvider } from "@munin/ai";
 import { MemoryStore, type SampleFile } from "@munin/memory";
 import { PrivacyMode, Route } from "@munin/router";
-import { AppModel, parseScreen, suggestedQuestions } from "../src/index.ts";
+import { AppModel, catchUpOrder, parseScreen, suggestedQuestions, type AppChannel } from "../src/index.ts";
 
 const SAMPLE = JSON.parse(
     readFileSync(new URL("../../../../shared/sample-memory.json", import.meta.url), "utf8"),
@@ -139,7 +139,14 @@ afterEach(async () => {
 });
 
 async function appWith(
-    options: { env?: Record<string, unknown>; mode?: PrivacyMode; factory?: IDBFactory; onboard?: boolean } = {},
+    options: {
+        env?: Record<string, unknown>;
+        mode?: PrivacyMode;
+        factory?: IDBFactory;
+        onboard?: boolean;
+        channel?: AppChannel;
+        reload?: () => void;
+    } = {},
 ): Promise<AppModel> {
     const store = await MemoryStore.open({ indexedDB: options.factory ?? new IDBFactory(), name: "test" });
     opened.push(store);
@@ -155,13 +162,19 @@ async function appWith(
                 values.set(key, value);
             },
         },
-        onEvent: (event) => void record.model?.record(event),
+        onEvent: (event) => record.model?.record(event),
         cloudStartup: {
             activateAppCheck: () => Promise.resolve(),
             fetchRemoteValues: () => Promise.reject(new Error("offline in tests")),
         },
     });
-    const model = new AppModel({ ai, store, loadSample: () => Promise.resolve(SAMPLE) });
+    const model = new AppModel({
+        ai,
+        store,
+        loadSample: () => Promise.resolve(SAMPLE),
+        ...(options.channel === undefined ? {} : { channel: options.channel }),
+        ...(options.reload === undefined ? {} : { reload: options.reload }),
+    });
     record.model = model;
     await ai.start();
     if (options.onboard !== false) await model.completeFirstRun(options.mode ?? PrivacyMode.BALANCED);
@@ -539,6 +552,95 @@ describe("the Recall Challenge", () => {
     });
 });
 
+describe("other open tabs", () => {
+    function fakeChannel(): AppChannel & { sent: unknown[]; deliver: (data: unknown) => void } {
+        const listeners: ((event: MessageEvent<unknown>) => void)[] = [];
+        const sent: unknown[] = [];
+        return {
+            sent,
+            postMessage: (message) => sent.push(message),
+            addEventListener: (_type, listener) => listeners.push(listener),
+            deliver: (data) => {
+                for (const listener of listeners) listener({ data } as MessageEvent<unknown>);
+            },
+        };
+    }
+
+    test("a change of mode is told to them", async () => {
+        const channel = fakeChannel();
+        const model = await appWith({ channel });
+        await model.setMode(PrivacyMode.SEALED);
+        expect(channel.sent).toContainEqual({ type: "mode", mode: PrivacyMode.SEALED });
+    });
+
+    test("Sealed in another tab stops this one from sending", async () => {
+        const channel = fakeChannel();
+        const model = await appWith({ channel });
+        channel.deliver({ type: "mode", mode: PrivacyMode.SEALED });
+        await vi.waitFor(() => {
+            expect(model.status.mode).toBe(PrivacyMode.SEALED);
+        });
+        expect(await model.translate("sample-01")).toBe("unavailable");
+        expect(network).not.toHaveBeenCalled();
+    });
+
+    test("an unknown message changes nothing", async () => {
+        const channel = fakeChannel();
+        const model = await appWith({ channel });
+        channel.deliver({ type: "mode", mode: "OPEN" });
+        channel.deliver("noise");
+        expect(model.status.mode).toBe(PrivacyMode.BALANCED);
+    });
+
+    test("an erase in another tab reloads this one", async () => {
+        const channel = fakeChannel();
+        const reload = vi.fn();
+        await appWith({ channel, reload });
+        channel.deliver({ type: "erased" });
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("the order reels are read in", () => {
+    const reel = (id: string, saved: boolean, watchedAt: number) =>
+        ({ id, saved, rewatched: false, watchedAt }) as Parameters<typeof catchUpOrder>[0][number];
+    const reels = [reel("a", false, 30), reel("b", true, 20), reel("c", false, 10)];
+
+    test("on the device, what was saved goes first", () => {
+        expect(catchUpOrder(reels, false).map((item) => item.id)).toEqual(["b", "a", "c"]);
+    });
+
+    test("when the cloud may run, being saved doesn't move a reel forward", () => {
+        expect(catchUpOrder(reels, true, () => 0.999).map((item) => item.id)).toEqual(["a", "b", "c"]);
+    });
+});
+
+describe("the ledger", () => {
+    test("a row that can't be stored stops the request", async () => {
+        const model = await appWith();
+        vi.spyOn(model.store, "appendEvent").mockRejectedValue(new Error("disk full"));
+        expect(await model.translate("sample-01")).toBe("unavailable");
+        expect(network).not.toHaveBeenCalled();
+        expect(model.error).toContain("ledger");
+    });
+
+    test("a send and its result are one row", async () => {
+        const model = await appWith();
+        await model.translate("sample-01");
+        await vi.waitFor(() => {
+            expect(model.events[0]?.status).toBe("model");
+        });
+        expect(model.events).toHaveLength(1);
+    });
+
+    test("clearing the list remembers when", async () => {
+        const model = await appWith();
+        expect(model.ledgerClearedAt).toBeNull();
+        await model.clearLedger();
+        expect(model.ledgerClearedAt).not.toBeNull();
+    });
+});
+
 describe("modes and data", () => {
     test("Sealed sends nothing for any task", async () => {
         const model = await appWith({ mode: PrivacyMode.SEALED });
@@ -593,18 +695,25 @@ describe("modes and data", () => {
 
 describe("addresses", () => {
     test.each([
-        ["/", "", { name: "home" }],
-        ["/ask", "?q=dal%20recipe", { name: "ask", query: "dal recipe" }],
-        ["/ask", "", { name: "ask", query: "" }],
-        ["/cards", "?kind=RECIPE", { name: "cards", kind: "RECIPE" }],
-        ["/cards", "", { name: "cards", kind: null }],
-        ["/cards/sample-01", "", { name: "card", id: "sample-01" }],
-        ["/mirror", "", { name: "mirror" }],
-        ["/challenge", "", { name: "challenge" }],
-        ["/privacy", "", { name: "privacy" }],
-        ["/nope", "", { name: "not-found" }],
-        ["/cards/a/b", "", { name: "not-found" }],
-    ])("%s%s", (path, search, screen) => {
-        expect(parseScreen(path, search)).toEqual(screen);
+        ["/", "", null, { name: "home" }],
+        ["/", "#/", null, { name: "home" }],
+        ["/", "#/ask", { question: "dal recipe" }, { name: "ask", query: "dal recipe" }],
+        ["/", "#/ask", null, { name: "ask", query: "" }],
+        ["/", "#/cards?kind=RECIPE", null, { name: "cards", kind: "RECIPE" }],
+        ["/", "#/cards", null, { name: "cards", kind: null }],
+        ["/", "#/cards/sample-01", null, { name: "card", id: "sample-01" }],
+        ["/", "#/mirror", null, { name: "mirror" }],
+        ["/", "#/challenge", null, { name: "challenge" }],
+        ["/", "#/privacy", null, { name: "privacy", section: null }],
+        ["/", "#/privacy/engines", null, { name: "privacy", section: "engines" }],
+        ["/", "#/nope", null, { name: "not-found" }],
+        ["/", "#/cards/a/b", null, { name: "not-found" }],
+        ["/old/link", "", null, { name: "not-found" }],
+    ])("%s%s", (path, hash, state, screen) => {
+        expect(parseScreen(path, hash, state)).toEqual(screen);
+    });
+
+    test("a question in a query string is ignored, so no link can carry one", () => {
+        expect(parseScreen("/", "#/ask?q=my%20question", null)).toEqual({ name: "ask", query: "" });
     });
 });

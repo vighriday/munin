@@ -1,4 +1,4 @@
-import { GEMMA_E2B_WEB, reasonText, type EngineSnapshot, type ServicePurpose } from "@munin/ai";
+import { reasonText, type AiEvent, type EngineSnapshot, type ServicePurpose } from "@munin/ai";
 import {
     exportFlights,
     flights,
@@ -11,7 +11,7 @@ import {
 import type { PrivacyMode } from "@munin/router";
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { Icon, Notice, PageTitle, engineLabel } from "../components.tsx";
+import { Icon, Notice, PageTitle } from "../components.tsx";
 import type { AppModel } from "../model.ts";
 import { cloudSentence, ModePicker } from "./mode-picker.tsx";
 
@@ -36,6 +36,7 @@ const SERVICE_NAMES: Readonly<Record<ServicePurpose, string>> = {
     installation: "A random install ID for those checks",
     "model-download": "Downloading the Gemma model",
     "model-runtime": "Downloading the Gemma runtime",
+    "chrome-model": "Chrome downloading its on-device model",
     other: "Another service",
 };
 
@@ -89,10 +90,16 @@ function saveText(fileName: string, text: string): void {
     URL.revokeObjectURL(url);
 }
 
+function flightOutcome(event: AiEvent): string {
+    if (event.status === "sending") return "No reply on record: it's on its way, or the page closed first.";
+    if (event.engine === "CLOUD") return "Answered by the cloud.";
+    if (event.engine === "RULES") return "The cloud didn't answer, so Munin's rules did.";
+    return "The cloud didn't answer, so this device did.";
+}
+
 function FlightRow({ flight }: { readonly flight: Flight }): JSX.Element {
     const { event, bytes } = flight;
     const when = new Date(event.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-    const label = engineLabel({ ...event, at: event.at });
     return (
         <li class="flight">
             <div class="flight-head">
@@ -100,8 +107,7 @@ function FlightRow({ flight }: { readonly flight: Flight }): JSX.Element {
                 <span class="flight-bytes">{formatBytes(bytes)}</span>
             </div>
             <p class="flight-meta">
-                {when}. To {event.sends[0]?.host ?? "the cloud"}, {event.modelId}.{" "}
-                {label.tone === "cloud" ? "Answered by the cloud." : "Answered on this device after the cloud failed."}
+                {when}. To {event.sends[0]?.host ?? "the cloud"}, {event.modelId}. {flightOutcome(event)}
             </p>
             <p class="flight-why">{event.reasons.map((code) => reasonText(code)).join(". ")}.</p>
             <details>
@@ -181,12 +187,13 @@ function GemmaPanel({ model, engines }: { readonly model: AppModel; readonly eng
     const [consent, setConsent] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const sealed = model.status.mode === "SEALED";
-    const size = formatBytes(GEMMA_E2B_WEB.sizeBytes);
+    const downloadBytes = model.ai.bridge.downloadBytes;
+    const size = formatBytes(downloadBytes);
 
     const install = async (): Promise<void> => {
         setError(null);
         try {
-            await model.ai.bridge.installWithConsent({ acceptedDownloadBytes: GEMMA_E2B_WEB.sizeBytes });
+            await model.ai.bridge.installWithConsent({ acceptedDownloadBytes: downloadBytes });
         } catch (failure) {
             setError(failure instanceof Error ? failure.message : "The download failed.");
         }
@@ -248,15 +255,19 @@ function GemmaPanel({ model, engines }: { readonly model: AppModel; readonly eng
             return (
                 <>
                     <p>
-                        Gemma 4 runs entirely in this browser, on your GPU. It's a {size} download from Hugging Face,
-                        checked against its SHA-256 and stored here.
+                        Gemma 4 runs entirely in this browser, on your GPU. It's a {size} download: the model from
+                        Hugging Face and its runtime from jsDelivr, each checked against its SHA-256 and stored here.
                         {engines.gemma === "partial" && " Part of it is already downloaded."}
                     </p>
                     {engines.gemma === "failed" && engines.gemmaError !== null && (
                         <Notice tone="error">{engines.gemmaError}</Notice>
                     )}
                     {error !== null && engines.gemma !== "failed" && <Notice tone="error">{error}</Notice>}
-                    {sealed ? (
+                    {engines.gemmaStored ? (
+                        <button type="button" class="button" onClick={() => void install()}>
+                            Try loading Gemma again
+                        </button>
+                    ) : sealed ? (
                         <p class="fine">Sealed mode blocks downloads. Switch to Balanced to get Gemma.</p>
                     ) : (
                         <>
@@ -281,7 +292,7 @@ function GemmaPanel({ model, engines }: { readonly model: AppModel; readonly eng
 }
 
 function Engines({ model }: { readonly model: AppModel }): JSX.Element {
-    const { engines, cloud, budgetLeft, remote } = model.status;
+    const { engines, cloud, budgetLeft, remote, mode } = model.status;
     return (
         <section id="engines" class="panel" aria-labelledby="engines-heading">
             <h2 id="engines-heading">Engines</h2>
@@ -293,7 +304,9 @@ function Engines({ model }: { readonly model: AppModel }): JSX.Element {
                         : engines.active === "GEMMA"
                           ? "Gemma 4, on this device"
                           : cloud.kind === "ready"
-                            ? "Gemini in the cloud, for creators' words only"
+                            ? mode === "BOOST"
+                                ? "Gemini in the cloud, for creators' words and reduced personal requests"
+                                : "Gemini in the cloud, for creators' words only"
                             : "Built-in rules"}
                 </strong>
             </p>
@@ -326,17 +339,28 @@ function Engines({ model }: { readonly model: AppModel }): JSX.Element {
     );
 }
 
-export function Privacy({ model }: { readonly model: AppModel }): JSX.Element {
+export function Privacy({
+    model,
+    section,
+}: {
+    readonly model: AppModel;
+    readonly section: "engines" | null;
+}): JSX.Element {
     const { mode, cloud, appCheck } = model.status;
     const [confirmErase, setConfirmErase] = useState(false);
     const [saving, setSaving] = useState(false);
     const now = model.now();
     const totals = flightTotals(model.events, now);
     const list = flights(model.events);
+    const cleared = model.ledgerClearedAt;
+    const clearedOn =
+        cleared === null
+            ? null
+            : new Date(cleared).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
     useEffect(() => {
-        if (location.hash === "#engines") document.getElementById("engines")?.scrollIntoView();
-    }, []);
+        if (section === "engines") document.getElementById("engines")?.scrollIntoView();
+    }, [section]);
 
     const changeMode = async (next: PrivacyMode): Promise<void> => {
         setSaving(true);
@@ -354,16 +378,20 @@ export function Privacy({ model }: { readonly model: AppModel }): JSX.Element {
                 <p class="fine">
                     {cloudSentence(cloud)}. Cloud AI uses the free tier of the Gemini Developer API. Under its terms,
                     Google may use what is sent, and the answers, to improve its products, and people may review it.
-                    That is why your history and your images never go there.
+                    That is why Balanced sends only creators' public words, and Boost adds only your typed question or
+                    plain totals.
                 </p>
             </section>
 
             <section class="panel" aria-labelledby="flights-heading">
                 <h2 id="flights-heading">Flights</h2>
-                <p class="section-note">Every AI request that left this device, with exactly what it carried.</p>
+                <p class="section-note">
+                    Every AI request that left this device, with exactly what it carried.
+                    {clearedOn !== null && ` These totals count from ${clearedOn}, when you cleared the list.`}
+                </p>
                 <dl class="stats">
                     <div>
-                        <dt>Of your history sent</dt>
+                        <dt>Of your searches and viewing data sent</dt>
                         <dd>{formatBytes(totals.historyBytes)}</dd>
                     </div>
                     <div>
@@ -380,7 +408,11 @@ export function Privacy({ model }: { readonly model: AppModel }): JSX.Element {
                     </div>
                 </dl>
                 {list.length === 0 ? (
-                    <p class="flights-empty">No flights yet. No AI request has left this device.</p>
+                    <p class="flights-empty">
+                        {clearedOn === null
+                            ? "No flights yet. No AI request has left this device."
+                            : `No flights since you cleared this list on ${clearedOn}.`}
+                    </p>
                 ) : (
                     <>
                         <ul class="flights">
@@ -460,7 +492,9 @@ export function Privacy({ model }: { readonly model: AppModel }): JSX.Element {
                                 class="button button-danger"
                                 onClick={() => {
                                     void model.eraseEverything().then(() => {
-                                        location.assign("/");
+                                        // A fragment change alone wouldn't reload the page.
+                                        history.replaceState(null, "", "/");
+                                        location.reload();
                                     });
                                 }}
                             >

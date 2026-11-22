@@ -43,7 +43,7 @@ export function Ask({ model, query }: { readonly model: AppModel; readonly query
         event.preventDefault();
         const question = input.trim();
         if (question === "") return;
-        navigate(`/ask?q=${encodeURIComponent(question)}`);
+        navigate("/ask", question);
     };
 
     const { mode, engines, cloud } = model.status;
@@ -78,9 +78,16 @@ export function Ask({ model, query }: { readonly model: AppModel; readonly query
                 <div class="examples">
                     <p class="section-note">Try one of these:</p>
                     {EXAMPLES.map((example) => (
-                        <AppLink key={example} class="pill" href={`/ask?q=${encodeURIComponent(example)}`}>
+                        <button
+                            key={example}
+                            type="button"
+                            class="pill"
+                            onClick={() => {
+                                navigate("/ask", example);
+                            }}
+                        >
                             {example}
-                        </AppLink>
+                        </button>
                     ))}
                 </div>
             )}

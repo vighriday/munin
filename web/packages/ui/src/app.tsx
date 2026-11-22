@@ -47,7 +47,7 @@ function Current({ model, screen }: { readonly model: AppModel; readonly screen:
         case "challenge":
             return <Challenge model={model} />;
         case "privacy":
-            return <Privacy model={model} />;
+            return <Privacy model={model} section={screen.section} />;
         case "not-found":
             return (
                 <main id="main" class="page">
@@ -78,7 +78,17 @@ function Shell({
     const online = model.status.online;
     return (
         <div class="shell">
-            <a class="skip-link" href="#main">
+            <a
+                class="skip-link"
+                href="#main"
+                onClick={(event) => {
+                    // The fragment holds the screen, so the skip link moves focus itself.
+                    event.preventDefault();
+                    const main = document.getElementById("main");
+                    main?.setAttribute("tabindex", "-1");
+                    main?.focus();
+                }}
+            >
                 Skip to content
             </a>
             <aside class="rail">
@@ -138,7 +148,7 @@ export function App({ model }: { readonly model: AppModel }): JSX.Element {
     );
     useEffect(() => {
         // A link to a section scrolls itself there.
-        if (location.hash === "") window.scrollTo(0, 0);
+        if (screen.name !== "privacy" || screen.section === null) window.scrollTo(0, 0);
         document.title = TITLES[screen.name];
     }, [screen]);
 

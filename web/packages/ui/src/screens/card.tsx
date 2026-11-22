@@ -152,7 +152,7 @@ function Translate({ model, reel }: { readonly model: AppModel; readonly reel: R
                     {isSensitive(reel)
                         ? "This reel stays on this device, and no on-device engine can translate it right now."
                         : "No AI engine can translate this right now."}{" "}
-                    <AppLink href="/privacy#engines">Check your engines</AppLink>.
+                    <AppLink href="/privacy/engines">Check your engines</AppLink>.
                 </p>
             )}
         </section>

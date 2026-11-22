@@ -41,7 +41,8 @@ export function FirstRun({ model }: { readonly model: AppModel }): JSX.Element {
                 <p class="fine">
                     You can change this any time in Privacy. Cloud AI uses the free tier of the Gemini Developer API.
                     Under its terms, Google may use what is sent, and the answers, to improve its products, and people
-                    may review it. That is why your history and your images never go there.
+                    may review it. That is why Balanced sends only creators' public words, and Boost adds only your
+                    typed question or plain totals.
                 </p>
                 {failed && <Notice tone="error">The sample reels couldn't be loaded. Try again.</Notice>}
                 <button

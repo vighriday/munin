@@ -11,12 +11,12 @@ const MODES: readonly { readonly mode: PrivacyMode; readonly name: string; reado
     {
         mode: PrivacyMode.BALANCED,
         name: "Balanced (recommended)",
-        body: "A creator's public words, such as captions, may go to Gemini when it does the job better. Your history, searches and images stay here.",
+        body: "The public captions of reels you watched may go to Gemini when it does the job better. Your searches, viewing habits and images stay here.",
     },
     {
         mode: PrivacyMode.BOOST,
         name: "Boost",
-        body: "Balanced, plus: when this device has no AI model, a reduced form of a personal request may go to Gemini: totals only, or the question you typed and nothing from your history.",
+        body: "Balanced, plus: when this device has no AI model, a reduced form of a personal request may go to Gemini: totals only, or the question you typed with the public card it's about, and nothing else from your history.",
     },
 ];
 

@@ -37,7 +37,8 @@ export function Home({ model }: { readonly model: AppModel }): JSX.Element {
     const submit = (event: Event): void => {
         event.preventDefault();
         const question = query.trim();
-        navigate(question === "" ? "/ask" : `/ask?q=${encodeURIComponent(question)}`);
+        // The question travels in the history entry: a URL would hand it to the server on the next reload.
+        navigate("/ask", question === "" ? undefined : question);
     };
 
     return (
@@ -66,7 +67,9 @@ export function Home({ model }: { readonly model: AppModel }): JSX.Element {
                 <p class="hero-note">
                     {String(model.reels.length)} reels in this browser, encrypted.{" "}
                     <AppLink href="/privacy">
-                        {formatBytes(totals.historyBytes)} of your history sent, {String(totals.imagesSent)} images sent
+                        {formatBytes(totals.historyBytes)} of your searches and viewing data sent,{" "}
+                        {String(totals.imagesSent)} images sent
+                        {model.ledgerClearedAt !== null && " since you last cleared the list"}
                     </AppLink>
                     .
                 </p>
@@ -100,7 +103,7 @@ export function Home({ model }: { readonly model: AppModel }): JSX.Element {
             ) : !model.hasEngine ? (
                 <Notice>
                     <p>Cards are built with Munin's rules for now. An AI engine would read the reels more closely.</p>
-                    <AppLink class="button" href="/privacy#engines">
+                    <AppLink class="button" href="/privacy/engines">
                         Set up an engine
                     </AppLink>
                 </Notice>

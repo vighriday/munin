@@ -19,7 +19,7 @@ import dagger.assisted.AssistedInject
 
 /**
  * Provisions this device's tier-selected on-device models — copies + integrity-verifies
- * each `.task` from a zero-network source (a bundled APK asset, or a file staged via `adb push` /
+ * each model file from a zero-network source (a bundled APK asset, or a file staged via `adb push` /
  * MDM / OEM image) into app-private storage so the real EmbeddingGemma / Gemma engines can load it.
  *
  * Honest by construction: LOW tier provisions nothing (it runs the deterministic rung); a missing model
@@ -27,8 +27,8 @@ import dagger.assisted.AssistedInject
  * answering, and the next launch (or a freshly staged file) re-runs provisioning. Scheduled by
  * [ModelProvisioningScheduler]; runs off the main thread under light constraints.
  *
- * This worker is deliberately network-free: there is no download source here. A consent-gated network
- * source is a separate, explicitly-reviewed change.
+ * This worker is deliberately network-free: there is no download source here. The download the user
+ * asks for in Settings is a separate job, `GemmaDownloadWorker` in `:core-ai`.
  */
 @HiltWorker
 class ModelProvisioningWorker

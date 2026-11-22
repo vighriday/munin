@@ -224,4 +224,28 @@ class MigrationTest {
             }
         }
     }
+
+    @Test
+    fun migrate11To12_addsLedger_andKeepsCardFields() {
+        helper.createDatabase("$dbName-v12", 11).use { db ->
+            db.execSQL(
+                "INSERT INTO card_field (id, memory_object_id, card_kind, field_key, value_text, " +
+                    "value_num, list_index, prov_confidence, prov_modality, prov_model_id, " +
+                    "prov_extractor_version, prov_signal_state, prov_captured_at) VALUES " +
+                    "('f1', 'm1', 'RECIPE', 'ingredient', 'pasta', NULL, 0, 0.9, 'CAPTION', NULL, " +
+                    "'tier1@1', 'OK', 100)",
+            )
+        }
+        helper.runMigrationsAndValidate("$dbName-v12", 12, true, MuninDatabase.MIGRATION_11_12).use { db ->
+            db.query("SELECT COUNT(*) FROM ai_event").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(0, c.getInt(0))
+            }
+            db.query("SELECT value_text, prov_runner_tier FROM card_field WHERE id = 'f1'").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("pasta", c.getString(0))
+                assertTrue(c.isNull(1))
+            }
+        }
+    }
 }

@@ -19,6 +19,9 @@ import java.time.Instant
 // real `Asserted<String>`, so the Card UI honors the under-claim discipline per field
 // instead of fabricating a fixed provenance stub.
 
+/** Joins the router's reason codes in the columns that store them. */
+internal const val REASON_SEPARATOR = ","
+
 /**
  * Fold a memory's `card_field` rows into a [Card], or null when there are none (an honest absence — the
  * memory has no persisted typed structure). The Card's [Card.kind] is the single dominant `card_kind`
@@ -79,12 +82,12 @@ private fun CardFieldEntity.toAssertedOrNull(): Asserted<String>? {
             Provenance(
                 modality = enumOr(provModality ?: Modality.FUSED.name, Modality.FUSED),
                 modelId = provModelId,
-                // Card fields come from deterministic typed extraction (no model) → honest tier is LOW
-                // card_field persists no runner tier, so LOW is the correct default.
-                runnerTier = RunnerTier.ON_DEVICE_LOW,
+                // A row from before the tier was stored came from the deterministic rules.
+                runnerTier = enumOr(provRunnerTier ?: RunnerTier.ON_DEVICE_LOW.name, RunnerTier.ON_DEVICE_LOW),
                 evidenceSpan = null,
                 extractorVersion = provExtractorVersion,
                 capturedAt = provCapturedAt?.let(Instant::ofEpochMilli) ?: Instant.EPOCH,
+                routingReasons = provReasonCodes?.split(REASON_SEPARATOR).orEmpty(),
             ),
     )
 }

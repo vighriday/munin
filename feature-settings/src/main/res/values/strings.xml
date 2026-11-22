@@ -56,7 +56,7 @@
 
     <!-- On-device AI model install (offline, user-picked file) -->
     <string name="model_title">On-device AI</string>
-    <string name="model_why">The smarter on-device features need an AI model file. Download it yourself and hand it to Munin here; the file stays on this phone and the model runs entirely on it.</string>
+    <string name="model_why">The smarter on-device features need an AI model. Download it below, or hand Munin a copy you already have. Either way it stays on this phone and runs entirely on it.</string>
     <string name="model_not_needed">This phone runs Munin\x27s lightweight mode, which needs no download. Capture and search work fully; only the deeper summaries are skipped, because a model that size would run too slowly here to be worth it.</string>
     <string name="model_status_ready">Installed and verified</string>
     <string name="model_status_absent">Not installed yet</string>
@@ -66,6 +66,32 @@
     <string name="model_rejected">That file was not what this model should be, so it was not installed. Nothing was changed.</string>
     <string name="model_unreadable">That file could not be read.</string>
     <string name="model_not_for_this_device">This phone does not use that model.</string>
+    <string name="nano_name" translatable="false">Gemini Nano</string>
+    <string name="nano_status_checking">Checking this phone…</string>
+    <string name="nano_status_ready">Ready on this phone</string>
+    <string name="nano_status_downloadable">Available for this phone. Android downloads it once and keeps it on the phone.</string>
+    <string name="nano_status_downloadable_sealed">Available for this phone. Sealed mode allows no downloads, so choose Balanced or Boost to get it.</string>
+    <string name="nano_status_downloading">Downloading…</string>
+    <string name="nano_status_downloading_bytes">Downloading: %1$s of %2$s</string>
+    <string name="nano_status_exhausted">Used up for today. It comes back at midnight, and Munin uses another engine until then.</string>
+    <string name="nano_status_unavailable">Not available on this phone.</string>
+    <string name="nano_action_download">Download</string>
+    <string name="nano_download_failed">The download did not finish. Check your connection and try again.</string>
+    <string name="gemma_name" translatable="false">Gemma 4</string>
+    <string name="gemma_status_ready">Ready on this phone</string>
+    <string name="gemma_status_absent">%1$s download. It then runs entirely on this phone.</string>
+    <string name="gemma_status_absent_sealed">%1$s download. Sealed mode allows no downloads, so choose Balanced or Boost, or hand over the file yourself.</string>
+    <string name="gemma_status_downloading">Downloading: %1$s of %2$s</string>
+    <string name="gemma_status_verifying">Checking the downloaded file…</string>
+    <string name="gemma_status_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="gemma_status_waiting_network">Waiting for a connection</string>
+    <string name="gemma_action_download">Download</string>
+    <string name="gemma_action_cancel">Cancel</string>
+    <string name="gemma_mobile_data">Use mobile data</string>
+    <string name="gemma_mobile_data_body">Off by default, because the model is large.</string>
+    <string name="gemma_failed">The download did not finish. Try again and it continues from where it stopped.</string>
+    <string name="gemma_no_space">This phone needs %1$s of free space for the model.</string>
+    <string name="gemma_not_recorded">Munin could not list this download in its privacy record, so it did not start. Try again.</string>
 
     <!-- App display names. Product names, deliberately NOT translated. -->
     <string name="app_instagram_reels" translatable="false">Instagram Reels</string>

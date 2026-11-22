@@ -40,7 +40,7 @@ Every version lives in `gradle/libs.versions.toml`; no module hardcodes one.
 | `:core-ml` | On-device inference: the LLM ladder, the text and vision embedders, an OCR seam, the model catalog, and model provisioning. |
 | `:core-testing` | Shared test fixtures and coroutine test helpers. |
 | `:core-routing` | Pure Kotlin, like `:core-model`: the privacy router that decides where each AI request may run, its inputs and reason codes, and deterministic language detection. Its decisions are pinned by `shared/routing-vectors.json`, a language-neutral set of cases that every implementation of the router must pass. The TypeScript port in [`web/packages/router`](../web/packages/router/) runs the same cases. |
-| `:core-ai` | Munin's connection to Firebase: the cloud app, created by hand outside Sealed mode and deleted when the user chooses Sealed, App Check (tokens fetched only on demand), the Remote Config values that tune the AI, the cloud status, and network state. |
+| `:core-ai` | Munin's connection to Firebase: the cloud app, created by hand outside Sealed mode and deleted when the user chooses Sealed, App Check (tokens fetched only on demand), the Remote Config values that tune the AI, the cloud status, and network state. It also holds the on-device bridge: Munin's registrar fills Firebase AI Logic's on-device slot with a model that picks an engine per request, with Gemini Nano run through Google's own component, backoff while AICore is busy, and a stop at the daily quota. Where Nano can't serve a request, the same slot runs Gemma 4 on LiteRT-LM, which this module also downloads and manages. |
 | `:vault` | The domain API over storage: memory, session and watch-span repositories, the ingestion queue, deletion and retention, vector indexes, the memory graph, knowledge (cards, pages, quiz facts), the revisit queue, suggestions, backup, and a consent-gated personal context API. |
 | `:recorder` | The capture core: the accessibility service, surface classifier, sensitive-field guard, app resolver, adapter registry, session tracking, the capture foreground service, the boot receiver, the read-only action inventory, and debug-only redacted dumps. |
 | `:recorder-adapters` | One adapter per app: Instagram Reels (by view id) and YouTube Shorts (by content description), plus a generic fallback that is deliberately inert. |
@@ -247,19 +247,26 @@ The lists are merged with Reciprocal Rank Fusion: each list contributes `1 / (60
 | Tier | Rule | Generative model | Text embedder |
 | --- | --- | --- | --- |
 | Low | Low-RAM flag, a 32-bit ABI, or under 4,000 MB of RAM | None | None (hashed bag of words) |
-| Mid | 64-bit with 4,000 to 7,999 MB | Gemma E2B, `gemma-e2b.task` | EmbeddingGemma, `embeddinggemma.task` |
-| High | 64-bit with 8,000 MB or more | Gemma E4B, `gemma-e4b.task` | EmbeddingGemma, `embeddinggemma.task` |
+| Mid | 64-bit with 4,000 to 7,999 MB | Gemma 4 E2B, `gemma-4-E2B-it.litertlm` | EmbeddingGemma, `embeddinggemma.task` |
+| High | 64-bit with 8,000 MB or more | Gemma 4 E4B, `gemma-4-E4B-it.litertlm` | EmbeddingGemma, `embeddinggemma.task` |
 
 Capture, realtime extraction and keyword search work the same on every tier. Only the depth of summaries and the quality of semantic search change.
 
 ### Getting a model onto the phone
 
-Munin doesn't download models. A model file reaches the phone in one of two ways:
+A model reaches the phone in one of three ways:
 
+- **Download, for Gemma 4.** Settings, under On-device AI, offers the model this phone's tier runs. `GemmaDownloadWorker` fetches it from Hugging Face at a pinned revision, in a foreground job that resumes where it stopped. It waits for Wi-Fi unless you allow mobile data, and Sealed mode allows no download. Gemini Nano, where the phone supports it, is downloaded by the system's AICore when you ask.
 - **Settings, under On-device AI** (also reachable from the setup console), lists the files this phone's tier needs and lets you pick each one with the system file picker. A low-tier phone is told it needs none.
 - **The staging folder.** A file placed in `Android/data/app.munin/files/model-staging/` on shared storage, for example with `adb push`, is picked up by a provisioning job that runs on each launch while battery and storage are not low.
 
-Either way, `ModelProvisioner` copies the bytes to a temporary `.part` file, verifies them, and atomically renames the result into the app's private `models/` folder. A file that is present but fails verification is deleted and replaced. Verification checks that the file isn't empty and, when a pin is registered for that model, its exact size and SHA-256 digest. **The pin table is empty today**, so a supplied file is only checked for being non-empty. Pins have to be filled in before any download path is ever added.
+A download is checked against its exact size and SHA-256 digest before it is moved into place. A supplied file goes through `ModelProvisioner`, which copies the bytes to a temporary `.part` file, verifies them, and atomically renames the result into the app's private `models/` folder. A file that is present but fails verification is deleted and replaced. Verification checks that the file isn't empty and, when a pin is registered for that model, its exact size and SHA-256 digest. Both Gemma 4 files are pinned, so a copy you hand over must match the published file. A small `.verified` record keeps a multi-gigabyte file from being hashed again on every launch.
+
+### Gemma 4 on LiteRT-LM
+
+Gemma 4 is the on-device model for phones without Gemini Nano and for background work, because AICore serves only the foreground app. `LiteRtGemmaEngine` loads the model on first use, on the GPU where it can start and on the CPU otherwise, and runs one request at a time. The vision backend loads only when a request carries an image, because it costs more memory. Memory pressure releases the model until the next request, and a model that fails to load isn't retried until its file changes.
+
+`GemmaSlotEngine` puts Gemma into Firebase AI Logic's on-device slot. A structured request is constrained to its output class's JSON schema and decoded. An answer that doesn't parse gets one repair attempt, and a second bad answer fails the request rather than guessing.
 
 ### The fallback ladder
 
@@ -297,7 +304,7 @@ The frame sampler respects the battery budget and backs off its cadence. Today O
 
 ### The database
 
-`MuninDatabase` is a Room database, currently at schema version 11, opened through SQLCipher, so the file on disk is ciphertext. Schemas for every version are exported to `core-database/schemas/`, migrations are additive, and an instrumented `MigrationTest` replays them on a device. Every connection sets:
+`MuninDatabase` is a Room database, currently at schema version 12, opened through SQLCipher, so the file on disk is ciphertext. Schemas for every version are exported to `core-database/schemas/`, migrations are additive, and an instrumented `MigrationTest` replays them on a device. Every connection sets:
 
 - `foreign_keys = ON`, which Room doesn't enable by default.
 - `journal_mode = WAL` and `synchronous = NORMAL`, so readers never block the single writer.
@@ -316,8 +323,18 @@ The frame sampler respects the battery budget and backs off its cadence. Today O
 | `media_signal` | Derived output of the screen-reading tier |
 | `ingestion_job` | The durable queue for deferred extraction |
 | `audit_log` | The audit trail |
+| `ai_event` | The AI ledger: one row per AI call or network request |
 
 Settings live separately, in Preferences DataStore.
+
+### The AI ledger
+
+`ai_event` records each AI call and each request Munin makes on the network. A row names the task, the route, the engine, the model, the router's reasons, the time taken and where the request went. A cloud call also stores the exact text it sent, with its size in bytes and its SHA-256 digest.
+
+- **Recorded first.** A request is written to the ledger before it leaves. If the row can't be written, for example while the vault is locked, the request isn't made. Model downloads and Remote Config fetches already follow this rule.
+- **Deletion.** Deleting a memory clears the text it sent and that text's digest. The row stays, because it is the record that something was sent. Erasing the vault removes the whole ledger.
+- **Retention.** Rows for work that stayed on the phone are purged with other operational records. Rows for anything that left the phone are kept.
+- **Provenance chips.** Each card field stores the runner tier and routing reasons that produced it. A card shows a chip naming the engine, such as "Gemma 4 · on this phone" or "Rules", and tapping it explains what was sent, if anything, and why it ran there.
 
 ### Keys
 

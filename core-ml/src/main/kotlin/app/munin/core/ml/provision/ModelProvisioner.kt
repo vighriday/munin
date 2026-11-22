@@ -41,7 +41,17 @@ class ModelProvisioner(
     fun status(artifact: ModelArtifact): ModelStatus {
         val file = File(modelsDir, artifact.fileName)
         if (!file.exists()) return ModelStatus.ABSENT
-        return if (verifies(file, artifact)) ModelStatus.READY else ModelStatus.CORRUPT
+        return if (verifiesInPlace(file, artifact)) ModelStatus.READY else ModelStatus.CORRUPT
+    }
+
+    /**
+     * Records that the file for [artifact] is already verified, by the downloader, so the next status
+     * check doesn't hash gigabytes again.
+     */
+    fun markVerified(artifact: ModelArtifact) {
+        val expected = artifact.sha256 ?: return
+        val file = File(modelsDir, artifact.fileName)
+        if (file.exists()) writeSeal(file, expected)
     }
 
     /**
@@ -54,7 +64,7 @@ class ModelProvisioner(
         withContext(Dispatchers.IO) {
             mutex.withLock {
                 val file = File(modelsDir, artifact.fileName)
-                if (file.exists() && verifies(file, artifact)) {
+                if (file.exists() && verifiesInPlace(file, artifact)) {
                     return@withLock ProvisionOutcome.ALREADY_READY
                 }
                 if (file.exists()) {
@@ -152,7 +162,43 @@ class ModelProvisioner(
             temp.delete()
             return false
         }
+        artifact.sha256?.let { writeSeal(dest, it) }
         return true
+    }
+
+    /**
+     * [verifies] for a file at its final path, remembering the result. A Gemma model is gigabytes, so
+     * hashing it on every launch and every visit to Settings would cost real time and battery. A small
+     * sidecar records the hash this exact file (same size and modification time) already passed.
+     */
+    private fun verifiesInPlace(
+        file: File,
+        artifact: ModelArtifact,
+    ): Boolean {
+        val expected = artifact.sha256 ?: return verifies(file, artifact)
+        if (file.length() > 0 && artifact.sizeBytes.let { it == null || it == file.length() }) {
+            val seal = runCatching { sealFile(file).readText() }.getOrNull()
+            if (seal == sealOf(file, expected)) return true
+        }
+        val passed = verifies(file, artifact)
+        if (passed) writeSeal(file, expected)
+        return passed
+    }
+
+    private fun sealFile(file: File) = File(file.parentFile, "${file.name}$SEAL_SUFFIX")
+
+    private fun sealOf(
+        file: File,
+        sha256: String,
+    ): String = "${sha256.lowercase()} ${file.length()} ${file.lastModified()}"
+
+    private fun writeSeal(
+        file: File,
+        sha256: String,
+    ) {
+        // Only an optimization: failing to write it means the next check hashes the file again.
+        runCatching { sealFile(file).writeText(sealOf(file, sha256)) }
+            .onFailure { logger.w(TAG, "could not record verification of ${file.name}") }
     }
 
     /**
@@ -174,5 +220,6 @@ class ModelProvisioner(
     private companion object {
         const val TAG = "ModelProvisioner"
         const val TEMP_SUFFIX = ".part"
+        const val SEAL_SUFFIX = ".verified"
     }
 }

@@ -25,12 +25,29 @@ data class ModelSpec(
  * unavailable and the deterministic rung answers — no crash, honest degrade.
  */
 object ModelCatalog {
+    /** Gemma 4 E2B in LiteRT-LM format, the model for mid-range phones. */
+    val GEMMA_4_E2B = ModelSpec("gemma-4-E2B-it.litertlm", "gemma-4-e2b-litertlm")
+
+    /** Gemma 4 E4B in LiteRT-LM format, the model for high-end phones. */
+    val GEMMA_4_E4B = ModelSpec("gemma-4-E4B-it.litertlm", "gemma-4-e4b-litertlm")
+
     /**
-     * The background generative LLM variant for a tier, or `null` for [DeviceTier.LOW], which runs NO
-     * generative model — a 7B-class model thermally throttles to uselessness on such a SoC, so the
-     * ladder answers from the deterministic extractive rung there rather than pretending to run one.
+     * The generative model for a tier, or `null` for [DeviceTier.LOW], which runs NO generative model:
+     * a model this size thermally throttles to uselessness on such a SoC, so the deterministic rung
+     * answers there rather than pretending to run one.
      */
     fun generativeLlm(tier: DeviceTier): ModelSpec? =
+        when (tier) {
+            DeviceTier.LOW -> null
+            DeviceTier.MID -> GEMMA_4_E2B
+            DeviceTier.HIGH -> GEMMA_4_E4B
+        }
+
+    /**
+     * The older MediaPipe `.task` Gemma for a tier. Munin no longer offers it for install, but a copy the
+     * user already handed over keeps working when no LiteRT-LM model is present.
+     */
+    fun mediaPipeLlm(tier: DeviceTier): ModelSpec? =
         when (tier) {
             DeviceTier.LOW -> null
             DeviceTier.MID -> ModelSpec("gemma-e2b.task", "gemma-e2b@litert-lm")

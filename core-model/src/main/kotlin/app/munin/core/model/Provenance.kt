@@ -18,6 +18,8 @@ data class Provenance(
     val extractorVersion: String,
     val capturedAt: Instant,
     val sensitivity: SensitivityCategory = SensitivityCategory.NONE,
+    // Why the privacy router ran this where it did, as reason code names. Empty for the rules.
+    val routingReasons: List<String> = emptyList(),
 )
 
 /** Anchors an assertion to an exact offset so Recall can jump-to-moment. */

@@ -4,6 +4,7 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import app.munin.core.database.dao.AiEventDao
 import app.munin.core.database.dao.AuditDao
 import app.munin.core.database.dao.CaptureEventDao
 import app.munin.core.database.dao.CaptureSessionDao
@@ -18,6 +19,7 @@ import app.munin.core.database.dao.MemoryDao
 import app.munin.core.database.dao.RevisitDao
 import app.munin.core.database.dao.VectorEmbeddingDao
 import app.munin.core.database.dao.WatchSpanDao
+import app.munin.core.database.entity.AiEventEntity
 import app.munin.core.database.entity.AuditEntity
 import app.munin.core.database.entity.CaptureEventEntity
 import app.munin.core.database.entity.CaptureSessionEntity
@@ -56,8 +58,9 @@ import app.munin.core.database.entity.WatchSpanEntity
         CardFieldEntity::class,
         RevisitStateEntity::class,
         FieldRedactionEntity::class,
+        AiEventEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = true,
 )
 abstract class MuninDatabase : RoomDatabase() {
@@ -88,6 +91,8 @@ abstract class MuninDatabase : RoomDatabase() {
     abstract fun fieldRedactionDao(): FieldRedactionDao
 
     abstract fun revisitDao(): RevisitDao
+
+    abstract fun aiEventDao(): AiEventDao
 
     companion object {
         const val NAME = "munin.db"
@@ -431,6 +436,39 @@ abstract class MuninDatabase : RoomDatabase() {
                     db.execSQL(
                         "CREATE INDEX IF NOT EXISTS `index_field_redaction_memory_object_id` " +
                             "ON `field_redaction` (`memory_object_id`)",
+                    )
+                }
+            }
+
+        /**
+         * v11 → v12: add the AI ledger (`ai_event`) and record which engine wrote each card field and
+         * why it ran there. Additive: existing fields keep NULL in the new columns, which reads as the
+         * deterministic rules that wrote them.
+         */
+        val MIGRATION_11_12 =
+            object : Migration(11, 12) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE `card_field` ADD COLUMN `prov_runner_tier` TEXT")
+                    db.execSQL("ALTER TABLE `card_field` ADD COLUMN `prov_reason_codes` TEXT")
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `ai_event` (" +
+                            "`seq` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                            "`occurred_at` INTEGER NOT NULL, `kind` TEXT NOT NULL, " +
+                            "`outcome` TEXT NOT NULL, `task` TEXT, `route` TEXT, `engine` TEXT, " +
+                            "`model_id` TEXT, `inference_mode` TEXT, `reason_codes` TEXT NOT NULL, " +
+                            "`latency_ms` INTEGER, `estimated_tokens` INTEGER, `data_origin` TEXT, " +
+                            "`left_device` INTEGER NOT NULL, `destination` TEXT, `payload` TEXT, " +
+                            "`payload_bytes` INTEGER NOT NULL, `payload_sha256` TEXT, " +
+                            "`memory_object_id` TEXT)",
+                    )
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_ai_event_occurred_at` ON `ai_event` (`occurred_at`)")
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_ai_event_left_device_occurred_at` " +
+                            "ON `ai_event` (`left_device`, `occurred_at`)",
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_ai_event_memory_object_id` " +
+                            "ON `ai_event` (`memory_object_id`)",
                     )
                 }
             }

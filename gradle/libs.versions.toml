@@ -9,6 +9,10 @@ coroutines = "1.9.0"
 kotlinxSerialization = "1.11.0"
 # Firebase BoM 35.2.0 pins App Check 20.1.0, Remote Config 24.0.1 and Firebase AI Logic 18.2.0.
 firebaseBom = "35.2.0"
+# The on-device extension of Firebase AI Logic is not in the BoM, and its interop interface ships with it.
+firebaseAiOndevice = "16.0.0-beta08"
+# The error codes AICore reports through ML Kit: Munin retries when busy and stops for the day at quota.
+mlkitGenai = "1.0.0-beta5"
 hilt = "2.58"
 hiltExt = "1.2.0"
 androidxCore = "1.13.1"
@@ -48,6 +52,8 @@ mediapipeTasksGenai = "0.10.29"
 mediapipeTasksVision = "0.10.29"
 # ML Kit Text Recognition v2 — on-device OCR over a captured frame for the pixel tier.
 mlkitTextRecognition = "16.0.1"
+# LiteRT-LM runs Gemma 4 on the phone, with a GPU backend and constrained JSON output.
+litertlm = "0.19.1"
 
 # ─── Compile SDK / device floor (referenced by convention plugins) ────────────
 compileSdk = "35"
@@ -63,6 +69,8 @@ mediapipe-tasks-genai = { group = "com.google.mediapipe", name = "tasks-genai", 
 mediapipe-tasks-vision = { group = "com.google.mediapipe", name = "tasks-vision", version.ref = "mediapipeTasksVision" }
 # On-device ML — ML Kit Text Recognition v2 (OCR over a captured frame for the pixel tier).
 mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
+# On-device ML — LiteRT-LM (Gemma 4, the engine on phones without Gemini Nano, and in the background).
+litertlm-android = { group = "com.google.ai.edge.litertlm", name = "litertlm-android", version.ref = "litertlm" }
 
 # Gradle plugin artifacts — compileOnly on the build-logic classpath so convention
 # plugins can apply/configure them.
@@ -86,6 +94,10 @@ firebase-appcheck = { group = "com.google.firebase", name = "firebase-appcheck" 
 firebase-appcheck-debug = { group = "com.google.firebase", name = "firebase-appcheck-debug" }
 firebase-appcheck-playintegrity = { group = "com.google.firebase", name = "firebase-appcheck-playintegrity" }
 firebase-config = { group = "com.google.firebase", name = "firebase-config" }
+firebase-ai = { group = "com.google.firebase", name = "firebase-ai" }
+firebase-ai-ondevice = { group = "com.google.firebase", name = "firebase-ai-ondevice", version.ref = "firebaseAiOndevice" }
+firebase-ai-ondevice-interop = { group = "com.google.firebase", name = "firebase-ai-ondevice-interop", version.ref = "firebaseAiOndevice" }
+mlkit-genai-common = { group = "com.google.mlkit", name = "genai-common", version.ref = "mlkitGenai" }
 
 lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
 lifecycle-process = { group = "androidx.lifecycle", name = "lifecycle-process", version.ref = "lifecycle" }
@@ -119,6 +131,7 @@ datastore = { group = "androidx.datastore", name = "datastore", version.ref = "d
 datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
 
 work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
+work-testing = { group = "androidx.work", name = "work-testing", version.ref = "work" }
 
 # Biometric / device-credential auth — CryptoObject-bound app-lock.
 biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
@@ -151,6 +164,7 @@ android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintPlugin" }

@@ -92,7 +92,7 @@ internal abstract class ExtractorModule {
             // tier's `.task` (e2b / e4b, each stamped with its matching model id); LOW runs NO generative
             // model — a 7B-class model thermally throttles to uselessness there — so the primary is the
             // honest UnavailableLlmService and the ladder answers from the deterministic extractive rung.
-            val spec = ModelCatalog.generativeLlm(deviceProfile.tier)
+            val spec = ModelCatalog.mediaPipeLlm(deviceProfile.tier)
             val primary: LlmService =
                 if (spec == null) UnavailableLlmService else GemmaLlmService.create(context, logger, spec)
             return LadderLlmService(

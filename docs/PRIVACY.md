@@ -6,7 +6,7 @@ Munin exists to remember what you watched, so it has to read your screen. This d
 
 - Munin reads only the Reels player in Instagram and the Shorts player in YouTube, and only while you have capture switched on.
 - It never acts inside another app: no taps, typing, scrolling or gestures. A build check enforces this.
-- Its only network service is Firebase, and in Sealed mode, the default, it contacts nothing. Your memories, searches and images are never sent anywhere.
+- It talks to Firebase and, when you ask for an on-device model, to that model's host. In Sealed mode, the default, it contacts nothing. Your memories, searches and images are never sent anywhere.
 - Memories are kept in an encrypted database whose key is protected by the Android Keystore.
 - You can stop capture, switch either app off, set a retention window, delete memories, lock the app and make encrypted backups.
 
@@ -99,7 +99,7 @@ These are the permissions in the app's merged manifest:
 
 | Permission | Why |
 | --- | --- |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | The capture service runs in the foreground while capturing |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | The capture service runs in the foreground while capturing, and a model download shows its progress |
 | `FOREGROUND_SERVICE_MEDIA_PROJECTION` | The optional screen-reading service |
 | `POST_NOTIFICATIONS` | The capture notification |
 | `RECEIVE_BOOT_COMPLETED` | Resuming capture after a reboot, if it was on |
@@ -111,10 +111,12 @@ Accessibility access is a separate grant that you give in system settings.
 
 ### Network
 
-- Munin holds `INTERNET` and `ACCESS_NETWORK_STATE` for one service, Firebase. Firebase is initialized in code; its automatic startup provider is removed from the manifest, so nothing starts on its own.
+- Munin holds `INTERNET` and `ACCESS_NETWORK_STATE` for Firebase and for downloading an on-device model when you ask. Firebase is initialized in code; its automatic startup provider is removed from the manifest, so nothing starts on its own.
 - **Privacy modes.** Settings offers Sealed, Balanced and Boost.
   - **Sealed** is the default until you choose otherwise. In Sealed, no Firebase cloud app exists and nothing is contacted: choosing Sealed shuts down one that was running, and cancels a fetch in flight.
   - In **Balanced** or **Boost**, a build that carries a Firebase project fetches its AI settings from Firebase Remote Config (which cloud model to use, whether cloud and on-device AI are on, and the daily and input budgets), at most every 12 hours while online. Before the first fetch, Firebase registers an installation ID, a random identifier for this install of the app. These requests carry that ID, the app's package name, version and signing-certificate fingerprint, the store it was installed from, the Firebase library versions, and the phone's brand, model, Android version, language, region and time zone. They carry nothing from your memories.
+- **Model downloads.** Outside Sealed mode, you can download Gemma 4 from Settings. The request goes to Hugging Face for a public file at a pinned revision and carries nothing from your memories. It waits for Wi-Fi unless you allow mobile data. On phones that support Gemini Nano, the system's AICore downloads it when you ask.
+- **A ledger of what left.** Munin records each of these requests in its encrypted database before making it, and doesn't make a request it can't record. Deleting a memory clears any text it sent from that record, and erasing the vault removes the record.
 - The telemetry transport components that the bundled ML libraries inject are removed.
 - Cleartext traffic is disabled.
 - There is no account, no server of Munin's own, no analytics library and no crash reporter. Crashes go to a local log.
@@ -125,11 +127,12 @@ Accessibility access is a separate grant that you give in system settings.
 | --- | --- | --- |
 | Back up | A `.munin` file, saved through the system file picker wherever you choose | Encrypted with your passphrase (see [Backups](#backups)) |
 | Choose Balanced or Boost | Firebase installation and Remote Config requests, as described under [Network](#network) | HTTPS |
+| Download Gemma 4 or Gemini Nano in Settings | A request for the model file, to Hugging Face or through the system's AICore. Nothing from your memories | HTTPS. The Gemma file must match its pinned size and SHA-256 before it is used |
 | Export the audit trail from the God View | A JSON file, handed to the system share sheet | Not encrypted. The audit trail records what components did (health changes, counts, refused screens) rather than memory content; attribute values pass an allowlist and numbers are scrubbed from messages before export |
 
 ### Model files
 
-You install model files yourself, through the system file picker or a staging folder. They are copied into app-private storage and checked before use, but today the check only confirms the file isn't empty, because the table of expected SHA-256 digests is still empty.
+You can download Gemma 4 from Settings, or install a model file yourself through the system file picker or a staging folder. Files are kept in app-private storage and checked before use. Both Gemma 4 files must match their exact size and SHA-256 digest, including a copy you hand over. Any other model file is only checked for not being empty.
 
 ### On-device sharing switch
 

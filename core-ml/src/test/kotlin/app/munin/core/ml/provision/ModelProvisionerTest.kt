@@ -90,6 +90,59 @@ class ModelProvisionerTest {
         }
 
     @Test
+    fun `a verified model is hashed once, then trusted until the file changes`() =
+        runTest {
+            val artifact = pinnedArtifact()
+            var hashes = 0
+            val p =
+                ModelProvisioner(
+                    modelsDir = File(tmp.root, "models"),
+                    sources = listOf(FakeSource("asset", mapOf(artifact.fileName to goodBytes))),
+                    logger = noopLogger,
+                    hash = { file ->
+                        hashes++
+                        Sha256.of(file)
+                    },
+                )
+            p.provision(artifact)
+            val afterInstall = hashes
+
+            repeat(3) { assertThat(p.status(artifact)).isEqualTo(ModelStatus.READY) }
+            assertThat(p.provision(artifact)).isEqualTo(ProvisionOutcome.ALREADY_READY)
+            assertThat(hashes).isEqualTo(afterInstall)
+
+            // Same length, different bytes, new timestamp: the record no longer applies.
+            val file = File(File(tmp.root, "models"), artifact.fileName)
+            file.writeBytes("CORRUPTED-GEMMA-WEIGHTS".toByteArray())
+            file.setLastModified(file.lastModified() + 5_000)
+            assertThat(p.status(artifact)).isEqualTo(ModelStatus.CORRUPT)
+        }
+
+    @Test
+    fun `a file the downloader verified is not hashed again`() =
+        runTest {
+            val artifact = pinnedArtifact()
+            var hashes = 0
+            val p =
+                ModelProvisioner(
+                    modelsDir = File(tmp.root, "models"),
+                    sources = emptyList(),
+                    logger = noopLogger,
+                    hash = { file ->
+                        hashes++
+                        Sha256.of(file)
+                    },
+                )
+            File(tmp.root, "models").mkdirs()
+            File(File(tmp.root, "models"), artifact.fileName).writeBytes(goodBytes)
+
+            p.markVerified(artifact)
+
+            assertThat(p.status(artifact)).isEqualTo(ModelStatus.READY)
+            assertThat(hashes).isEqualTo(0)
+        }
+
+    @Test
     fun `a byte-valid artifact installs and reports READY`() =
         runTest {
             val artifact = pinnedArtifact()

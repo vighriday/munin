@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.munin.core.database.entity.AiEventEntity
 import app.munin.core.database.entity.CaptureSessionEntity
 import app.munin.core.database.entity.GraphEdgeEntity
 import app.munin.core.database.entity.GraphNodeEntity
@@ -13,6 +14,7 @@ import app.munin.core.database.entity.MemoryObjectEntity
 import app.munin.core.database.entity.PersistedProvenance
 import app.munin.core.database.entity.WatchSpanEntity
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -126,6 +128,71 @@ class DeleteCompletenessTest {
             assertThat(db.memoryDao().countAll()).isEqualTo(0)
         }
     }
+
+    @Test
+    fun `deleting a memory clears what it sent but keeps the record that something was sent`() {
+        runBlocking {
+            seedMemory("mem-a", session = "sess-1", topic = "pasta")
+            db.aiEventDao().insert(flight("mem-a"))
+
+            db.memoryDao().deleteWithDependents("mem-a")
+
+            val row = db.aiEventDao().observeFlights(limit = 5).first().single()
+            assertThat(row.payload).isNull()
+            assertThat(row.payloadSha256).isNull()
+            assertThat(row.memoryObjectId).isNull()
+            assertThat(row.payloadBytes).isEqualTo(7L)
+            assertThat(row.destination).isEqualTo("example.test")
+        }
+    }
+
+    @Test
+    fun `deleting a memory leaves what another memory sent`() {
+        runBlocking {
+            seedMemory("mem-a", session = "sess-1", topic = "pasta")
+            seedMemory("mem-b", session = "sess-1", topic = "biryani")
+            db.aiEventDao().insert(flight("mem-b"))
+
+            db.memoryDao().deleteWithDependents("mem-a")
+
+            val row = db.aiEventDao().observeFlights(limit = 5).first().single()
+            assertThat(row.payload).isEqualTo("caption")
+            assertThat(row.memoryObjectId).isEqualTo("mem-b")
+        }
+    }
+
+    @Test
+    fun `erase everything empties the ledger`() {
+        runBlocking {
+            db.aiEventDao().insert(flight("mem-a"))
+
+            db.memoryDao().eraseEverything()
+
+            assertThat(db.aiEventDao().observeFlights(limit = 5).first()).isEmpty()
+        }
+    }
+
+    private fun flight(memoryId: String) =
+        AiEventEntity(
+            occurredAt = 1L,
+            kind = "AI_CALL",
+            outcome = "SERVED",
+            task = "CARD_EXTRACT",
+            route = "ONLY_IN_CLOUD",
+            engine = "CLOUD",
+            modelId = "model",
+            inferenceMode = "ONLY_IN_CLOUD",
+            reasonCodes = "CLOUD_NO_ON_DEVICE_MODEL",
+            latencyMs = 10,
+            estimatedTokens = 2,
+            dataOrigin = "CREATOR_TEXT",
+            leftDevice = true,
+            destination = "example.test",
+            payload = "caption",
+            payloadBytes = 7,
+            payloadSha256 = "digest",
+            memoryObjectId = memoryId,
+        )
 
     /**
      * A memory as capture produces it: session row, span, the span's queued job, then the memory saved

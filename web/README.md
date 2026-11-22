@@ -6,6 +6,9 @@ An npm workspace for Munin's web platform. It needs Node 22.13 or a later LTS re
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | [`@munin/router`](packages/router/) | The privacy router, ported from the Android app's `core-routing` module: it decides where each AI request runs, by whose data it carries. |
 | [`@munin/ai`](packages/ai/)         | Firebase AI Logic with its four inference modes, the Gemma 4 `LanguageModel` bridge, the shared prompts, and validated structured output. |
+| [`@munin/memory`](packages/memory/) | The encrypted IndexedDB store, search, cards, the Mirror, the Recall Challenge and the ledger of everything that left the device.         |
+| [`@munin/ui`](packages/ui/)         | The screens: Home, Ask Munin, Cards, Card, Mirror, Challenge and Privacy.                                                                 |
+| [`apps/site`](apps/site/)           | The hosted web app (Vite, Preact, Firebase Hosting). It loads the sample memory from `shared/sample-memory.json`.                         |
 
 ## Commands
 
@@ -17,9 +20,14 @@ npm run lint          # ESLint, with type-aware rules
 npm run typecheck     # TypeScript in strict mode
 npm test              # Vitest
 npm run format:check  # Prettier; `npm run format` fixes what it reports
+npm run build         # build the site into apps/site/dist
+npm run test:e2e      # Playwright against the built site, with the cloud stubbed
+npm run dev --workspace @munin/site   # the site with hot reload
 ```
 
-CI runs the same checks on every pull request and every push to `main`. Formatting follows the repository's `.editorconfig`.
+CI runs the same checks on every pull request and every push to `main`. Formatting follows the repository's `.editorconfig`. The end-to-end tests need a Chromium from `npx playwright install chromium`.
+
+To deploy, build with the variables below set, then run `firebase deploy --only hosting` from `apps/site`. Its `firebase.json` holds the security headers, and `vite preview` serves the same ones, so the end-to-end tests run under the production Content-Security-Policy.
 
 ## One policy on both platforms
 

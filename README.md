@@ -155,6 +155,7 @@ This is early software. "Proven on a phone" means the feature has run end to end
 | Recall, knowledge pages, Recall Challenge, Replay, weekly view | Unit-tested | |
 | Onboarding, setup console, Settings, app lock | Unit-tested | Screens are covered by Compose UI tests that run on the JVM. |
 | Privacy modes and the Firebase connection | Unit-tested | Sealed is the default. Remote Config and App Check have not yet run against a live Firebase project. |
+| Firebase AI Logic on-device bridge | Unit-tested | A real SDK call reaches Munin's engine in tests. Gemini Nano itself has not yet run on supported hardware. |
 | Delete, erase, retention sweep, backup and restore | Unit-tested | Not yet run against a real encrypted database on a phone. |
 | Deferred extraction and on-device models | Unit-tested | Installing and verifying a model file is tested; loading a real model on hardware is not proven. |
 | Opt-in screen reading (MediaProjection) | Partial | Frames pass the same gates and are then discarded, but OCR is a placeholder that returns no text, and the vision model has no install path yet. |

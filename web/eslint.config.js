@@ -15,8 +15,15 @@ export default defineConfig(
         },
     },
     {
-        // Configuration files are plain JavaScript outside any TypeScript project.
-        files: ["**/*.js"],
+        // Configuration files sit outside any TypeScript project.
+        files: ["**/*.js", "**/vitest.config.ts", "**/vite.config.ts", "**/playwright.config.ts"],
         extends: [tseslint.configs.disableTypeChecked],
+    },
+    {
+        // A test that indexes a value it just built may say so; a wrong assertion fails the test.
+        files: ["**/test/**/*.ts", "**/e2e/**/*.ts"],
+        rules: {
+            "@typescript-eslint/no-non-null-assertion": "off",
+        },
     },
 );

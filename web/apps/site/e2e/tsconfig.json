@@ -1,0 +1,8 @@
+{
+  // The end-to-end tests run in Node and drive a browser.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["."]
+}

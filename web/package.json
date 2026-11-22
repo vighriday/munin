@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "engines": {
     "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
@@ -11,7 +12,9 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces",
-    "test": "npm run test --workspaces",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspace @munin/site",
+    "test:e2e": "npm run test:e2e --workspace @munin/site",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

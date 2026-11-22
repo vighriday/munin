@@ -694,6 +694,91 @@ describe("the daily budget", () => {
     });
 });
 
+describe("App Check", () => {
+    function aiCounting(activate: CloudStartup["activateAppCheck"]): MuninAi {
+        return new MuninAi({
+            env: CLOUD_ENV,
+            scope: globalThis,
+            mode: PrivacyMode.BALANCED,
+            budgetStore: memoryStore(),
+            onEvent: (event) => events.push(event),
+            gemmaRuntime: new FakeGemmaRuntime(),
+            cloudStartup: { ...startup, activateAppCheck: activate },
+        });
+    }
+
+    test("doesn't wake for a request the device will answer", async () => {
+        installModel(SUMMARY);
+        const activate = vi.fn(() => Promise.resolve());
+        const ai = aiCounting(activate);
+        await ai.start();
+        const outcome = await ai.inference.run(caption());
+        expect(outcome.event.inferenceMode).toBe(InferenceMode.PREFER_ON_DEVICE);
+        expect(outcome.event.engine).toBe("NANO");
+        expect(activate).not.toHaveBeenCalled();
+        expect(network).not.toHaveBeenCalled();
+    });
+
+    test("is ready before the first cloud request", async () => {
+        const order: string[] = [];
+        network.mockImplementation(() => {
+            order.push("request");
+            return Promise.resolve(geminiResponse(SUMMARY));
+        });
+        const ai = aiCounting(() => {
+            order.push("app-check");
+            return Promise.resolve();
+        });
+        await ai.start();
+        await ai.inference.run(caption());
+        expect(order).toEqual(["app-check", "request"]);
+    });
+
+    test("starts once, however many requests follow", async () => {
+        const activate = vi.fn(() => Promise.resolve());
+        const ai = aiCounting(activate);
+        await ai.start();
+        await ai.inference.run(caption());
+        await ai.inference.run(caption());
+        expect(activate).toHaveBeenCalledTimes(1);
+    });
+
+    test("if it can't start, public text still runs on the device", async () => {
+        const runtime = installModel('{"sourceLanguage":"hi","englishText":"Make dal","notes":null}');
+        const ai = aiCounting(() => Promise.reject(new Error("reCAPTCHA blocked")));
+        await ai.start();
+        const outcome = await ai.inference.run({
+            task: AiTask.TRANSLATE,
+            vars: { caption: new PublicText("दाल तड़का बनाने का आसान तरीका") },
+            fallback: () => ({ sourceLanguage: "hi", englishText: "", notes: null }),
+        });
+        expect(outcome.status).toBe("model");
+        expect(outcome.event.engine).toBe("NANO");
+        expect(runtime.requests).toHaveLength(1);
+        expect(network).not.toHaveBeenCalled();
+    });
+
+    test("if it can't start and there's no device model, the rules answer", async () => {
+        const ai = aiCounting(() => Promise.reject(new Error("reCAPTCHA blocked")));
+        await ai.start();
+        const outcome = await ai.inference.run(caption());
+        expect(outcome.status).toBe("rules");
+        expect(network).not.toHaveBeenCalled();
+    });
+
+    test("a failed start is retried on the next request", async () => {
+        const activate = vi
+            .fn<CloudStartup["activateAppCheck"]>()
+            .mockRejectedValueOnce(new Error("offline"))
+            .mockResolvedValue(undefined);
+        const ai = aiCounting(activate);
+        await ai.start();
+        expect((await ai.inference.run(caption())).status).toBe("rules");
+        expect((await ai.inference.run(caption())).status).toBe("model");
+        expect(activate).toHaveBeenCalledTimes(2);
+    });
+});
+
 describe("Chrome's own model download", () => {
     function downloadableModel(): { downloaded: () => boolean; provider: LanguageModelProvider } {
         let done = false;

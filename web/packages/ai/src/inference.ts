@@ -318,10 +318,19 @@ export class HybridInference {
             return { ...parsed, handle, reasons: decision.reasons };
         }
 
-        const handle =
-            decision.route === Route.PREFER_IN_CLOUD
-                ? await handles.preferInCloud(prompt, language.code)
-                : await handles.preferOnDevice(prompt, language.code);
+        let handle: ModelHandle;
+        try {
+            handle =
+                decision.route === Route.PREFER_IN_CLOUD
+                    ? await handles.preferInCloud(prompt, language.code)
+                    : await handles.preferOnDevice(prompt, language.code);
+        } catch (error) {
+            // The cloud couldn't start (App Check, say). This public text may still run on the device.
+            if (!isModelFailure(error)) throw error;
+            const device = handles.onlyOnDevice(prompt, language.code);
+            const parsed = await this.call(request.task, device, prompt.user, onText);
+            return { ...parsed, handle: device, reasons: decision.reasons };
+        }
         try {
             const parsed = await permitted(() => this.call(request.task, handle, prompt.user, onText));
             return { ...parsed, handle, reasons: decision.reasons };

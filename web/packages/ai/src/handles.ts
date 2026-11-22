@@ -222,9 +222,27 @@ export class ModelHandles {
         await model.initializeDeviceModel(onProgress);
     }
 
-    /** `PREFER_ON_DEVICE`: this device first, the cloud if it has no model ready. */
-    preferOnDevice(prompt: CloudPrompt, languageCode: string): Promise<ModelHandle> {
-        return this.hybrid(InferenceMode.PREFER_ON_DEVICE, prompt, languageCode, ON_DEVICE_TIMEOUT_MS);
+    /**
+     * `PREFER_ON_DEVICE`: this device first, the cloud if it has no model ready. When the device is ready the answer
+     * will come from here, so App Check and its reCAPTCHA script have no reason to wake up: the model is built on the
+     * sealed app. If the SDK turned to the cloud anyway, the unroutable address would stop it and the caller retries.
+     */
+    async preferOnDevice(prompt: CloudPrompt, languageCode: string): Promise<ModelHandle> {
+        const abort = new AbortController();
+        const params = onDeviceParams(prompt, languageCode, abort);
+        const provider = this.deps.scope.LanguageModel;
+        const options = params.createOptions as LanguageModelCreateOptions | undefined;
+        const availability = await provider?.availability(options).catch(() => "unavailable" as const);
+        if (availability !== "available") {
+            return this.hybrid(InferenceMode.PREFER_ON_DEVICE, prompt, languageCode, CLOUD_TIMEOUT_MS);
+        }
+        const cloudModel = this.cloudModelFor(prompt);
+        const model = getGenerativeModel(
+            this.deps.bootstrap.deviceAi(),
+            { mode: InferenceMode.PREFER_ON_DEVICE, onDeviceParams: params, inCloudParams: { model: cloudModel } },
+            { baseUrl: ON_DEVICE_ONLY_BASE_URL },
+        );
+        return new FirebaseHandle(model, InferenceMode.PREFER_ON_DEVICE, cloudModel, ON_DEVICE_TIMEOUT_MS, abort);
     }
 
     /** `PREFER_IN_CLOUD`: the cloud first, this device if the cloud can't be reached. */

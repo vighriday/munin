@@ -1,0 +1,28 @@
+{
+  "name": "@munin/ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Munin's screens: Home, Ask Munin, Cards, Card, Mirror, Challenge and Privacy.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./theme.css": "./src/theme.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -p . && tsc -p test",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@munin/ai": "0.1.0",
+    "@munin/memory": "0.1.0",
+    "@munin/router": "0.1.0",
+    "preact": "11.2.0"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "6.2.8"
+  }
+}

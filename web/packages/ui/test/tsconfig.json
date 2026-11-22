@@ -1,0 +1,8 @@
+{
+  // The tests also use Node's APIs; the package itself sees only the browser's.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["."]
+}

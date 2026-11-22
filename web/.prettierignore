@@ -1,1 +1,5 @@
 package-lock.json
+dist/
+dist-cloud-stub/
+test-results/
+playwright-report/

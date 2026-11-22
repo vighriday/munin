@@ -1,0 +1,23 @@
+{
+  "name": "@munin/ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Munin's AI layer on the web: Firebase AI Logic, the Gemma bridge, prompts and structured output.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./outputs": "./src/outputs.ts",
+    "./sensitivity": "./src/sensitivity.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p . && tsc -p test",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@litert-lm/core": "0.19.0",
+    "@munin/router": "0.1.0",
+    "firebase": "13.4.0"
+  }
+}

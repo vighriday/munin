@@ -97,3 +97,4 @@ Work added after the baseline, oldest first.
 | 2026-11-19 | Web workspace: the privacy router ported to TypeScript, held to the same 65 shared cases and an exhaustive invariants sweep; CI checks it on every pull request | [#10](https://github.com/vighriday/munin/pull/10) |
 | 2026-11-19 | Repository overview: raven-branded header, product positioning, feature guide, first-run walkthrough and GitHub description and topics | [#9](https://github.com/vighriday/munin/pull/9) |
 | 2026-11-22 | On-device bridge: Munin's engine fills Firebase AI Logic's on-device slot; Gemini Nano runs through Google's component with backoff, quota and foreground rules; its status and download are in Settings | [#13](https://github.com/vighriday/munin/pull/13) |
+| 2026-11-22 | Gemma 4 E2B and E4B on LiteRT-LM as the on-device engine where Gemini Nano isn't available, with a verified, resumable download managed from Settings | [#14](https://github.com/vighriday/munin/pull/14) |

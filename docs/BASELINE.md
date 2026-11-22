@@ -101,3 +101,4 @@ Work added after the baseline, oldest first.
 | 2026-11-22 | AI ledger: an encrypted record of AI work and every network request, written before a request leaves; each card field keeps its engine, and cards show a provenance chip that explains where they ran | [#16](https://github.com/vighriday/munin/pull/16) |
 | 2026-11-22 | Web AI layer: Firebase AI Logic in the browser, a local Gemma bridge, prompts shared with Android, and a fetch guard that records every request before it leaves | [#12](https://github.com/vighriday/munin/pull/12) |
 | 2026-11-22 | Web app: encrypted memory, the Munin screens and the hosted site, covered by 559 unit tests and 54 browser tests against a stubbed cloud | [#15](https://github.com/vighriday/munin/pull/15) |
+| 2026-11-23 | Roadmap: every short-form platform with the rules each must pass, Munin as a repository for what you watch, and the Memory Graph work still to come | [#17](https://github.com/vighriday/munin/pull/17) |

@@ -8,7 +8,7 @@
     <string name="privacy_mode_sealed_title">Sealed</string>
     <string name="privacy_mode_sealed_body">Nothing leaves this phone. AI runs on the phone, or Munin answers with its built-in rules.</string>
     <string name="privacy_mode_balanced_title">Balanced (recommended)</string>
-    <string name="privacy_mode_balanced_body">A creator\'s public words, such as captions, may go to Gemini in the cloud when it does the job better. Your history, searches and images stay on this phone.</string>
+    <string name="privacy_mode_balanced_body">Public captions of reels you watched may go to Gemini in the cloud when it does the job better, so Gemini can see those reels. Your searches, watch times and images stay on this phone.</string>
     <string name="privacy_mode_boost_title">Boost</string>
     <string name="privacy_mode_boost_body">Balanced, plus: when this phone has no AI model, a reduced form of a personal request may go to Gemini: totals only, or the question you typed and nothing from your history.</string>
     <string name="cloud_status_ready">Cloud: ready · %1$s</string>

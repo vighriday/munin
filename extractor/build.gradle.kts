@@ -26,8 +26,17 @@ dependencies {
     implementation(project(":observability"))
 
     implementation(lib("work-runtime-ktx"))
+    // Reads shared/sensitivity-vectors.json in the vector test.
+    testImplementation(lib("kotlinx-serialization-json"))
     implementation(lib("hilt-work"))
     ksp(lib("hilt-ext-compiler"))
 
     testImplementation(project(":core-testing"))
+}
+
+// The sensitivity cases live at the repository root so both platforms read the same file.
+val sharedDir: String = rootProject.file("shared").absolutePath
+
+tasks.withType<Test>().configureEach {
+    systemProperty("munin.sharedDir", sharedDir)
 }

@@ -11,7 +11,7 @@ const MODES: readonly { readonly mode: PrivacyMode; readonly name: string; reado
     {
         mode: PrivacyMode.BALANCED,
         name: "Balanced (recommended)",
-        body: "The public captions of reels you watched may go to Gemini when it does the job better. Your searches, viewing habits and images stay here.",
+        body: "Public captions of reels you watched may go to Gemini when it does the job better, so Gemini can see those reels. Your searches, watch times and images stay here.",
     },
     {
         mode: PrivacyMode.BOOST,

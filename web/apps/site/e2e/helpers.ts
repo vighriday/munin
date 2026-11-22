@@ -40,6 +40,13 @@ export async function goTo(
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: label, exact: true }).click();
 }
 
+/** Asks a question on the Ask screen. */
+export async function askMunin(page: Page, question: string): Promise<void> {
+    await goTo(page, "Ask");
+    await page.getByRole("searchbox", { name: "Your question" }).fill(question);
+    await page.keyboard.press("Enter");
+}
+
 /** Runs an accessibility audit and fails on any serious or critical violation. */
 export async function expectAccessible(page: Page): Promise<void> {
     const { violations } = await new AxeBuilder({ page }).analyze();

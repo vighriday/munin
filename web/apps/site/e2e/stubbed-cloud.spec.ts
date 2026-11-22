@@ -1,7 +1,7 @@
 // The site with a Firebase project, whose every endpoint is stubbed. Nothing here reaches a real service.
 
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { expectAccessible, failOnPageErrors, goTo, installFakeOnDeviceModel, startApp } from "./helpers.ts";
+import { askMunin, expectAccessible, failOnPageErrors, goTo, installFakeOnDeviceModel, startApp } from "./helpers.ts";
 
 const AI_HOST = "firebasevertexai.googleapis.com";
 
@@ -125,7 +125,7 @@ test.describe("Balanced, with no on-device model", () => {
         const problems = failOnPageErrors(page);
         const cloud = await stubCloud(page);
         await startApp(page);
-        await page.goto("/cards/sample-01");
+        await page.goto("/#/cards/sample-01");
         await page.getByRole("button", { name: "Translate from Hindi" }).click();
         await expect(page.getByText(/An easy way to make dal tadka/)).toBeVisible();
         await expect(page.getByRole("button", { name: "Gemini, in the cloud" })).toBeVisible();
@@ -146,7 +146,7 @@ test.describe("Balanced, with no on-device model", () => {
     test("the exported ledger matches what was sent", async ({ page }) => {
         const cloud = await stubCloud(page);
         await startApp(page);
-        await page.goto("/cards/sample-01");
+        await page.goto("/#/cards/sample-01");
         await page.getByRole("button", { name: "Translate from Hindi" }).click();
         await expect(page.getByText(/An easy way to make dal tadka/)).toBeVisible();
         await goTo(page, "Privacy");
@@ -167,7 +167,7 @@ test.describe("Balanced, with no on-device model", () => {
     test("a health reel is never sent", async ({ page }) => {
         const cloud = await stubCloud(page);
         await startApp(page);
-        await page.goto("/cards/sample-41");
+        await page.goto("/#/cards/sample-41");
         await page.getByRole("button", { name: "Translate from Hindi" }).click();
         await expect(page.getByText("This reel stays on this device")).toBeVisible();
         expect(cloud.ai).toEqual([]);
@@ -176,7 +176,7 @@ test.describe("Balanced, with no on-device model", () => {
     test("a money reel is never sent", async ({ page }) => {
         const cloud = await stubCloud(page);
         await startApp(page);
-        await page.goto("/cards/sample-43");
+        await page.goto("/#/cards/sample-43");
         await page.getByRole("button", { name: "Translate from Spanish" }).click();
         await expect(page.getByText("This reel stays on this device")).toBeVisible();
         expect(cloud.ai).toEqual([]);
@@ -185,7 +185,7 @@ test.describe("Balanced, with no on-device model", () => {
     test("a search never leaves the device", async ({ page }) => {
         const cloud = await stubCloud(page);
         await startApp(page);
-        await page.goto(`/ask?q=${encodeURIComponent("What was that dal recipe?")}`);
+        await askMunin(page, "What was that dal recipe?");
         await expect(page.getByRole("region", { name: "Answer" })).toContainText("दाल तड़का");
         await expect(page.getByRole("button", { name: "Built-in rules, on this device" })).toBeVisible();
         expect(cloud.ai).toEqual([]);
@@ -202,7 +202,7 @@ test.describe("Balanced, with no on-device model", () => {
     test("a suggested question about a card goes to the cloud chat model", async ({ page }) => {
         const cloud = await stubCloud(page);
         await startApp(page);
-        await page.goto("/cards/sample-08");
+        await page.goto("/#/cards/sample-08");
         await page.getByRole("button", { name: "Make it vegetarian" }).click();
         await expect(page.getByText("Swap the paneer for firm tofu.")).toBeVisible();
         expect(cloud.ai).toHaveLength(1);
@@ -211,7 +211,7 @@ test.describe("Balanced, with no on-device model", () => {
     test("a typed question about a card stays here in Balanced", async ({ page }) => {
         const cloud = await stubCloud(page);
         await startApp(page);
-        await page.goto("/cards/sample-08");
+        await page.goto("/#/cards/sample-08");
         await page
             .getByRole("textbox", { name: "Your question about this card" })
             .fill("Can I freeze this for my trip?");
@@ -233,14 +233,14 @@ test.describe("Balanced, with no on-device model", () => {
             expect(body).not.toContain("EMI");
             expect(body).not.toContain("hipoteca");
         }
-        await page.goto("/cards/sample-02");
+        await page.goto("/#/cards/sample-02");
         await expect(page.getByText("Crispy garlic chickpeas, roasted in the cloud.")).toBeVisible();
     });
 
     test("when the cloud fails, the rules answer and the attempt is on the record", async ({ page }) => {
         const cloud = await stubCloud(page, { failAi: true });
         await startApp(page);
-        await page.goto("/cards/sample-01");
+        await page.goto("/#/cards/sample-01");
         await page.getByRole("button", { name: "Translate from Hindi" }).click();
         await expect(page.getByText("No AI engine can translate this right now.")).toBeVisible();
         expect(cloud.ai).toHaveLength(1);
@@ -279,7 +279,7 @@ test.describe("Sealed", () => {
             if (!request.url().startsWith("http://localhost")) requests.push(request.url());
         });
         await startApp(page, "Sealed");
-        await page.goto("/cards/sample-01");
+        await page.goto("/#/cards/sample-01");
         await page.getByRole("button", { name: "Translate from Hindi" }).click();
         await expect(page.getByText("No AI engine can translate this right now.")).toBeVisible();
         await goTo(page, "Mirror");
@@ -293,7 +293,7 @@ test.describe("Sealed", () => {
     test("switching to Sealed cuts the cloud at once", async ({ page }) => {
         const cloud = await stubCloud(page);
         await startApp(page);
-        await page.goto("/cards/sample-01");
+        await page.goto("/#/cards/sample-01");
         await page.getByRole("button", { name: "Translate from Hindi" }).click();
         await expect(page.getByText(/An easy way to make dal tadka/)).toBeVisible();
         expect(cloud.ai).toHaveLength(1);
@@ -301,10 +301,27 @@ test.describe("Sealed", () => {
         await goTo(page, "Privacy");
         await page.getByRole("radio", { name: /^Sealed/ }).check();
         await expect(page.getByText("Cloud: off in Sealed mode").first()).toBeVisible();
-        await page.goto("/cards/sample-03");
+        await page.goto("/#/cards/sample-03");
         await page.getByRole("button", { name: "Translate from Spanish" }).click();
         await expect(page.getByText("No AI engine can translate this right now.")).toBeVisible();
         expect(cloud.ai).toHaveLength(1);
+    });
+
+    test("Sealed in one tab stops another tab from sending", async ({ page, context }) => {
+        const cloud = await stubCloud(page);
+        await startApp(page);
+        const other = await context.newPage();
+        const otherCloud = await stubCloud(other);
+        await other.goto("/#/cards/sample-01");
+        await expect(other.getByRole("button", { name: "Translate from Hindi" })).toBeVisible();
+
+        await goTo(page, "Privacy");
+        await page.getByRole("radio", { name: /^Sealed/ }).check();
+        await expect(other.locator(".perch")).toHaveAttribute("data-state", "sealed");
+        await other.getByRole("button", { name: "Translate from Hindi" }).click();
+        await expect(other.getByText("No AI engine can translate this right now.")).toBeVisible();
+        expect(cloud.ai).toEqual([]);
+        expect(otherCloud.ai).toEqual([]);
     });
 
     test("the chosen mode survives a reload", async ({ page }) => {
@@ -320,7 +337,7 @@ test.describe("Boost, with no on-device model", () => {
     test("a search sends only the typed words", async ({ page }) => {
         const cloud = await stubCloud(page);
         await startApp(page, "Boost");
-        await page.goto(`/ask?q=${encodeURIComponent("What was that dal recipe?")}`);
+        await askMunin(page, "What was that dal recipe?");
         await expect(page.getByRole("region", { name: "Answer" })).toContainText("दाल तड़का");
         expect(cloud.ai).toHaveLength(1);
         expect(cloud.ai[0]).toContain("What was that dal recipe?");
@@ -347,14 +364,14 @@ test.describe("Boost, with no on-device model", () => {
         }
         await goTo(page, "Privacy");
         await expect(page.getByText("Reduced requests (Boost)")).toBeVisible();
-        const history = page.locator(".stats > div", { hasText: "Of your history sent" });
+        const history = page.locator(".stats > div", { hasText: "Of your searches and viewing data sent" });
         await expect(history).toContainText("0 B");
     });
 
     test("a typed card question asks first, and can be kept here", async ({ page }) => {
         const cloud = await stubCloud(page);
         await startApp(page, "Boost");
-        await page.goto("/cards/sample-08");
+        await page.goto("/#/cards/sample-08");
         await page.getByRole("textbox", { name: "Your question about this card" }).fill("Can I use less oil?");
         await page.getByRole("button", { name: "Ask", exact: true }).click();
         await expect(page.getByText("Your question will be sent to Gemini")).toBeVisible();
@@ -371,7 +388,7 @@ test.describe("Boost, with no on-device model", () => {
     test("a health question stays on the device even in Boost", async ({ page }) => {
         const cloud = await stubCloud(page);
         await startApp(page, "Boost");
-        await page.goto(`/ask?q=${encodeURIComponent("blood pressure medication")}`);
+        await askMunin(page, "blood pressure medication");
         await expect(page.getByRole("region", { name: "Answer" })).toContainText("A year after my diagnosis");
         expect(cloud.ai).toEqual([]);
     });
@@ -385,7 +402,7 @@ test.describe("Balanced, with an on-device model", () => {
     test("an English caption runs on the device and doesn't fly", async ({ page }) => {
         const cloud = await stubCloud(page);
         await startApp(page);
-        await page.goto("/cards/sample-02");
+        await page.goto("/#/cards/sample-02");
         await page.getByRole("button", { name: "Read with AI" }).click();
         await expect(page.getByText("Crispy garlic chickpeas, roasted on this device.")).toBeVisible();
         await expect(page.getByRole("button", { name: "Gemini Nano, on this device" }).first()).toBeVisible();
@@ -395,11 +412,39 @@ test.describe("Balanced, with an on-device model", () => {
     test("a translation still goes to the cloud first", async ({ page }) => {
         const cloud = await stubCloud(page);
         await startApp(page);
-        await page.goto("/cards/sample-01");
+        await page.goto("/#/cards/sample-01");
         await page.getByRole("button", { name: "Translate from Hindi" }).click();
         await expect(page.getByText(/An easy way to make dal tadka/)).toBeVisible();
         expect(cloud.ai).toHaveLength(1);
     });
+});
+
+test("a request cut off by closing the tab is still on the record", async ({ page, context }) => {
+    await stubCloud(page);
+    await page.route(`https://${AI_HOST}/**`, () => new Promise(() => undefined));
+    await startApp(page);
+    await page.goto("/#/cards/sample-01");
+    await page.getByRole("button", { name: "Translate from Hindi" }).click();
+    await expect(page.locator(".perch")).toHaveAttribute("data-state", "flying");
+    await page.close();
+
+    const next = await context.newPage();
+    await stubCloud(next);
+    await next.goto("/#/privacy");
+    await expect(next.getByText("Translating a caption")).toBeVisible();
+    await expect(next.getByText(/No reply on record/)).toBeVisible();
+});
+
+test("clearing the list doesn't claim nothing was ever sent", async ({ page }) => {
+    await stubCloud(page);
+    await startApp(page);
+    await page.goto("/#/cards/sample-01");
+    await page.getByRole("button", { name: "Translate from Hindi" }).click();
+    await expect(page.getByText(/An easy way to make dal tadka/)).toBeVisible();
+    await goTo(page, "Privacy");
+    await page.getByRole("button", { name: "Clear this list" }).click();
+    await expect(page.getByText(/No flights since you cleared this list/)).toBeVisible();
+    await expect(page.getByText("No AI request has left this device")).toHaveCount(0);
 });
 
 test("the raven takes off while a request is in the air", async ({ page }) => {
@@ -425,7 +470,7 @@ test("the raven takes off while a request is in the air", async ({ page }) => {
         });
     });
     await startApp(page);
-    await page.goto("/cards/sample-01");
+    await page.goto("/#/cards/sample-01");
     const perch = page.locator(".perch");
     await expect(perch).not.toHaveAttribute("data-state", "flying");
     await page.getByRole("button", { name: "Translate from Hindi" }).click();

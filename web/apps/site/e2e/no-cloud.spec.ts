@@ -3,6 +3,7 @@
 
 import { expect, test } from "@playwright/test";
 import {
+    askMunin,
     expectAccessible,
     failOnPageErrors,
     goTo,
@@ -111,13 +112,13 @@ test.describe("with no cloud and no model", () => {
 
     test("a card about a sensitive topic says it stays here", async ({ page }) => {
         await startApp(page);
-        await page.goto("/cards/sample-40");
+        await page.goto("/#/cards/sample-40");
         await expect(page.getByText("every AI task on it stays on this device")).toBeVisible();
     });
 
     test("a question about a child is refused", async ({ page }) => {
         await startApp(page);
-        await page.goto(`/ask?q=${encodeURIComponent("what helps my daughter sleep")}`);
+        await askMunin(page, "what helps my daughter sleep");
         await expect(page.getByRole("region", { name: "Answer" })).toContainText(
             "doesn't process anything about children",
         );
@@ -125,14 +126,14 @@ test.describe("with no cloud and no model", () => {
 
     test("an empty search result is explained", async ({ page }) => {
         await startApp(page);
-        await page.goto(`/ask?q=${encodeURIComponent("quantum chromodynamics")}`);
+        await askMunin(page, "quantum chromodynamics");
         await expect(page.getByRole("region", { name: "Answer" })).toContainText("Nothing in your memory matches");
         await expect(page.getByRole("link", { name: "browse your cards" })).toBeVisible();
     });
 
     test("translation says plainly that no engine is available", async ({ page }) => {
         await startApp(page);
-        await page.goto("/cards/sample-01");
+        await page.goto("/#/cards/sample-01");
         await page.getByRole("button", { name: "Translate from Hindi" }).click();
         await expect(page.getByText("No AI engine can translate this right now.")).toBeVisible();
     });
@@ -148,6 +149,31 @@ test.describe("with no cloud and no model", () => {
         await expect(page.getByRole("button", { name: "Play another round" })).toBeVisible();
     });
 
+    test("a typed question never appears in a URL or a request, even after a reload", async ({ page }) => {
+        const urls: string[] = [];
+        page.on("request", (request) => urls.push(request.url()));
+        await startApp(page);
+        await page.getByRole("searchbox", { name: /Ask Munin/ }).fill("zebrafish lentil question");
+        await page.keyboard.press("Enter");
+        await expect(page.getByRole("region", { name: "Answer" })).toBeVisible();
+        expect(page.url()).not.toContain("zebrafish");
+        await page.reload();
+        await expect(page.getByRole("searchbox", { name: "Your question" })).toHaveValue("zebrafish lentil question");
+        await expect(page.getByRole("region", { name: "Answer" })).toBeVisible();
+        expect(page.url()).not.toContain("zebrafish");
+        expect(urls.filter((url) => url.includes("zebrafish"))).toEqual([]);
+    });
+
+    test("the skip link moves focus without leaving the screen", async ({ page }) => {
+        await startApp(page);
+        await page.goto("/#/mirror");
+        await page.reload();
+        await page.keyboard.press("Tab");
+        await page.keyboard.press("Enter");
+        await expect(page.getByRole("main")).toBeFocused();
+        expect(page.url()).toContain("#/mirror");
+    });
+
     test("an unknown address has a way back", async ({ page }) => {
         await startApp(page);
         await page.goto("/no/such/page");
@@ -158,7 +184,7 @@ test.describe("with no cloud and no model", () => {
 
     test("a deleted card explains itself", async ({ page }) => {
         await startApp(page);
-        await page.goto("/cards/not-a-reel");
+        await page.goto("/#/cards/not-a-reel");
         await expect(page.getByRole("heading", { name: "This card is gone" })).toBeVisible();
     });
 
@@ -197,7 +223,7 @@ test.describe("with no cloud and no model", () => {
         await goTo(page, "Privacy");
         const download = page.getByRole("button", { name: "Download Gemma 4" });
         await expect(download).toBeDisabled();
-        await page.getByRole("checkbox", { name: /I agree to download 2.3 GB/ }).check();
+        await page.getByRole("checkbox", { name: /I agree to download 2.4 GB/ }).check();
         await expect(download).toBeEnabled();
     });
 
@@ -229,7 +255,15 @@ test.describe("with no cloud and no model", () => {
     test("stays usable at phone width with no sideways scroll", async ({ page }) => {
         await page.setViewportSize({ width: 360, height: 720 });
         await startApp(page);
-        for (const path of ["/", "/ask?q=dal", "/cards", "/cards/sample-01", "/mirror", "/challenge", "/privacy"]) {
+        for (const path of [
+            "/#/",
+            "/#/ask",
+            "/#/cards",
+            "/#/cards/sample-01",
+            "/#/mirror",
+            "/#/challenge",
+            "/#/privacy",
+        ]) {
             await page.goto(path);
             await expect(page.getByRole("main")).toBeVisible();
             const overflow = await page.evaluate(
@@ -249,7 +283,7 @@ test.describe("with an on-device model and no cloud", () => {
     test("answers on the device, says so, and sends nothing", async ({ page, baseURL }) => {
         const external = watchExternalRequests(page, baseURL ?? "");
         await startApp(page);
-        await page.goto(`/ask?q=${encodeURIComponent("What was that dal recipe?")}`);
+        await askMunin(page, "What was that dal recipe?");
         await expect(page.getByRole("region", { name: "Answer" })).toContainText("Use one cup of toor dal [1].");
         await expect(page.getByRole("button", { name: "Gemini Nano, on this device" })).toBeVisible();
         expect(
@@ -260,7 +294,7 @@ test.describe("with an on-device model and no cloud", () => {
 
     test("a chip explains where and why", async ({ page }) => {
         await startApp(page);
-        await page.goto(`/ask?q=${encodeURIComponent("What was that dal recipe?")}`);
+        await askMunin(page, "What was that dal recipe?");
         await page.getByRole("button", { name: "Gemini Nano, on this device" }).click();
         await expect(page.getByText("Your searches and history stay on this device.")).toBeVisible();
     });
@@ -268,7 +302,7 @@ test.describe("with an on-device model and no cloud", () => {
     test("reads a reel on the device and drops what isn't grounded", async ({ page, baseURL }) => {
         const external = watchExternalRequests(page, baseURL ?? "");
         await startApp(page);
-        await page.goto("/cards/sample-02");
+        await page.goto("/#/cards/sample-02");
         await page.getByRole("button", { name: "Read with AI" }).click();
         await expect(page.getByText("Crispy garlic chickpeas, roasted on this device.")).toBeVisible();
         // The model's card had nothing the caption says, so the rules' ingredients stay.
@@ -287,7 +321,7 @@ test.describe("with an on-device model and no cloud", () => {
     test("Sealed mode keeps working on the device", async ({ page, baseURL }) => {
         const external = watchExternalRequests(page, baseURL ?? "");
         await startApp(page, "Sealed");
-        await page.goto(`/ask?q=${encodeURIComponent("What was that dal recipe?")}`);
+        await askMunin(page, "What was that dal recipe?");
         await expect(page.getByRole("region", { name: "Answer" })).toContainText("Use one cup of toor dal [1].");
         expect(external).toEqual([]);
     });
@@ -300,6 +334,15 @@ test.describe("offline", () => {
         await startApp(page);
         await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
         await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+        const runtime = await page.evaluate(async () => {
+            const cache = await caches.open("munin-litert-0.19.0");
+            await cache.put("/munin-runtime/check.js", new Response("// stored"));
+            const stored = await fetch("/munin-runtime/check.js");
+            const missing = await fetch("/munin-runtime/not-installed.wasm");
+            await cache.delete("/munin-runtime/check.js");
+            return { stored: await stored.text(), missing: missing.status };
+        });
+        expect(runtime).toEqual({ stored: "// stored", missing: 404 });
         await context.setOffline(true);
         await page.reload();
         await expect(page.getByRole("heading", { name: "Recently watched" })).toBeVisible();

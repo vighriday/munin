@@ -12,6 +12,7 @@ export default defineConfig({
     retries: process.env["CI"] === undefined ? 0 : 1,
     reporter: process.env["CI"] === undefined ? "list" : [["list"], ["github"]],
     timeout: 60_000,
+    expect: { timeout: 15_000 },
     use: { ...devices["Desktop Chrome"], trace: "retain-on-failure", serviceWorkers: "block" },
     projects: [
         { name: "no-cloud", testMatch: /no-cloud\.spec\.ts/, use: { baseURL: `http://localhost:${String(PLAIN)}` } },

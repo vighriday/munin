@@ -304,7 +304,7 @@ The frame sampler respects the battery budget and backs off its cadence. Today O
 
 ### The database
 
-`MuninDatabase` is a Room database, currently at schema version 11, opened through SQLCipher, so the file on disk is ciphertext. Schemas for every version are exported to `core-database/schemas/`, migrations are additive, and an instrumented `MigrationTest` replays them on a device. Every connection sets:
+`MuninDatabase` is a Room database, currently at schema version 12, opened through SQLCipher, so the file on disk is ciphertext. Schemas for every version are exported to `core-database/schemas/`, migrations are additive, and an instrumented `MigrationTest` replays them on a device. Every connection sets:
 
 - `foreign_keys = ON`, which Room doesn't enable by default.
 - `journal_mode = WAL` and `synchronous = NORMAL`, so readers never block the single writer.
@@ -323,8 +323,18 @@ The frame sampler respects the battery budget and backs off its cadence. Today O
 | `media_signal` | Derived output of the screen-reading tier |
 | `ingestion_job` | The durable queue for deferred extraction |
 | `audit_log` | The audit trail |
+| `ai_event` | The AI ledger: one row per AI call or network request |
 
 Settings live separately, in Preferences DataStore.
+
+### The AI ledger
+
+`ai_event` records each AI call and each request Munin makes on the network. A row names the task, the route, the engine, the model, the router's reasons, the time taken and where the request went. A cloud call also stores the exact text it sent, with its size in bytes and its SHA-256 digest.
+
+- **Recorded first.** A request is written to the ledger before it leaves. If the row can't be written, for example while the vault is locked, the request isn't made. Model downloads and Remote Config fetches already follow this rule.
+- **Deletion.** Deleting a memory clears the text it sent and that text's digest. The row stays, because it is the record that something was sent. Erasing the vault removes the whole ledger.
+- **Retention.** Rows for work that stayed on the phone are purged with other operational records. Rows for anything that left the phone are kept.
+- **Provenance chips.** Each card field stores the runner tier and routing reasons that produced it. A card shows a chip naming the engine, such as "Gemma 4 · on this phone" or "Rules", and tapping it explains what was sent, if anything, and why it ran there.
 
 ### Keys
 

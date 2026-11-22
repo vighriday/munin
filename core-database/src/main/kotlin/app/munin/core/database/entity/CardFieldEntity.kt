@@ -34,4 +34,8 @@ data class CardFieldEntity(
     @ColumnInfo(name = "prov_extractor_version") val provExtractorVersion: String,
     @ColumnInfo(name = "prov_signal_state") val provSignalState: String,
     @ColumnInfo(name = "prov_captured_at") val provCapturedAt: Long?,
+    /** The tier of the engine that wrote this field. Null on older rows, which only the rules wrote. */
+    @ColumnInfo(name = "prov_runner_tier") val provRunnerTier: String? = null,
+    /** Why the privacy router ran it there, as comma-separated reason codes. */
+    @ColumnInfo(name = "prov_reason_codes") val provReasonCodes: String? = null,
 )

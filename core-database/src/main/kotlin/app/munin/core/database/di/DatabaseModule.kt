@@ -8,6 +8,7 @@ import app.munin.core.crypto.PassphraseProvider
 import app.munin.core.crypto.VaultSession
 import app.munin.core.database.DeferredOpenHelperFactory
 import app.munin.core.database.MuninDatabase
+import app.munin.core.database.dao.AiEventDao
 import app.munin.core.database.dao.AuditDao
 import app.munin.core.database.dao.CaptureEventDao
 import app.munin.core.database.dao.CaptureSessionDao
@@ -93,6 +94,7 @@ object DatabaseModule {
                     MuninDatabase.MIGRATION_8_9,
                     MuninDatabase.MIGRATION_9_10,
                     MuninDatabase.MIGRATION_10_11,
+                    MuninDatabase.MIGRATION_11_12,
                 )
                 .build()
         // Close the live encrypted connection whenever the vault locks/panics: this evicts SQLCipher's
@@ -172,4 +174,7 @@ object DatabaseModule {
 
     @Provides
     fun provideFieldRedactionDao(db: MuninDatabase): FieldRedactionDao = db.fieldRedactionDao()
+
+    @Provides
+    fun provideAiEventDao(db: MuninDatabase): AiEventDao = db.aiEventDao()
 }

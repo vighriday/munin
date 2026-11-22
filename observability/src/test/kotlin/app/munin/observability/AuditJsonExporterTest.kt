@@ -167,4 +167,20 @@ class AuditJsonExporterTest {
         assertTrue(json.contains("\"sourceApp\": \"INSTAGRAM_REELS\""))
         assertTrue(json.contains("\"bucket\": \"DEEP\""))
     }
+
+    @Test
+    fun `routing attributes survive the export`() {
+        val routing =
+            mapOf(
+                "task" to "CARD_EXTRACT",
+                "route" to "PREFER_ON_DEVICE",
+                "engine" to "NANO",
+                "inferenceSource" to "ON_DEVICE",
+                "reason" to "ON_DEVICE_PREFERRED",
+            )
+
+        val json = AuditJsonExporter.toJson(listOf(rec(1, attributes = routing)))
+
+        routing.forEach { (key, value) -> assertTrue(json.contains("\"$key\": \"$value\"")) }
+    }
 }

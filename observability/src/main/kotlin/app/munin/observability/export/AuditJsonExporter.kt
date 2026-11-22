@@ -51,6 +51,7 @@ object AuditJsonExporter {
             "sourceapp", "app", "bucket", "dwellbucket", "fps", "events", "component",
             "adapter", "adapterversion", "grants", "state", "health", "surface",
             "lastdenied", "deniedsurfaces", "count", "reason", "kind",
+            "task", "route", "engine", "inferencesource",
         )
 
     private fun attributesJson(attributes: Map<String, String>): String {

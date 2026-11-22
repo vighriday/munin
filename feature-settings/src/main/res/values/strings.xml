@@ -66,6 +66,17 @@
     <string name="model_rejected">That file was not what this model should be, so it was not installed. Nothing was changed.</string>
     <string name="model_unreadable">That file could not be read.</string>
     <string name="model_not_for_this_device">This phone does not use that model.</string>
+    <string name="nano_name" translatable="false">Gemini Nano</string>
+    <string name="nano_status_checking">Checking this phone…</string>
+    <string name="nano_status_ready">Ready on this phone</string>
+    <string name="nano_status_downloadable">Available for this phone. Android downloads it once and keeps it on the phone.</string>
+    <string name="nano_status_downloadable_sealed">Available for this phone. Sealed mode allows no downloads, so choose Balanced or Boost to get it.</string>
+    <string name="nano_status_downloading">Downloading…</string>
+    <string name="nano_status_downloading_bytes">Downloading: %1$s of %2$s</string>
+    <string name="nano_status_exhausted">Used up for today. It comes back at midnight, and Munin uses another engine until then.</string>
+    <string name="nano_status_unavailable">Not available on this phone.</string>
+    <string name="nano_action_download">Download</string>
+    <string name="nano_download_failed">The download did not finish. Check your connection and try again.</string>
 
     <!-- App display names. Product names, deliberately NOT translated. -->
     <string name="app_instagram_reels" translatable="false">Instagram Reels</string>

@@ -96,3 +96,9 @@
 # would make existing backups silently unrestorable, which is exactly what this rule prevents.
 -keep class app.munin.core.model.** { *; }
 -keep class app.munin.core.database.entity.** { *; }
+
+# --- Firebase AI Logic on-device bridge --------------------------------------------------------
+# OnDeviceBridge creates Google's Gemini Nano component by name, because the class is internal to its
+# library, and Firebase creates Munin's registrar by the name in the manifest.
+-keep class com.google.firebase.ai.ondevice.FirebaseAIOnDeviceComponent { <init>(); }
+-keep class app.munin.core.ai.ondevice.MuninOnDeviceRegistrar { <init>(); }

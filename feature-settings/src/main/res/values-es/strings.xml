@@ -8,7 +8,7 @@
     <string name="privacy_mode_sealed_title">Sellado</string>
     <string name="privacy_mode_sealed_body">Nada sale de este teléfono. La IA funciona en el teléfono, o Munin responde con sus reglas integradas.</string>
     <string name="privacy_mode_balanced_title">Equilibrado (recomendado)</string>
-    <string name="privacy_mode_balanced_body">Las palabras públicas de un creador, como los subtítulos, pueden ir a Gemini en la nube cuando lo hace mejor. Tu historial, tus búsquedas y tus imágenes se quedan en este teléfono.</string>
+    <string name="privacy_mode_balanced_body">Los subtítulos públicos de los reels que viste pueden ir a Gemini en la nube cuando lo hace mejor, así que Gemini puede ver esos reels. Tus búsquedas, tus tiempos de visualización y tus imágenes se quedan en este teléfono.</string>
     <string name="privacy_mode_boost_title">Impulso</string>
     <string name="privacy_mode_boost_body">Equilibrado y, además: cuando este teléfono no tiene un modelo de IA, una versión reducida de una solicitud personal puede ir a Gemini: solo totales, o la pregunta que escribiste y nada de tu historial.</string>
     <string name="cloud_status_ready">Nube: lista · %1$s</string>

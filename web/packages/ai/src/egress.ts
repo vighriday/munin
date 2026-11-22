@@ -144,7 +144,11 @@ export class EgressGuard {
         }
         if (url.host === AI_LOGIC_HOST) {
             if (this.permit === null) throw new EgressBlockedError("no routing decision allows this request");
-            const payload = typeof init?.body === "string" ? init.body : "";
+            // A body this guard can't read can't be recorded, and an unrecorded request doesn't leave.
+            if (typeof init?.body !== "string") {
+                throw new EgressBlockedError("an AI request whose body cannot be recorded");
+            }
+            const payload = init.body;
             await this.permit({
                 at: this.now(),
                 host: url.host,

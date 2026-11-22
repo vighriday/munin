@@ -23,15 +23,18 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.munin.core.ai.ondevice.GemmaDownloadStart
+import app.munin.core.ai.ondevice.GemmaState
 import app.munin.core.ai.ondevice.NanoStatus
 import app.munin.core.ml.provision.InstallOutcome
 import app.munin.core.ml.provision.ModelStatus
 
 /**
  * The on-device AI models. Gemini Nano is managed by Android (AICore): this card shows its state and can
- * ask for the download, which Sealed mode forbids.
+ * ask for the download, which Sealed mode forbids. Gemma 4 is fetched by Munin itself, on Wi-Fi unless the
+ * user allows mobile data, and verified against its pinned hash.
  *
- * Other models come from a file the user supplies through the system picker. The bytes are verified on
+ * Any model can also come from a file the user supplies through the system picker. The bytes are verified on
  * the way in, so a hand-supplied file gets no weaker treatment than a fetched one.
  *
  * A device whose tier runs no model is told so plainly, instead of being invited to sideload something
@@ -44,6 +47,10 @@ internal fun ModelCard(
     nano: NanoUiState,
     sealed: Boolean,
     onDownloadNano: () -> Unit,
+    gemma: GemmaUiState = GemmaUiState(),
+    onDownloadGemma: () -> Unit = {},
+    onCancelGemma: () -> Unit = {},
+    onGemmaMobileData: (Boolean) -> Unit = {},
     onInstall: (String, Uri) -> Unit,
 ) {
     // Which model the picker is currently choosing a file for. Saveable, not merely remembered: the
@@ -60,6 +67,16 @@ internal fun ModelCard(
 
     SettingsCard(stringResource(R.string.model_title)) {
         NanoRow(state = nano, sealed = sealed, onDownload = onDownloadNano)
+
+        if (gemma.model != GemmaState.NotForThisPhone) {
+            GemmaRow(
+                state = gemma,
+                sealed = sealed,
+                onDownload = onDownloadGemma,
+                onCancel = onCancelGemma,
+                onMobileData = onGemmaMobileData,
+            )
+        }
 
         if (state.runsNoModels) {
             // Honest, and not an apology: the lightweight mode is a real mode, not a failure.
@@ -191,6 +208,97 @@ private fun nanoLabel(
     }
 }
 
+/** Gemma's state, the action it allows, and the choice about mobile data while it isn't installed. */
+@Composable
+private fun GemmaRow(
+    state: GemmaUiState,
+    sealed: Boolean,
+    onDownload: () -> Unit,
+    onCancel: () -> Unit,
+    onMobileData: (Boolean) -> Unit,
+) {
+    val model = state.model
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = stringResource(R.string.gemma_name),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                text = gemmaLabel(state, sealed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag(GEMMA_STATUS_TAG),
+            )
+        }
+        when {
+            model is GemmaState.NotInstalled && !sealed ->
+                OutlinedButton(onClick = onDownload) { Text(stringResource(R.string.gemma_action_download)) }
+            model is GemmaState.Downloading ->
+                OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.gemma_action_cancel)) }
+        }
+    }
+    if (model is GemmaState.Downloading && !model.waitingForNetwork) {
+        LinearProgressIndicator(
+            progress = { (model.downloadedBytes.toFloat() / model.totalBytes).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    if (model is GemmaState.NotInstalled && model.lastAttemptFailed) GemmaError(stringResource(R.string.gemma_failed))
+    if (state.notice == GemmaDownloadStart.NOT_ENOUGH_SPACE && model is GemmaState.NotInstalled) {
+        val needed = Formatter.formatShortFileSize(LocalContext.current, model.sizeBytes)
+        GemmaError(stringResource(R.string.gemma_no_space, needed))
+    }
+    if (model !is GemmaState.Ready && !sealed) {
+        SettingRow(
+            title = stringResource(R.string.gemma_mobile_data),
+            description = stringResource(R.string.gemma_mobile_data_body),
+            checked = state.useMobileData,
+            onCheckedChange = onMobileData,
+        )
+    }
+}
+
+@Composable
+private fun GemmaError(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
+    )
+}
+
+@Composable
+private fun gemmaLabel(
+    state: GemmaUiState,
+    sealed: Boolean,
+): String {
+    val context = LocalContext.current
+    return when (val model = state.model) {
+        GemmaState.NotForThisPhone, GemmaState.Ready -> stringResource(R.string.gemma_status_ready)
+        is GemmaState.NotInstalled -> {
+            val size = Formatter.formatShortFileSize(context, model.sizeBytes)
+            stringResource(if (sealed) R.string.gemma_status_absent_sealed else R.string.gemma_status_absent, size)
+        }
+        is GemmaState.Downloading ->
+            when {
+                model.waitingForNetwork && state.useMobileData -> stringResource(R.string.gemma_status_waiting_network)
+                model.waitingForNetwork -> stringResource(R.string.gemma_status_waiting_wifi)
+                model.downloadedBytes >= model.totalBytes -> stringResource(R.string.gemma_status_verifying)
+                else ->
+                    stringResource(
+                        R.string.gemma_status_downloading,
+                        Formatter.formatShortFileSize(context, model.downloadedBytes),
+                        Formatter.formatShortFileSize(context, model.totalBytes),
+                    )
+            }
+    }
+}
+
 private fun ModelStatus.labelRes(): Int =
     when (this) {
         ModelStatus.READY -> R.string.model_status_ready
@@ -208,3 +316,6 @@ private fun InstallOutcome.messageRes(): Int =
 
 /** Test handle for Gemini Nano's status line. */
 internal const val NANO_STATUS_TAG = "nano_status"
+
+/** Test handle for Gemma's status line. */
+internal const val GEMMA_STATUS_TAG = "gemma_status"

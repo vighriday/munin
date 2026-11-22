@@ -47,7 +47,7 @@
     <string name="backup_working">Procesando: puede tardar un rato si la colección es grande.</string>
 
     <string name="model_title">IA en el dispositivo</string>
-    <string name="model_why">Las funciones más avanzadas en el dispositivo necesitan un archivo de modelo de IA. Descárgalo tú y entrégaselo a Munin aquí; el archivo se queda en este teléfono y el modelo funciona por completo en él.</string>
+    <string name="model_why">Las funciones más avanzadas en el dispositivo necesitan un modelo de IA. Descárgalo aquí abajo o entrégale a Munin una copia que ya tengas. En ambos casos se queda en este teléfono y funciona por completo en él.</string>
     <string name="model_not_needed">Este teléfono usa el modo ligero de Munin, que no necesita ninguna descarga. La captura y la búsqueda funcionan por completo; solo se omiten los resúmenes más elaborados, porque un modelo de ese tamaño iría demasiado lento aquí.</string>
     <string name="model_status_ready">Instalado y verificado</string>
     <string name="model_status_absent">Todavía no instalado</string>
@@ -67,6 +67,19 @@
     <string name="nano_status_unavailable">No disponible en este teléfono.</string>
     <string name="nano_action_download">Descargar</string>
     <string name="nano_download_failed">La descarga no terminó. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="gemma_status_ready">Listo en este teléfono</string>
+    <string name="gemma_status_absent">Descarga de %1$s. Después funciona por completo en este teléfono.</string>
+    <string name="gemma_status_absent_sealed">Descarga de %1$s. El modo Sellado no permite descargas, así que elige Equilibrado o Impulso, o entrega tú el archivo.</string>
+    <string name="gemma_status_downloading">Descargando: %1$s de %2$s</string>
+    <string name="gemma_status_verifying">Comprobando el archivo descargado…</string>
+    <string name="gemma_status_waiting_wifi">Esperando Wi-Fi</string>
+    <string name="gemma_status_waiting_network">Esperando conexión</string>
+    <string name="gemma_action_download">Descargar</string>
+    <string name="gemma_action_cancel">Cancelar</string>
+    <string name="gemma_mobile_data">Usar datos móviles</string>
+    <string name="gemma_mobile_data_body">Desactivado por defecto, porque el modelo es grande.</string>
+    <string name="gemma_failed">La descarga no terminó. Inténtalo de nuevo y continuará desde donde se detuvo.</string>
+    <string name="gemma_no_space">Este teléfono necesita %1$s de espacio libre para el modelo.</string>
 
     <string name="app_other">Otras aplicaciones</string>
     <string name="app_unknown">Desconocido</string>

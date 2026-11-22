@@ -6,6 +6,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.munin.core.ai.firebase.CloudStatus
 import app.munin.core.ai.firebase.CloudStatusProvider
+import app.munin.core.ai.ondevice.GemmaDownloadStart
+import app.munin.core.ai.ondevice.GemmaModelManager
+import app.munin.core.ai.ondevice.GemmaState
 import app.munin.core.ai.ondevice.NanoDownload
 import app.munin.core.ai.ondevice.NanoStatus
 import app.munin.core.ai.ondevice.OnDeviceModelManager
@@ -75,6 +78,7 @@ class SettingsViewModel
         private val retention: RetentionEngine,
         private val modelInstaller: ModelInstaller,
         private val onDeviceModels: OnDeviceModelManager,
+        private val gemmaModels: GemmaModelManager,
         cloudStatusProvider: CloudStatusProvider,
         @ApplicationContext private val context: Context,
     ) : ViewModel() {
@@ -226,6 +230,7 @@ class SettingsViewModel
                         isError = outcome != InstallOutcome.INSTALLED,
                         models = withContext(dispatchers.io) { modelInstaller.requiredModels() },
                     )
+                gemmaModels.refresh()
                 _modelOutcome.value = outcome
             }
         }
@@ -270,6 +275,37 @@ class SettingsViewModel
                 }
                 val status = withContext(dispatchers.io) { onDeviceModels.nanoStatus() }
                 _nano.update { it.copy(status = status, downloading = false, failed = failed) }
+            }
+        }
+
+        // --- Gemma 4 (downloaded by Munin, verified against its pinned hash) ---
+
+        private val gemmaNotice = MutableStateFlow<GemmaDownloadStart?>(null)
+
+        val gemma: StateFlow<GemmaUiState> =
+            combine(gemmaModels.state, settings.modelDownloadOnMobileData, gemmaNotice) { model, mobile, notice ->
+                GemmaUiState(model = model, useMobileData = mobile, notice = notice)
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GemmaUiState())
+
+        fun downloadGemma() {
+            viewModelScope.launch {
+                val started = withContext(dispatchers.io) { gemmaModels.startDownload() }
+                gemmaNotice.value = started.takeIf { it != GemmaDownloadStart.STARTED }
+            }
+        }
+
+        fun cancelGemmaDownload() {
+            gemmaNotice.value = null
+            gemmaModels.cancelDownload()
+        }
+
+        /** A queued or running download restarts under the new choice, resuming from what it has. */
+        fun setGemmaMobileData(allowed: Boolean) {
+            viewModelScope.launch {
+                withContext(dispatchers.io) {
+                    settings.setModelDownloadOnMobileData(allowed)
+                    if (gemmaModels.state.value is GemmaState.Downloading) gemmaModels.startDownload()
+                }
             }
         }
 
@@ -333,6 +369,13 @@ data class NanoUiState(
     val downloadedBytes: Long = 0,
     val totalBytes: Long = 0,
     val failed: Boolean = false,
+)
+
+/** The Gemma model on this phone, and the user's choice about mobile data. */
+data class GemmaUiState(
+    val model: GemmaState = GemmaState.NotForThisPhone,
+    val useMobileData: Boolean = false,
+    val notice: GemmaDownloadStart? = null,
 )
 
 /** Progress + outcome of the most recent backup or restore. */

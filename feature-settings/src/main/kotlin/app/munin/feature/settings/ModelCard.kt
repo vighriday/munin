@@ -253,6 +253,7 @@ private fun GemmaRow(
         val needed = Formatter.formatShortFileSize(LocalContext.current, model.sizeBytes)
         GemmaError(stringResource(R.string.gemma_no_space, needed))
     }
+    if (state.notice == GemmaDownloadStart.NOT_RECORDED) GemmaError(stringResource(R.string.gemma_not_recorded))
     if (model !is GemmaState.Ready && !sealed) {
         SettingRow(
             title = stringResource(R.string.gemma_mobile_data),

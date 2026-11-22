@@ -8,4 +8,43 @@
     <string name="card_value_reject">Wrong</string>
     <!-- Spoken label: a column of identical "Wrong" buttons says nothing about which claim it rejects. -->
     <string name="card_value_reject_description">Mark \"%1$s\" as wrong and hide it</string>
+    <!-- Provenance chip: what made this output and where it ran. -->
+    <string name="ai_source_nano">Gemini Nano · on this phone</string>
+    <string name="ai_source_gemma_4">Gemma 4 · on this phone</string>
+    <string name="ai_source_gemma">Gemma · on this phone</string>
+    <string name="ai_source_cloud_creator">Gemini · cloud · creator\'s caption</string>
+    <string name="ai_source_cloud_totals">Gemini · cloud · totals only</string>
+    <string name="ai_source_cloud_question">Gemini · cloud · your question</string>
+    <string name="ai_source_rules">Rules</string>
+    <!-- Spoken label for the chip: %1$s is the chip's text. -->
+    <string name="ai_source_open">%1$s. Show how this was made</string>
+    <string name="ai_source_title">How this was made</string>
+    <string name="ai_source_close">Close</string>
+    <string name="ai_source_summary_on_device">Made on this phone. Nothing was sent.</string>
+    <string name="ai_source_summary_rules">Made by Munin\'s built-in rules on this phone. No AI model was used, and nothing was sent.</string>
+    <string name="ai_source_summary_cloud_creator">Gemini read the creator\'s caption in the cloud. Your history and searches were not sent.</string>
+    <string name="ai_source_summary_cloud_totals">Gemini received only totals in the cloud, never the reels behind them.</string>
+    <string name="ai_source_summary_cloud_question">Gemini received only the question you typed, never your history.</string>
+
+    <!-- Why the privacy router ran a request where it did. The web app shows the same sentences. -->
+    <string name="reason_stayed_private_data">Your searches and history stay on this phone</string>
+    <string name="reason_stayed_sensitive">Health, money and other sensitive topics never leave this phone</string>
+    <string name="reason_stayed_personal">Personal details stay on this phone</string>
+    <string name="reason_stayed_unknown_sensitivity">This language can\'t be checked for sensitive topics, so it stays on this phone</string>
+    <string name="reason_stayed_pixels">Images never leave this phone</string>
+    <string name="reason_stayed_sealed">Sealed mode: nothing leaves this phone</string>
+    <string name="reason_screened_on_device">Checked for sensitive topics on this phone</string>
+    <string name="reason_refused_excluded">Munin doesn\'t process anything about children</string>
+    <string name="reason_on_device_preferred">Ran on this phone first</string>
+    <string name="reason_cloud_translation">Translation of the creator\'s caption runs best in the cloud</string>
+    <string name="reason_cloud_nano_language">The on-device model isn\'t validated for this language</string>
+    <string name="reason_cloud_too_long">Too long for the on-device model</string>
+    <string name="reason_cloud_no_on_device_model">This phone has no on-device model</string>
+    <string name="reason_cloud_chat">Follow-up chat about the creator\'s words runs in the cloud</string>
+    <string name="reason_cloud_minimized_boost">Boost: only a reduced form was sent</string>
+    <string name="reason_cloud_on_device_failed">The on-device model couldn\'t finish, so the creator\'s words went to the cloud</string>
+    <string name="reason_cloud_unavailable">The cloud isn\'t available right now</string>
+    <string name="reason_screen_before_cloud">Checked on this phone before anything could be sent</string>
+    <string name="reason_rules_no_model">Basic rules: no AI model available</string>
+    <string name="reason_deferred_to_foreground">Will finish when you open Munin</string>
 </resources>

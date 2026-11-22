@@ -41,6 +41,8 @@ internal class CardWriterImpl
                         provExtractorVersion = r.extractorVersion,
                         provSignalState = r.signalState,
                         provCapturedAt = r.capturedAtMs,
+                        provRunnerTier = r.runnerTier.name,
+                        provReasonCodes = r.routingReasons.joinToString(REASON_SEPARATOR).ifEmpty { null },
                     )
                 },
             )

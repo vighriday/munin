@@ -1,6 +1,7 @@
 package app.munin.vault
 
 import app.munin.core.model.MemoryId
+import app.munin.core.model.RunnerTier
 
 /**
  * A single flattened Card field ready to persist — the vault-neutral hand-off type so the extractor
@@ -20,6 +21,9 @@ data class CardFieldRecord(
     val extractorVersion: String,
     val signalState: String,
     val capturedAtMs: Long?,
+    // The tier of the engine that wrote this field and the router's reasons, for its provenance chip.
+    val runnerTier: RunnerTier = RunnerTier.ON_DEVICE_LOW,
+    val routingReasons: List<String> = emptyList(),
 )
 
 /** Persists flattened typed-Card fields for a memory. The impl is `internal` to the vault. */

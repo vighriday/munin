@@ -303,6 +303,16 @@ interface MemoryDao {
     suspend fun deleteOrphanGraphNodes()
 
     /**
+     * Clears what a deleted memory sent to the cloud from the AI ledger. The row stays, because it is
+     * the record that something was sent. The words and their fingerprint go with the memory.
+     */
+    @Query(
+        "UPDATE ai_event SET payload = NULL, payload_sha256 = NULL, memory_object_id = NULL " +
+            "WHERE memory_object_id = :id",
+    )
+    suspend fun scrubAiEvents(id: String)
+
+    /**
      * Transactionally delete the Memory Object and all dependents — the retention engine's
      * single entry point. Zero orphans guaranteed by @Transaction atomicity.
      */
@@ -317,6 +327,7 @@ interface MemoryDao {
         deleteCardFields(id) // persisted typed-card fields — zero orphans
         deleteRevisitState(id) // revisit-queue override — zero orphans
         deleteFieldRedactions(id) // per-field rejections — zero orphans
+        scrubAiEvents(id) // what it sent to the cloud — the row stays, the words go
         deleteCaptureEventsForMemorySession(id)
         deleteCaptureSessionIfEmpty(id) // after the spans are gone, before the memory row
         deleteGraphEdgesForNode(id)
@@ -388,6 +399,9 @@ interface MemoryDao {
     @Query("DELETE FROM field_redaction")
     suspend fun deleteAllFieldRedactions()
 
+    @Query("DELETE FROM ai_event")
+    suspend fun deleteAllAiEvents()
+
     @Query("DELETE FROM ingestion_job")
     suspend fun deleteAllIngestionJobs()
 
@@ -423,6 +437,7 @@ interface MemoryDao {
         deleteAllCardFields()
         deleteAllRevisitState()
         deleteAllFieldRedactions()
+        deleteAllAiEvents()
         deleteAllCaptureEvents()
         deleteAllCaptureSessions()
         deleteAllGraphEdges()

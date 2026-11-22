@@ -5,4 +5,40 @@
 <resources>
     <string name="card_value_reject">Incorrecto</string>
     <string name="card_value_reject_description">Marcar \"%1$s\" como incorrecto y ocultarlo</string>
+    <string name="ai_source_nano">Gemini Nano · en este teléfono</string>
+    <string name="ai_source_gemma_4">Gemma 4 · en este teléfono</string>
+    <string name="ai_source_gemma">Gemma · en este teléfono</string>
+    <string name="ai_source_cloud_creator">Gemini · nube · texto del creador</string>
+    <string name="ai_source_cloud_totals">Gemini · nube · solo totales</string>
+    <string name="ai_source_cloud_question">Gemini · nube · tu pregunta</string>
+    <string name="ai_source_rules">Reglas</string>
+    <string name="ai_source_open">%1$s. Ver cómo se hizo</string>
+    <string name="ai_source_title">Cómo se hizo</string>
+    <string name="ai_source_close">Cerrar</string>
+    <string name="ai_source_summary_on_device">Hecho en este teléfono. No se envió nada.</string>
+    <string name="ai_source_summary_rules">Hecho con las reglas integradas de Munin en este teléfono. No se usó ningún modelo de IA y no se envió nada.</string>
+    <string name="ai_source_summary_cloud_creator">Gemini leyó el texto del creador en la nube. Tu historial y tus búsquedas no se enviaron.</string>
+    <string name="ai_source_summary_cloud_totals">Gemini recibió solo totales en la nube, nunca los reels que hay detrás.</string>
+    <string name="ai_source_summary_cloud_question">Gemini recibió solo la pregunta que escribiste, nunca tu historial.</string>
+
+    <string name="reason_stayed_private_data">Tus búsquedas e historial se quedan en este teléfono</string>
+    <string name="reason_stayed_sensitive">La salud, el dinero y otros temas sensibles nunca salen de este teléfono</string>
+    <string name="reason_stayed_personal">Los datos personales se quedan en este teléfono</string>
+    <string name="reason_stayed_unknown_sensitivity">Este idioma no se puede revisar en busca de temas sensibles, así que se queda en este teléfono</string>
+    <string name="reason_stayed_pixels">Las imágenes nunca salen de este teléfono</string>
+    <string name="reason_stayed_sealed">Modo Sellado: nada sale de este teléfono</string>
+    <string name="reason_screened_on_device">Revisado en este teléfono en busca de temas sensibles</string>
+    <string name="reason_refused_excluded">Munin no procesa nada sobre menores</string>
+    <string name="reason_on_device_preferred">Se ejecutó primero en este teléfono</string>
+    <string name="reason_cloud_translation">La traducción del texto del creador funciona mejor en la nube</string>
+    <string name="reason_cloud_nano_language">El modelo del teléfono no está validado para este idioma</string>
+    <string name="reason_cloud_too_long">Demasiado largo para el modelo del teléfono</string>
+    <string name="reason_cloud_no_on_device_model">Este teléfono no tiene un modelo local</string>
+    <string name="reason_cloud_chat">El chat sobre las palabras del creador se ejecuta en la nube</string>
+    <string name="reason_cloud_minimized_boost">Impulso: solo se envió una versión reducida</string>
+    <string name="reason_cloud_on_device_failed">El modelo del teléfono no pudo terminar, así que las palabras del creador fueron a la nube</string>
+    <string name="reason_cloud_unavailable">La nube no está disponible en este momento</string>
+    <string name="reason_screen_before_cloud">Revisado en este teléfono antes de poder enviar nada</string>
+    <string name="reason_rules_no_model">Reglas básicas: no hay un modelo de IA disponible</string>
+    <string name="reason_deferred_to_foreground">Terminará cuando abras Munin</string>
 </resources>

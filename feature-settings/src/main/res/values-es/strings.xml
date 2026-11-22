@@ -80,6 +80,7 @@
     <string name="gemma_mobile_data_body">Desactivado por defecto, porque el modelo es grande.</string>
     <string name="gemma_failed">La descarga no terminó. Inténtalo de nuevo y continuará desde donde se detuvo.</string>
     <string name="gemma_no_space">Este teléfono necesita %1$s de espacio libre para el modelo.</string>
+    <string name="gemma_not_recorded">Munin no pudo anotar esta descarga en su registro de privacidad, así que no empezó. Inténtalo de nuevo.</string>
 
     <string name="app_other">Otras aplicaciones</string>
     <string name="app_unknown">Desconocido</string>

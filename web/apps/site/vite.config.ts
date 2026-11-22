@@ -1,16 +1,13 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
-
-// The LiteRT-LM runtime the Gemma bridge loads. It is cached on first use, so Gemma keeps working offline and in Sealed
-// mode. The version matches the package in the lockfile.
-const LITERT_WASM = "https://cdn.jsdelivr.net/npm/@litert-lm/core@0.19.0/wasm/";
+import { RUNTIME_CACHE, RUNTIME_PATH } from "../../packages/ai/src/bridge/runtime-files.ts";
 
 function serviceWorkerSource(shell: string, precache: readonly string[]): string {
     return `// Generated at build time. Keeps the app and the Gemma runtime available offline.
 const SHELL = ${JSON.stringify(shell)};
-const RUNTIME = "munin-litert-0.19.0";
-const LITERT = ${JSON.stringify(LITERT_WASM)};
+const RUNTIME = ${JSON.stringify(RUNTIME_CACHE)};
+const RUNTIME_PATH = ${JSON.stringify(RUNTIME_PATH)};
 const PRECACHE = ${JSON.stringify(precache)};
 
 self.addEventListener("install", (event) => {
@@ -64,11 +61,19 @@ self.addEventListener("fetch", (event) => {
     const { request } = event;
     if (request.method !== "GET") return;
     const url = new URL(request.url);
-    if (url.href.startsWith(LITERT)) {
-        event.respondWith(cacheFirst(RUNTIME, request));
-    } else if (url.origin === self.location.origin) {
-        if (request.mode === "navigate") event.respondWith(pageFromNetwork(request));
-        else if (url.pathname.startsWith("/assets/")) event.respondWith(cacheFirst(SHELL, request));
+    if (url.origin !== self.location.origin) return;
+    if (url.pathname.startsWith(RUNTIME_PATH)) {
+        // Only ever from the cache: the Gemma runtime is installed with the model and never fetched from here.
+        event.respondWith(
+            caches
+                .open(RUNTIME)
+                .then((cache) => cache.match(url.pathname))
+                .then((hit) => hit ?? new Response(null, { status: 404 })),
+        );
+    } else if (request.mode === "navigate") {
+        event.respondWith(pageFromNetwork(request));
+    } else if (url.pathname.startsWith("/assets/")) {
+        event.respondWith(cacheFirst(SHELL, request));
     }
 });
 `;

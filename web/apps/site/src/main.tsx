@@ -52,10 +52,14 @@ async function boot(root: HTMLElement): Promise<void> {
         scope: window,
         mode: AppModel.savedMode(store),
         budgetStore: budgetStore(),
-        onEvent: (event) => void app?.record(event),
+        onEvent: (event) => {
+            if (app === null) throw new Error("the ledger isn't open yet");
+            return app.record(event);
+        },
         onService: (request) => void app?.recordService(request),
     });
-    app = new AppModel({ ai, store, loadSample });
+    const channel = "BroadcastChannel" in window ? new BroadcastChannel("munin-app") : undefined;
+    app = new AppModel({ ai, store, loadSample, ...(channel === undefined ? {} : { channel }) });
     render(<App model={app} />, root);
     await ai.start();
 }

@@ -694,6 +694,70 @@ describe("the daily budget", () => {
     });
 });
 
+describe("Chrome's own model download", () => {
+    function downloadableModel(): { downloaded: () => boolean; provider: LanguageModelProvider } {
+        let done = false;
+        const provider: LanguageModelProvider = {
+            availability: () => Promise.resolve(done ? "available" : "downloadable"),
+            create: (options = {}) => {
+                const { monitor } = options as {
+                    monitor?: (target: {
+                        addEventListener: (type: string, listener: (event: { loaded: number }) => void) => void;
+                    }) => void;
+                };
+                monitor?.({
+                    addEventListener: (_type, listener) => {
+                        listener({ loaded: 0.5 });
+                        listener({ loaded: 1 });
+                    },
+                });
+                done = true;
+                return Promise.resolve({
+                    prompt: () => Promise.resolve("ok"),
+                    promptStreaming: () => new ReadableStream<string>(),
+                    measureInputUsage: () => Promise.resolve(0),
+                    destroy: () => undefined,
+                });
+            },
+        };
+        return { downloaded: () => done, provider };
+    }
+
+    test("goes through the SDK, reports progress, and leaves Nano ready", async () => {
+        const { provider, downloaded } = downloadableModel();
+        (globalThis as { LanguageModel?: LanguageModelProvider }).LanguageModel = provider;
+        const ai = aiWith();
+        await ai.start();
+        expect(ai.status.engines.builtIn).toBe("downloadable");
+        expect(ai.status.engines.active).toBeNull();
+        const seen: (number | null)[] = [];
+        ai.subscribe(() => seen.push(ai.status.builtInProgress));
+        await ai.downloadBuiltInModel();
+        expect(downloaded()).toBe(true);
+        expect(seen).toContain(0.5);
+        expect(ai.status.builtInProgress).toBeNull();
+        expect(ai.status.engines.builtIn).toBe("available");
+        expect(ai.status.engines.active).toBe("NANO");
+        expect(network).not.toHaveBeenCalled();
+    });
+
+    test("Sealed mode refuses it", async () => {
+        const { provider, downloaded } = downloadableModel();
+        (globalThis as { LanguageModel?: LanguageModelProvider }).LanguageModel = provider;
+        const ai = aiWith({ mode: PrivacyMode.SEALED });
+        await ai.start();
+        await expect(ai.downloadBuiltInModel()).rejects.toBeInstanceOf(EgressBlockedError);
+        expect(downloaded()).toBe(false);
+    });
+
+    test("with no built-in model it fails plainly and leaves no progress behind", async () => {
+        const ai = aiWith();
+        await ai.start();
+        await expect(ai.downloadBuiltInModel()).rejects.toBeInstanceOf(OnDeviceUnavailableError);
+        expect(ai.status.builtInProgress).toBeNull();
+    });
+});
+
 describe("other services", () => {
     test("each request to a service that isn't the AI endpoint is on the record, with no payload", async () => {
         const services: unknown[] = [];

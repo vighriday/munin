@@ -12,7 +12,7 @@ import { GemmaBridge, probeWebGpu, type EngineSnapshot } from "./bridge/gemma-br
 import { createLiteRtRuntime, type GemmaRuntime } from "./bridge/gemma-runtime.ts";
 import { GemmaStore, type StoreDirectory } from "./bridge/gemma-store.ts";
 import type { LanguageModelScope } from "./bridge/language-model.ts";
-import { EgressGuard, type FetchScope, type ServiceRequest } from "./egress.ts";
+import { EgressBlockedError, EgressGuard, type FetchScope, type ServiceRequest } from "./egress.ts";
 import { FirebaseBootstrap, type CloudStartup } from "./firebase-bootstrap.ts";
 import { readCloudConfig, type CloudConfig } from "./firebase-config.ts";
 import { ModelHandles } from "./handles.ts";
@@ -33,6 +33,8 @@ export interface AiStatus {
     readonly mode: PrivacyMode;
     readonly cloud: CloudStatus;
     readonly engines: EngineSnapshot;
+    /** How far Chrome's own model download has got, from 0 to 1, while Munin is waiting on one. */
+    readonly builtInProgress: number | null;
     readonly remote: AiRemoteValues;
     readonly budgetLeft: number;
     readonly online: boolean;
@@ -121,6 +123,8 @@ export class MuninAi {
     private readonly listeners = new Set<() => void>();
     private privacyMode: PrivacyMode;
     private remoteValues: AiRemoteValues = DEFAULT_REMOTE_VALUES;
+    private readonly handles: ModelHandles;
+    private builtInProgress: number | null = null;
 
     constructor(options: MuninAiOptions) {
         const { scope } = options;
@@ -161,9 +165,9 @@ export class MuninAi {
             this.notify();
         });
 
-        const handles = new ModelHandles({ bootstrap: this.bootstrap, remote: () => this.remoteValues, scope });
+        this.handles = new ModelHandles({ bootstrap: this.bootstrap, remote: () => this.remoteValues, scope });
         this.inference = new HybridInference({
-            handles,
+            handles: this.handles,
             guard: this.guard,
             device: () => this.deviceState(),
             cloud: () => this.cloudState(),
@@ -189,8 +193,33 @@ export class MuninAi {
 
     /** Reads the engines' state and, outside Sealed mode, the latest Remote Config values. */
     async start(): Promise<void> {
-        await this.bridge.refresh(this.remoteValues.nanoEnabled);
+        await this.detectEngines();
         await this.refreshRemoteConfig();
+    }
+
+    /** Finds out which on-device engines this browser has. It touches no network, so a page can wait for it. */
+    async detectEngines(): Promise<void> {
+        await this.bridge.refresh(this.remoteValues.nanoEnabled);
+    }
+
+    /**
+     * Asks Chrome to fetch its built-in model. Chrome makes that download itself, so Sealed mode refuses it. Call this
+     * from a click: Chrome requires a user gesture.
+     */
+    async downloadBuiltInModel(): Promise<void> {
+        if (this.privacyMode === PrivacyMode.SEALED) throw new EgressBlockedError("Sealed mode: nothing downloads");
+        this.builtInProgress = 0;
+        this.notify();
+        try {
+            await this.handles.downloadBuiltInModel((fraction) => {
+                this.builtInProgress = fraction;
+                this.notify();
+            });
+        } finally {
+            this.builtInProgress = null;
+            await this.detectEngines();
+            this.notify();
+        }
     }
 
     /** Fetches Remote Config when the mode, the build and the network allow it. A failure keeps the current values. */
@@ -232,6 +261,7 @@ export class MuninAi {
             mode: this.privacyMode,
             cloud: this.cloudStatus(),
             engines: this.bridge.snapshot,
+            builtInProgress: this.builtInProgress,
             remote: this.remoteValues,
             budgetLeft: this.budgetLeft(),
             online: this.scope.navigator.onLine,

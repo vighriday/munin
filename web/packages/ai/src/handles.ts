@@ -201,6 +201,27 @@ export class ModelHandles {
         return new FirebaseHandle(model, InferenceMode.ONLY_ON_DEVICE, cloudModel, ON_DEVICE_TIMEOUT_MS, abort);
     }
 
+    /**
+     * Asks Chrome to download its built-in model, through the SDK. Chrome requires a user gesture for this, so call it
+     * from a click. `onProgress` receives a fraction from 0 to 1.
+     */
+    async downloadBuiltInModel(onProgress: (fraction: number) => void): Promise<void> {
+        if (typeof this.deps.scope.LanguageModel?.create !== "function") {
+            throw new OnDeviceUnavailableError("this browser has no built-in model");
+        }
+        const text = [{ type: "text" as const, languages: ["en"] }];
+        const model = getGenerativeModel(
+            this.deps.bootstrap.deviceAi(),
+            {
+                mode: InferenceMode.ONLY_ON_DEVICE,
+                onDeviceParams: { createOptions: { expectedInputs: text, expectedOutputs: text } },
+                inCloudParams: { model: this.deps.remote().cloudModel },
+            },
+            { baseUrl: ON_DEVICE_ONLY_BASE_URL },
+        );
+        await model.initializeDeviceModel(onProgress);
+    }
+
     /** `PREFER_ON_DEVICE`: this device first, the cloud if it has no model ready. */
     preferOnDevice(prompt: CloudPrompt, languageCode: string): Promise<ModelHandle> {
         return this.hybrid(InferenceMode.PREFER_ON_DEVICE, prompt, languageCode, ON_DEVICE_TIMEOUT_MS);

@@ -60,7 +60,7 @@ class ModelInstallerTest {
         val models = installer.requiredModels()
 
         assertThat(models.map { it.fileName })
-            .containsExactly("embeddinggemma.task", "gemma-e4b.task")
+            .containsExactly("embeddinggemma.task", "gemma-4-E4B-it.litertlm")
         assertThat(models.map { it.status }).containsExactly(ModelStatus.ABSENT, ModelStatus.ABSENT)
     }
 
@@ -91,10 +91,10 @@ class ModelInstallerTest {
         runTest {
             // A MID device must not be handed the HIGH generative variant — no engine here would load it.
             val (installer, modelsDir) = installer(profile(6_000))
-            val outcome = installer.install("gemma-e4b.task", ByteArrayInputStream("x".toByteArray()))
+            val outcome = installer.install("gemma-4-E4B-it.litertlm", ByteArrayInputStream("x".toByteArray()))
 
             assertThat(outcome).isEqualTo(InstallOutcome.NOT_NEEDED)
-            assertThat(File(modelsDir, "gemma-e4b.task").exists()).isFalse()
+            assertThat(File(modelsDir, "gemma-4-E4B-it.litertlm").exists()).isFalse()
         }
 
     @Test
@@ -123,7 +123,7 @@ class ModelInstallerTest {
     fun `a mid-tier device needs the smaller generative variant`() {
         val (installer, _) = installer(profile(6_000))
         assertThat(installer.requiredModels().map { it.fileName })
-            .containsExactly("embeddinggemma.task", "gemma-e2b.task")
+            .containsExactly("embeddinggemma.task", "gemma-4-E2B-it.litertlm")
     }
 
     @Test

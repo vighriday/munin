@@ -2,6 +2,7 @@ package app.munin.core.ml.provision
 
 import app.munin.core.ml.ModelCatalog
 import app.munin.core.ml.ModelSpec
+import app.munin.core.ml.download.ModelDownloads
 import app.munin.core.model.DeviceTier
 
 /**
@@ -9,13 +10,13 @@ import app.munin.core.model.DeviceTier
  * SELECTION ([ModelCatalog]) to model DELIVERY ([ModelProvisioner]). LOW resolves to an empty list — it
  * runs no on-device model, so there is nothing to fetch and the deterministic rung answers.
  *
- * Integrity pins live in [pins] (modelId -> sha256 + size). It is EMPTY today: no canonical `.task`
- * artifact exists yet to hash, so artifacts provision UNPINNED (accepted-with-warning, and only from the
- * zero-network sources). Pinning here is MANDATORY before any network source is enabled — an unpinned
- * download is unsafe.
+ * Integrity pins come from [ModelDownloads]: every model Munin can fetch is pinned to its exact size and
+ * SHA-256, and the same pin applies to a copy the user hands over. A model with no download (the
+ * EmbeddingGemma `.task`) stays unpinned and is accepted with a warning, from zero-network sources only.
  */
 object ModelArtifacts {
-    private val pins: Map<String, Pair<String, Long>> = emptyMap()
+    private val pins: Map<String, Pair<String, Long>> =
+        ModelDownloads.all.associate { it.spec.modelId to (it.sha256 to it.sizeBytes) }
 
     /** Wrap a selected [spec] with its integrity pin, if one is registered (else unpinned). */
     fun artifact(spec: ModelSpec): ModelArtifact {

@@ -52,6 +52,8 @@ mediapipeTasksGenai = "0.10.29"
 mediapipeTasksVision = "0.10.29"
 # ML Kit Text Recognition v2 — on-device OCR over a captured frame for the pixel tier.
 mlkitTextRecognition = "16.0.1"
+# LiteRT-LM runs Gemma 4 on the phone, with a GPU backend and constrained JSON output.
+litertlm = "0.19.1"
 
 # ─── Compile SDK / device floor (referenced by convention plugins) ────────────
 compileSdk = "35"
@@ -67,6 +69,8 @@ mediapipe-tasks-genai = { group = "com.google.mediapipe", name = "tasks-genai", 
 mediapipe-tasks-vision = { group = "com.google.mediapipe", name = "tasks-vision", version.ref = "mediapipeTasksVision" }
 # On-device ML — ML Kit Text Recognition v2 (OCR over a captured frame for the pixel tier).
 mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
+# On-device ML — LiteRT-LM (Gemma 4, the engine on phones without Gemini Nano, and in the background).
+litertlm-android = { group = "com.google.ai.edge.litertlm", name = "litertlm-android", version.ref = "litertlm" }
 
 # Gradle plugin artifacts — compileOnly on the build-logic classpath so convention
 # plugins can apply/configure them.
@@ -159,6 +163,7 @@ android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintPlugin" }

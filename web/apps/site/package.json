@@ -14,8 +14,6 @@
     "test:e2e": "npm run build && npm run build:cloud-stub && playwright test"
   },
   "dependencies": {
-    "@fontsource-variable/eczar": "5.3.0",
-    "@fontsource/mukta": "5.3.0",
     "@munin/ai": "0.1.0",
     "@munin/memory": "0.1.0",
     "@munin/router": "0.1.0",

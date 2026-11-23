@@ -17,6 +17,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@fontsource-variable/newsreader": "5.3.0",
+    "@fontsource-variable/noto-serif-devanagari": "5.3.0",
+    "@fontsource-variable/plus-jakarta-sans": "5.3.0",
     "@munin/ai": "0.1.0",
     "@munin/memory": "0.1.0",
     "@munin/router": "0.1.0",

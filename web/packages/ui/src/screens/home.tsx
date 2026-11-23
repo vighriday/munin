@@ -29,7 +29,12 @@ export function Home({ model }: { readonly model: AppModel }): JSX.Element {
         );
     }
 
-    const revisit = reels.filter((reel) => reel.rewatched || reel.saved).slice(0, RECENT);
+    const recent = reels.slice(0, RECENT);
+    // The shelf below shows what the first one can't, so no reel appears twice on the page.
+    const revisit = reels
+        .slice(RECENT)
+        .filter((reel) => reel.rewatched || reel.saved)
+        .slice(0, RECENT);
     const totals = flightTotals(model.events, model.now());
     const unread = model.unreadReels.length;
     const progress = model.catchUpProgress;
@@ -112,7 +117,7 @@ export function Home({ model }: { readonly model: AppModel }): JSX.Element {
             <section aria-labelledby="recent-heading">
                 <h2 id="recent-heading">Recently watched</h2>
                 <div class="slips" tabIndex={0} role="group" aria-labelledby="recent-heading">
-                    {reels.slice(0, RECENT).map((reel) => (
+                    {recent.map((reel) => (
                         <ReelSlip key={reel.id} reel={reel} />
                     ))}
                 </div>

@@ -1,7 +1,3 @@
-import "@fontsource-variable/eczar/wght.css";
-import "@fontsource/mukta/400.css";
-import "@fontsource/mukta/500.css";
-import "@fontsource/mukta/700.css";
 import "@munin/ui/theme.css";
 
 import { MuninAi, type BudgetStore } from "@munin/ai";

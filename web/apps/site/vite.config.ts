@@ -90,7 +90,8 @@ function serviceWorker(): Plugin {
             const assets = Object.keys(bundle).filter(
                 (file) =>
                     file.startsWith("assets/") &&
-                    (/\.(js|css)$/.test(file) || /(latin|devanagari)-(wght|\d+)-normal-[^/]+\.woff2$/.test(file)),
+                    (/\.(js|css)$/.test(file) ||
+                        /(latin|devanagari)-(wght|opsz)-(normal|italic)-[^/]+\.woff2$/.test(file)),
             );
             const version = createHash("sha256").update(assets.sort().join("\n")).digest("hex").slice(0, 12);
             this.emitFile({

@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import app.munin.core.routing.PrivacyMode
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -120,7 +121,44 @@ class SettingsDataStore
             dataStore.edit { it[MODEL_DOWNLOAD_ON_MOBILE_DATA] = allowed }
         }
 
+        /** How many cloud AI requests were counted on [day], an ISO date. Another day's count is zero. */
+        suspend fun cloudRequestsOn(day: String): Int = dataStore.data.first().cloudRequestsOn(day)
+
+        /**
+         * Counts one cloud AI request on [day] unless [limit] is already reached, in one atomic write, so
+         * concurrent requests can't overrun the budget and the count survives the process dying. Returns
+         * whether the request was counted.
+         */
+        suspend fun reserveCloudRequest(
+            day: String,
+            limit: Int,
+        ): Boolean {
+            var reserved = false
+            dataStore.edit { prefs ->
+                val used = prefs.cloudRequestsOn(day)
+                reserved = used < limit
+                if (reserved) {
+                    prefs[CLOUD_BUDGET_DAY] = day
+                    prefs[CLOUD_BUDGET_USED] = used + 1
+                }
+            }
+            return reserved
+        }
+
+        /** Gives back one request counted on [day], for a call that stayed on the phone after all. */
+        suspend fun releaseCloudRequest(day: String) {
+            dataStore.edit { prefs ->
+                val used = prefs.cloudRequestsOn(day)
+                if (prefs[CLOUD_BUDGET_DAY] == day && used > 0) prefs[CLOUD_BUDGET_USED] = used - 1
+            }
+        }
+
+        private fun Preferences.cloudRequestsOn(day: String): Int =
+            if (this[CLOUD_BUDGET_DAY] == day) this[CLOUD_BUDGET_USED] ?: 0 else 0
+
         private companion object {
+            val CLOUD_BUDGET_DAY = stringPreferencesKey("cloud_budget_day")
+            val CLOUD_BUDGET_USED = intPreferencesKey("cloud_budget_used")
             val CAPTURE_ENABLED = booleanPreferencesKey("capture_enabled")
             val ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
             val DISABLED_SOURCE_APPS = stringSetPreferencesKey("disabled_source_apps")

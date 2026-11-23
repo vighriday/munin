@@ -102,3 +102,16 @@
 # library, and Firebase creates Munin's registrar by the name in the manifest.
 -keep class com.google.firebase.ai.ondevice.FirebaseAIOnDeviceComponent { <init>(); }
 -keep class app.munin.core.ai.ondevice.MuninOnDeviceRegistrar { <init>(); }
+
+# Gemini Nano's structured output finds each output's generated companion by the output class's own name,
+# and fills it through its members, so neither may be renamed.
+-keep class app.munin.core.ai.inference.CardDraft* { *; }
+-keep class app.munin.core.ai.inference.ReelSummary* { *; }
+-keep class app.munin.core.ai.inference.Translation* { *; }
+-keep class app.munin.core.ai.inference.SensitivityVerdict* { *; }
+-keep class app.munin.core.ai.inference.QueryPlan* { *; }
+-keep class app.munin.core.ai.inference.QuizItem* { *; }
+-keep class app.munin.core.ai.inference.TopicPoint* { *; }
+-keep class app.munin.core.ai.inference.TopicDigest* { *; }
+-keep class app.munin.core.ai.inference.FrameNote* { *; }
+-keep enum app.munin.core.ai.inference.TimeWindow { *; }

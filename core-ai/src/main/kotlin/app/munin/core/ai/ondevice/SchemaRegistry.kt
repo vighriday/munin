@@ -1,5 +1,6 @@
 package app.munin.core.ai.ondevice
 
+import app.munin.core.ai.inference.AiTasks
 import com.google.firebase.ai.type.JsonSchema
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
@@ -15,13 +16,18 @@ import kotlin.reflect.KClass
 
 /**
  * The schemas behind Firebase AI Logic's `generateObject` on Gemma. The SDK hands the on-device model
- * only the target class, so every structured output Munin uses is registered here with its schema.
+ * only the target class, so every structured output Munin uses is registered here with its schema, as
+ * soon as the registry exists.
  */
 @Singleton
 class SchemaRegistry
     @Inject
     constructor() {
         private val entries = ConcurrentHashMap<KClass<*>, SchemaEntry<*>>()
+
+        init {
+            AiTasks.registerSchemas(this)
+        }
 
         fun <T : Any> register(schema: JsonSchema<T>) {
             entries[schema.clazz] = SchemaEntry(schema.clazz, JsonSchemaEncoder.encode(schema), schema.getSerializer())

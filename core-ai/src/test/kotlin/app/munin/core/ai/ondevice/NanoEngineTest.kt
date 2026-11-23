@@ -68,7 +68,7 @@ class NanoEngineTest {
     @Test
     fun `availability reflects aicore, quota and the remote switch`() =
         runTest {
-            val model = FakeEngine(EngineKind.NANO, status = OnDeviceModelStatusInterop.AVAILABLE)
+            val model = FakeEngine(EngineKind.NANO_STABLE, status = OnDeviceModelStatusInterop.AVAILABLE)
             var enabled = true
             val clock = MutableClock(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC)
             val quota = NanoQuotaTracker(clock)
@@ -94,15 +94,20 @@ class NanoEngineTest {
     fun `the model id names nano even when aicore cannot say which version`() =
         runTest {
             val clock = MutableClock(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC)
-            val named = NanoEngine(FakeEngine(EngineKind.NANO), NanoQuotaTracker(clock), enabled = { true })
+            val named =
+                NanoEngine(
+                    FakeEngine(EngineKind.NANO_STABLE, baseModelName = "nano-v3"),
+                    NanoQuotaTracker(clock),
+                    enabled = { true },
+                )
             val unnamed =
                 NanoEngine(
-                    FakeEngine(EngineKind.NANO, nameFailure = IllegalStateException("no name")),
+                    FakeEngine(EngineKind.NANO_STABLE, nameFailure = IllegalStateException("no name")),
                     NanoQuotaTracker(clock),
                     enabled = { true },
                 )
 
-            assertThat(named.modelId()).isEqualTo("gemini-nano:fake-nano")
+            assertThat(named.modelId()).isEqualTo("gemini-nano:nano-v3")
             assertThat(unnamed.modelId()).isEqualTo("gemini-nano")
         }
 

@@ -37,6 +37,7 @@ internal data class EngineCandidate(
 /**
  * Puts the engines that can serve a request in the order to try them:
  *  - Gemini Nano needs the app in the foreground, and comes first for the languages it is validated for.
+ *    Its configurations are tried best first: Nano 4 Full, Nano 4 Fast, then the stable model.
  *  - For any other language Gemma comes first, and Nano remains as a best effort.
  *  - A MediaPipe Gemma model the user installed by hand is used only when no LiteRT-LM model is ready.
  *
@@ -55,9 +56,12 @@ internal object EngineSelector {
                 ?.takeIf { it.availability.usable && imageCount <= it.maxImages }
                 ?.kind
 
-        val nano = usable(EngineKind.NANO).takeIf { foreground }
-        val gemma = usable(EngineKind.GEMMA_LITERTLM) ?: usable(EngineKind.GEMMA_MEDIAPIPE)
-        val nanoFirst = language?.nanoValidated != false || gemma == null
-        return if (nanoFirst) listOfNotNull(nano, gemma) else listOfNotNull(gemma, nano)
+        val nano = if (foreground) NANO_ORDER.mapNotNull(::usable) else emptyList()
+        val gemma = listOfNotNull(usable(EngineKind.GEMMA_LITERTLM) ?: usable(EngineKind.GEMMA_MEDIAPIPE))
+        val nanoFirst = language?.nanoValidated != false || gemma.isEmpty()
+        return if (nanoFirst) nano + gemma else gemma + nano
     }
+
+    private val NANO_ORDER =
+        listOf(EngineKind.NANO_PREVIEW_FULL, EngineKind.NANO_PREVIEW_FAST, EngineKind.NANO_STABLE)
 }

@@ -36,7 +36,7 @@ class MuninOnDeviceModelTest {
     @Test
     fun `the best engine serves and the response names it`() =
         runTest {
-            val nano = FakeEngine(EngineKind.NANO)
+            val nano = FakeEngine(EngineKind.NANO_STABLE)
             val gemma = FakeEngine(EngineKind.GEMMA_LITERTLM)
             val routing = RoutingContext("r1")
 
@@ -45,7 +45,7 @@ class MuninOnDeviceModelTest {
             assertThat(response.text()).isEqualTo("answer from ${nano.id}")
             assertThat(response.modelVersion).isEqualTo(nano.id)
             assertThat(gemma.calls).isEqualTo(0)
-            assertThat(routing.served?.engine).isEqualTo(EngineKind.NANO)
+            assertThat(routing.served?.engine).isEqualTo(EngineKind.NANO_STABLE)
             assertThat(routing.served?.modelId).isEqualTo(nano.id)
         }
 
@@ -54,7 +54,7 @@ class MuninOnDeviceModelTest {
         runTest {
             val nano =
                 FakeEngine(
-                    EngineKind.NANO,
+                    EngineKind.NANO_STABLE,
                     failures =
                         failures(
                             AttemptOutcome.BUSY,
@@ -84,7 +84,7 @@ class MuninOnDeviceModelTest {
     @Test
     fun `busy that clears stays on the same engine`() =
         runTest {
-            val nano = FakeEngine(EngineKind.NANO, failures = failures(AttemptOutcome.BUSY))
+            val nano = FakeEngine(EngineKind.NANO_STABLE, failures = failures(AttemptOutcome.BUSY))
             val gemma = FakeEngine(EngineKind.GEMMA_LITERTLM)
 
             val response = model(nano, gemma).generateContent(request)
@@ -97,7 +97,7 @@ class MuninOnDeviceModelTest {
     @Test
     fun `a quota error marks the engine and moves on without waiting`() =
         runTest {
-            val nano = FakeEngine(EngineKind.NANO, failures = failures(AttemptOutcome.QUOTA_EXHAUSTED))
+            val nano = FakeEngine(EngineKind.NANO_STABLE, failures = failures(AttemptOutcome.QUOTA_EXHAUSTED))
             val gemma = FakeEngine(EngineKind.GEMMA_LITERTLM)
 
             val response = model(nano, gemma).generateContent(request)
@@ -111,7 +111,7 @@ class MuninOnDeviceModelTest {
     @Test
     fun `every engine failing reports not available with the last cause`() =
         runTest {
-            val nano = FakeEngine(EngineKind.NANO, failures = failures(AttemptOutcome.FAILED))
+            val nano = FakeEngine(EngineKind.NANO_STABLE, failures = failures(AttemptOutcome.FAILED))
             val gemma = FakeEngine(EngineKind.GEMMA_LITERTLM, failures = failures(AttemptOutcome.UNAVAILABLE))
             val routing = RoutingContext("r1")
 
@@ -124,7 +124,7 @@ class MuninOnDeviceModelTest {
             assertThat((root as FakeFailure).outcome).isEqualTo(AttemptOutcome.UNAVAILABLE)
             assertThat(routing.served).isNull()
             assertThat(routing.trace.map { it.engine })
-                .containsExactly(EngineKind.NANO, EngineKind.GEMMA_LITERTLM)
+                .containsExactly(EngineKind.NANO_STABLE, EngineKind.GEMMA_LITERTLM)
                 .inOrder()
         }
 
@@ -132,7 +132,7 @@ class MuninOnDeviceModelTest {
     fun `the trace never carries the failure's message`() =
         runTest {
             val secret = IllegalStateException("prompt text about my health")
-            val nano = FakeEngine(EngineKind.NANO, failures = ArrayDeque(listOf(secret)))
+            val nano = FakeEngine(EngineKind.NANO_STABLE, failures = ArrayDeque(listOf(secret)))
             val gemma = FakeEngine(EngineKind.GEMMA_LITERTLM)
             val routing = RoutingContext("r1")
 
@@ -144,7 +144,7 @@ class MuninOnDeviceModelTest {
     @Test
     fun `no usable engine is reported before any call`() =
         runTest {
-            val nano = FakeEngine(EngineKind.NANO, available = EngineAvailability.ABSENT)
+            val nano = FakeEngine(EngineKind.NANO_STABLE, available = EngineAvailability.ABSENT)
             val subject = model(nano)
 
             assertThat(subject.isAvailable()).isFalse()
@@ -157,13 +157,13 @@ class MuninOnDeviceModelTest {
     @Test
     fun `nano is not available in the background without gemma`() =
         runTest {
-            assertThat(model(FakeEngine(EngineKind.NANO), foreground = false).isAvailable()).isFalse()
+            assertThat(model(FakeEngine(EngineKind.NANO_STABLE), foreground = false).isAvailable()).isFalse()
         }
 
     @Test
     fun `objects go through the same selection`() =
         runTest {
-            val nano = FakeEngine(EngineKind.NANO, available = EngineAvailability.EXHAUSTED)
+            val nano = FakeEngine(EngineKind.NANO_STABLE, available = EngineAvailability.EXHAUSTED)
             val gemma = FakeEngine(EngineKind.GEMMA_LITERTLM)
             val routing = RoutingContext("r1")
 
@@ -176,7 +176,7 @@ class MuninOnDeviceModelTest {
     @Test
     fun `the router's language outranks the prompt's own text`() =
         runTest {
-            val nano = FakeEngine(EngineKind.NANO)
+            val nano = FakeEngine(EngineKind.NANO_STABLE)
             val gemma = FakeEngine(EngineKind.GEMMA_LITERTLM)
             // The prompt's instructions are English, but the caption inside it is Hindi.
             val routing = RoutingContext("r1", language = DetectedLanguage.of("hi"))
@@ -189,7 +189,7 @@ class MuninOnDeviceModelTest {
     @Test
     fun `a stream fails over before its first chunk`() =
         runTest {
-            val nano = FakeEngine(EngineKind.NANO, failures = failures(AttemptOutcome.FAILED))
+            val nano = FakeEngine(EngineKind.NANO_STABLE, failures = failures(AttemptOutcome.FAILED))
             val gemma = FakeEngine(EngineKind.GEMMA_LITERTLM)
             val routing = RoutingContext("r1")
 
@@ -205,7 +205,7 @@ class MuninOnDeviceModelTest {
     @Test
     fun `a stream retries while busy`() =
         runTest {
-            val nano = FakeEngine(EngineKind.NANO, failures = failures(AttemptOutcome.BUSY))
+            val nano = FakeEngine(EngineKind.NANO_STABLE, failures = failures(AttemptOutcome.BUSY))
             val gemma = FakeEngine(EngineKind.GEMMA_LITERTLM)
 
             val chunks = model(nano, gemma).generateContentStream(request).toList()
@@ -220,7 +220,7 @@ class MuninOnDeviceModelTest {
         runTest {
             val nano =
                 FakeEngine(
-                    EngineKind.NANO,
+                    EngineKind.NANO_STABLE,
                     failures = failures(AttemptOutcome.FAILED),
                     streamedBeforeFailure = 1,
                 )
@@ -241,7 +241,7 @@ class MuninOnDeviceModelTest {
 
     @Test
     fun `a failure in the collector is not mistaken for an engine failure`() {
-        val nano = FakeEngine(EngineKind.NANO)
+        val nano = FakeEngine(EngineKind.NANO_STABLE)
         val gemma = FakeEngine(EngineKind.GEMMA_LITERTLM)
 
         assertThrows(IllegalArgumentException::class.java) {
@@ -258,7 +258,7 @@ class MuninOnDeviceModelTest {
     @Test
     fun `concurrent requests keep separate traces`() =
         runTest {
-            val nano = FakeEngine(EngineKind.NANO, failures = failures(AttemptOutcome.BUSY))
+            val nano = FakeEngine(EngineKind.NANO_STABLE, failures = failures(AttemptOutcome.BUSY))
             val gemma = FakeEngine(EngineKind.GEMMA_LITERTLM)
             val subject = model(nano, gemma)
             val first = RoutingContext("first")
@@ -269,14 +269,14 @@ class MuninOnDeviceModelTest {
             a.await()
             b.await()
 
-            assertThat(first.trace.map { it.engine }.toSet()).containsExactly(EngineKind.NANO)
+            assertThat(first.trace.map { it.engine }.toSet()).containsExactly(EngineKind.NANO_STABLE)
             assertThat(second.trace.map { it.engine }).containsExactly(EngineKind.GEMMA_LITERTLM)
         }
 
     @Test
     fun `status is ready if any engine is, otherwise the most hopeful`() =
         runTest {
-            val nano = FakeEngine(EngineKind.NANO, status = OnDeviceModelStatusInterop.DOWNLOADABLE)
+            val nano = FakeEngine(EngineKind.NANO_STABLE, status = OnDeviceModelStatusInterop.DOWNLOADABLE)
             val gemma = FakeEngine(EngineKind.GEMMA_LITERTLM, status = OnDeviceModelStatusInterop.AVAILABLE)
             assertThat(model(nano, gemma).checkStatus()).isEqualTo(OnDeviceModelStatusInterop.AVAILABLE)
 
@@ -293,7 +293,7 @@ class MuninOnDeviceModelTest {
     @Test
     fun `download goes to the engine that can be downloaded`() =
         runTest {
-            val nano = FakeEngine(EngineKind.NANO, status = OnDeviceModelStatusInterop.UNAVAILABLE)
+            val nano = FakeEngine(EngineKind.NANO_STABLE, status = OnDeviceModelStatusInterop.UNAVAILABLE)
             val gemma = FakeEngine(EngineKind.GEMMA_LITERTLM, status = OnDeviceModelStatusInterop.DOWNLOADABLE)
 
             model(nano, gemma).download().toList()
@@ -305,7 +305,7 @@ class MuninOnDeviceModelTest {
     @Test
     fun `download with nothing to fetch fails clearly`() =
         runTest {
-            val nano = FakeEngine(EngineKind.NANO, status = OnDeviceModelStatusInterop.AVAILABLE)
+            val nano = FakeEngine(EngineKind.NANO_STABLE, status = OnDeviceModelStatusInterop.AVAILABLE)
 
             val thrown = runCatching { model(nano).download().toList() }.exceptionOrNull()
 

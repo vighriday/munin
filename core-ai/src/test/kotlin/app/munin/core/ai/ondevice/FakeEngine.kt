@@ -27,12 +27,18 @@ internal class FakeEngine(
     private val failures: ArrayDeque<Throwable> = ArrayDeque(),
     private val streamedBeforeFailure: Int = 0,
     private val nameFailure: Throwable? = null,
+    /** What AICore would report as the base model; defaults to [id]. */
+    private val baseModelName: String? = null,
+    /** What `generateObject` returns; defaults to a string naming this engine. */
+    private val objectAnswer: Any? = null,
 ) : SlotEngine {
     var calls = 0
         private set
     var quotaExhausted = false
         private set
     var downloads = 0
+        private set
+    var statusChecks = 0
         private set
 
     val id: String = "fake-${kind.name.lowercase()}"
@@ -67,7 +73,7 @@ internal class FakeEngine(
     ): GenerateObjectResponse<T> {
         calls++
         failures.removeFirstOrNull()?.let { throw it }
-        return GenerateObjectResponse("object from $id" as T)
+        return GenerateObjectResponse((objectAnswer ?: "object from $id") as T)
     }
 
     override suspend fun countTokens(request: GenerateContentRequest) = CountTokensResponse(TOKENS)
@@ -84,13 +90,16 @@ internal class FakeEngine(
             emit(answer("second from $id"))
         }
 
-    override suspend fun getBaseModelName(): String = nameFailure?.let { throw it } ?: id
+    override suspend fun getBaseModelName(): String = nameFailure?.let { throw it } ?: baseModelName ?: id
 
     override suspend fun getTokenLimit(): Int = TOKEN_LIMIT
 
     override suspend fun warmup() = Unit
 
-    override suspend fun checkStatus(): OnDeviceModelStatusInterop = status
+    override suspend fun checkStatus(): OnDeviceModelStatusInterop {
+        statusChecks++
+        return status
+    }
 
     override fun download(): Flow<DownloadStatusInterop> =
         flow {

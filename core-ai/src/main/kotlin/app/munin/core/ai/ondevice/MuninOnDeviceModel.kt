@@ -63,14 +63,17 @@ internal class MuninOnDeviceModel(
             val order = engineOrder(request, routing?.language)
             if (order.isEmpty()) throw noEngine(cause = null)
             var failure: Throwable? = null
+            var nanoRefused = false
             for (engine in order) {
+                if (nanoRefused && engine.kind.isNano) continue
                 val end = streamWithBackoff(engine, request, routing)
                 if (end == null) {
                     routing?.record(EngineAttempt(engine.kind, AttemptOutcome.SERVED, engine.modelId()))
                     return@flow
                 }
-                note(engine, end.error, routing)
+                val outcome = note(engine, end.error, routing)
                 if (end.emitted) throw end.error
+                nanoRefused = nanoRefused || refusesEveryNano(engine, outcome)
                 failure = end.error
             }
             throw noEngine(failure)
@@ -110,7 +113,9 @@ internal class MuninOnDeviceModel(
         val order = engineOrder(request, routing?.language)
         if (order.isEmpty()) throw noEngine(cause = null)
         var failure: Throwable? = null
+        var nanoRefused = false
         for (engine in order) {
+            if (nanoRefused && engine.kind.isNano) continue
             try {
                 val result = withBusyBackoff(engine, routing) { call(engine) }
                 routing?.record(EngineAttempt(engine.kind, AttemptOutcome.SERVED, engine.modelId()))
@@ -118,12 +123,22 @@ internal class MuninOnDeviceModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                note(engine, e, routing)
+                nanoRefused = nanoRefused || refusesEveryNano(engine, note(engine, e, routing))
                 failure = e
             }
         }
         throw noEngine(failure)
     }
+
+    /**
+     * AICore applies its rate limit, daily quota and background block to the app rather than to one
+     * model, so another Nano configuration would only be refused the same way, after another round of
+     * backoff. The request moves straight to Gemma.
+     */
+    private fun refusesEveryNano(
+        engine: SlotEngine,
+        outcome: AttemptOutcome,
+    ): Boolean = engine.kind.isNano && outcome in APP_WIDE_REFUSALS
 
     private suspend fun <R> withBusyBackoff(
         engine: SlotEngine,
@@ -189,10 +204,11 @@ internal class MuninOnDeviceModel(
         engine: SlotEngine,
         failure: Throwable,
         routing: RoutingContext?,
-    ) {
+    ): AttemptOutcome {
         val outcome = engine.classify(failure)
         if (outcome == AttemptOutcome.QUOTA_EXHAUSTED) engine.onQuotaExhausted()
         routing?.record(EngineAttempt(engine.kind, outcome, detail = failure.typeName()))
+        return outcome
     }
 
     private suspend fun firstEngine(): SlotEngine =
@@ -202,11 +218,16 @@ internal class MuninOnDeviceModel(
         request: GenerateContentRequest?,
         language: DetectedLanguage?,
     ): List<SlotEngine> {
-        val candidates = engines.map { EngineCandidate(it.kind, it.availability(), it.maxImages) }
+        // Nano can't run in the background, so AICore isn't asked about its configurations there.
+        val inForeground = foreground()
+        val candidates =
+            engines
+                .filter { inForeground || !it.kind.isNano }
+                .map { EngineCandidate(it.kind, it.availability(), it.maxImages) }
         val order =
             EngineSelector.order(
                 candidates = candidates,
-                foreground = foreground(),
+                foreground = inForeground,
                 // The router knows the language of the data; without it, read the request's own text.
                 language = language ?: request?.let { LanguageDetector.detect(it.text()) },
                 imageCount = request?.parts?.count { it is ImagePart } ?: 0,
@@ -234,6 +255,9 @@ internal class MuninOnDeviceModel(
     internal companion object {
         /** Pauses between attempts while AICore reports it is busy. */
         val BUSY_BACKOFF_MS = longArrayOf(200, 800, 2_000)
+
+        private val APP_WIDE_REFUSALS =
+            setOf(AttemptOutcome.BUSY, AttemptOutcome.QUOTA_EXHAUSTED, AttemptOutcome.BLOCKED_IN_BACKGROUND)
 
         private val STATUS_PREFERENCE =
             listOf(

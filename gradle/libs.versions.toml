@@ -95,6 +95,7 @@ firebase-appcheck-debug = { group = "com.google.firebase", name = "firebase-appc
 firebase-appcheck-playintegrity = { group = "com.google.firebase", name = "firebase-appcheck-playintegrity" }
 firebase-config = { group = "com.google.firebase", name = "firebase-config" }
 firebase-ai = { group = "com.google.firebase", name = "firebase-ai" }
+firebase-ai-ksp-processor = { group = "com.google.firebase", name = "firebase-ai-ksp-processor" }
 firebase-ai-ondevice = { group = "com.google.firebase", name = "firebase-ai-ondevice", version.ref = "firebaseAiOndevice" }
 firebase-ai-ondevice-interop = { group = "com.google.firebase", name = "firebase-ai-ondevice-interop", version.ref = "firebaseAiOndevice" }
 mlkit-genai-common = { group = "com.google.mlkit", name = "genai-common", version.ref = "mlkitGenai" }

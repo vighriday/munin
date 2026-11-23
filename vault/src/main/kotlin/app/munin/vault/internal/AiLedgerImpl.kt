@@ -6,6 +6,7 @@ import app.munin.core.database.dao.AiEventDao
 import app.munin.core.database.entity.AiEventEntity
 import app.munin.core.routing.AiLedger
 import app.munin.core.routing.LedgerEntry
+import app.munin.core.routing.LedgerFinish
 import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 
@@ -28,6 +29,28 @@ internal class AiLedgerImpl
             } catch (e: Exception) {
                 logger.w(TAG, "The AI ledger could not store an event: ${e::class.java.simpleName}")
                 null
+            }
+
+        override suspend fun finish(
+            rowId: Long,
+            result: LedgerFinish,
+        ): Boolean =
+            try {
+                dao.finish(
+                    seq = rowId,
+                    outcome = result.outcome.name,
+                    engine = result.engine?.name,
+                    modelId = result.modelId,
+                    inferenceMode = result.inferenceMode,
+                    reasonCodes = result.reasons.joinToString(REASON_SEPARATOR) { it.name },
+                    latencyMs = result.latencyMs,
+                    stayedOnDevice = result.stayedOnDevice,
+                ) == 1
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.w(TAG, "The AI ledger could not complete an event: ${e::class.java.simpleName}")
+                false
             }
 
         private fun LedgerEntry.toEntity(now: Long) =

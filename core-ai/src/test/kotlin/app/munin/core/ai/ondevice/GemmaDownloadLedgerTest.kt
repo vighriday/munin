@@ -17,6 +17,7 @@ import app.munin.core.model.ResolvedDeviceProfile
 import app.munin.core.routing.AiLedger
 import app.munin.core.routing.LedgerEntry
 import app.munin.core.routing.LedgerEventKind
+import app.munin.core.routing.LedgerFinish
 import app.munin.core.routing.PrivacyMode
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
@@ -58,13 +59,19 @@ class GemmaDownloadLedgerTest {
     private val rows = mutableListOf<LedgerEntry>()
     private var ledgerWorks = true
     private val ledger =
-        AiLedger { entry ->
-            if (ledgerWorks) {
-                rows += entry
-                rows.size.toLong()
-            } else {
-                null
-            }
+        object : AiLedger {
+            override suspend fun record(entry: LedgerEntry): Long? =
+                if (ledgerWorks) {
+                    rows += entry
+                    rows.size.toLong()
+                } else {
+                    null
+                }
+
+            override suspend fun finish(
+                rowId: Long,
+                result: LedgerFinish,
+            ): Boolean = ledgerWorks
         }
 
     private val manager by lazy { GemmaModelManager(context, midTier, settings, ledger) }

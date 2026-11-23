@@ -100,5 +100,34 @@ class KeywordSensitivityClassifierTest {
     fun `a classifier covers no language unless it says so`() {
         val lambdaClassifier = SensitivityClassifier { SensitivityCategory.NONE }
         assertThat(lambdaClassifier.covers("en")).isFalse()
+        assertThat(lambdaClassifier.reads("the text", "en")).isFalse()
+    }
+
+    @Test
+    fun `english counts as read only with english words in it`() {
+        assertThat(classifier.reads("This is the dal that you can make at home", "en")).isTrue()
+        // The language detector calls any Latin text English, so these must not pass as screened.
+        assertThat(classifier.reads("Ich habe Krebs, was soll ich essen?", "en")).isFalse()
+        assertThat(classifier.reads("Je vis seule depuis deux ans, voici mon quotidien", "en")).isFalse()
+    }
+
+    @Test
+    fun `one english word in a long foreign sentence doesn't vouch for it`() {
+        val mostlyGerman = "the Ich habe seit zwei Jahren eine schwere Krankheit und weiss nicht weiter"
+
+        assertThat(classifier.reads(mostlyGerman, "en")).isFalse()
+    }
+
+    @Test
+    fun `hindi, hinglish and spanish are read from their detected language`() {
+        assertThat(classifier.reads("आज दाल बनाओ", "hi")).isTrue()
+        assertThat(classifier.reads("aaj ghar pe dal banao", "hi-Latn")).isTrue()
+        assertThat(classifier.reads("una receta fácil de pollo", "es")).isTrue()
+    }
+
+    @Test
+    fun `a language outside the lexicons is never read`() {
+        assertThat(classifier.reads("오늘의 간단한 김치찌개", "ko")).isFalse()
+        assertThat(classifier.reads("something", "und")).isFalse()
     }
 }

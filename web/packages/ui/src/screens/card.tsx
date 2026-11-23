@@ -313,16 +313,18 @@ export function CardScreen({ model, id }: { readonly model: AppModel; readonly i
             <p class="breadcrumb">
                 <AppLink href="/cards">Cards</AppLink>
             </p>
-            <KindLabel kind={content.kind} />
-            <PageTitle>
-                <span lang={htmlLang(reel.language)}>{content.title}</span>
-            </PageTitle>
-            <p class="card-meta">
-                {reel.creator}
-                {reel.saved && <span class="tag">Saved</span>}
-                {reel.rewatched && <span class="tag">Watched twice</span>}
-                <span class="tag">Sample</span>
-            </p>
+            <div class="card-head">
+                <KindLabel kind={content.kind} />
+                <PageTitle>
+                    <span lang={htmlLang(reel.language)}>{content.title}</span>
+                </PageTitle>
+                <p class="card-meta">
+                    {reel.creator}
+                    {reel.saved && <span class="tag">Saved</span>}
+                    {reel.rewatched && <span class="tag">Watched twice</span>}
+                    <span class="tag">Sample</span>
+                </p>
+            </div>
             {isSensitive(reel) && (
                 <Notice>
                     <p class="with-icon">

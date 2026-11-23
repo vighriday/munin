@@ -45,7 +45,7 @@ export function Home({ model }: { readonly model: AppModel }): JSX.Element {
         <main id="main" class="page">
             <section class="hero">
                 <h1 ref={heading} tabIndex={-1}>
-                    Your scroll, remembered.
+                    Your scroll, <em class="title-word">remembered.</em>
                 </h1>
                 <form class="ask-box" role="search" onSubmit={submit}>
                     <label class="visually-hidden" htmlFor="home-question">

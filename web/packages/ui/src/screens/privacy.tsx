@@ -323,7 +323,7 @@ function Engines({ model }: { readonly model: AppModel }): JSX.Element {
                     </h3>
                     <GemmaPanel model={model} engines={engines} />
                 </article>
-                <article class="engine">
+                <article class="engine engine-cloud">
                     <h3>
                         <Icon name="cloud" /> Gemini in the cloud
                     </h3>

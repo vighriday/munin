@@ -28,7 +28,9 @@ export function FirstRun({ model }: { readonly model: AppModel }): JSX.Element {
                 <span class="first-run-mark">
                     <RavenMark size={72} />
                 </span>
-                <h1>Your scroll, remembered.</h1>
+                <h1>
+                    Your scroll, <em class="title-word">remembered.</em>
+                </h1>
                 <p class="lead">
                     Munin keeps the short videos you watch as a private memory you can search, quiz yourself on and read
                     back. Each AI request goes only where its data is allowed to go, and every one that leaves this

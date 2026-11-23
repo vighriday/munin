@@ -16,6 +16,9 @@ fun lib(alias: String) = versionCatalog.findLibrary(alias).get()
 android {
     namespace = "app.munin.core.ai"
 
+    // The prompts and schemas shared with the web app, read from their one home in the repository.
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("shared/prompts"))
+
     testOptions {
         // Firebase finds its components through manifest meta-data, which Robolectric merges only when
         // the Android resources are included.
@@ -46,6 +49,9 @@ dependencies {
     implementation(lib("work-runtime-ktx"))
     implementation(lib("hilt-work"))
     ksp(lib("hilt-ext-compiler"))
+    // Generates the schemas behind structured output, for the cloud, Gemini Nano and Gemma alike.
+    ksp(platform(lib("firebase-bom")))
+    ksp(lib("firebase-ai-ksp-processor"))
     implementation(lib("kotlinx-coroutines-play-services"))
 
     testImplementation(project(":core-testing"))

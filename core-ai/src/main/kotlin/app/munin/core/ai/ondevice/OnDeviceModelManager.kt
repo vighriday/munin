@@ -63,14 +63,22 @@ class OnDeviceModelManager
                     onDeviceConfig =
                         OnDeviceConfig(
                             mode = InferenceMode.ONLY_ON_DEVICE,
-                            modelOption = OnDeviceModelOption.STABLE,
+                            modelOption = OnDeviceModelOption.PREVIEW,
                         ),
                 ).onDeviceExtension
         }
 
+        /**
+         * The Nano to report, preferring Nano 4. A phone that could fetch Nano 4 reports the download, even
+         * while the stable model runs, except in Sealed mode, where nothing can be fetched and the model
+         * that runs is the whole story.
+         */
         suspend fun nanoStatus(): NanoStatus =
             try {
-                bridge.nanoStatus()
+                val status = bridge.nanoStatus()
+                val cannotFetch =
+                    status == NanoStatus.DOWNLOADABLE && settings.privacyMode.first() == PrivacyMode.SEALED
+                if (cannotFetch && bridge.nanoRunsNow()) NanoStatus.READY else status
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -78,7 +86,10 @@ class OnDeviceModelManager
                 NanoStatus.UNAVAILABLE
             }
 
-        /** Starts the download and reports it. Ends with [NanoDownload.Completed] or a failure state. */
+        /**
+         * Starts the download of the best Nano AICore can fetch, Nano 4 first, and reports it. Ends with
+         * [NanoDownload.Completed] or a failure state.
+         */
         fun downloadNano(): Flow<NanoDownload> =
             flow {
                 if (settings.privacyMode.first() == PrivacyMode.SEALED) {
@@ -90,7 +101,8 @@ class OnDeviceModelManager
                     emit(NanoDownload.Failed)
                     return@flow
                 }
-                if (ledger.record(LedgerEntry.modelDownload(NANO_MODEL_ID, AICORE_DESTINATION)) == null) {
+                val modelId = bridge.nanoDownloadModelId()
+                if (modelId == null || ledger.record(LedgerEntry.modelDownload(modelId, AICORE_DESTINATION)) == null) {
                     emit(NanoDownload.Failed)
                     return@flow
                 }
@@ -123,7 +135,6 @@ class OnDeviceModelManager
 
             /** Only the cloud uses a model name, and this model has no cloud side. */
             const val ON_DEVICE_MODEL_NAME = "gemini-on-device"
-            const val NANO_MODEL_ID = "gemini-nano"
 
             /** The system service fetches Gemini Nano, so Munin itself never sees a host name. */
             const val AICORE_DESTINATION = "Android AICore"

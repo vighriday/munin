@@ -25,7 +25,7 @@ class EngineSelectorTest {
         EngineSelector.order(
             candidates =
                 listOf(
-                    EngineCandidate(EngineKind.NANO, nano, maxImages = 1),
+                    EngineCandidate(EngineKind.NANO_STABLE, nano, maxImages = 1),
                     EngineCandidate(EngineKind.GEMMA_LITERTLM, gemma, maxImages = 1),
                     EngineCandidate(EngineKind.GEMMA_MEDIAPIPE, mediaPipe, maxImages = 0),
                 ),
@@ -36,12 +36,12 @@ class EngineSelectorTest {
 
     @Test
     fun `nano comes first in the foreground for a validated language`() {
-        assertThat(order()).containsExactly(EngineKind.NANO, EngineKind.GEMMA_LITERTLM).inOrder()
+        assertThat(order()).containsExactly(EngineKind.NANO_STABLE, EngineKind.GEMMA_LITERTLM).inOrder()
     }
 
     @Test
     fun `a request with no language hint treats nano as validated`() {
-        assertThat(order(language = null).first()).isEqualTo(EngineKind.NANO)
+        assertThat(order(language = null).first()).isEqualTo(EngineKind.NANO_STABLE)
     }
 
     @Test
@@ -52,18 +52,18 @@ class EngineSelectorTest {
     @Test
     fun `hindi goes to gemma first and keeps nano as a best effort`() {
         assertThat(order(language = hindi))
-            .containsExactly(EngineKind.GEMMA_LITERTLM, EngineKind.NANO)
+            .containsExactly(EngineKind.GEMMA_LITERTLM, EngineKind.NANO_STABLE)
             .inOrder()
     }
 
     @Test
     fun `hindi on a phone without gemma still uses nano`() {
-        assertThat(order(gemma = ABSENT, language = hindi)).containsExactly(EngineKind.NANO)
+        assertThat(order(gemma = ABSENT, language = hindi)).containsExactly(EngineKind.NANO_STABLE)
     }
 
     @Test
     fun `a busy engine still counts as usable`() {
-        assertThat(order(nano = BUSY).first()).isEqualTo(EngineKind.NANO)
+        assertThat(order(nano = BUSY).first()).isEqualTo(EngineKind.NANO_STABLE)
     }
 
     @Test
@@ -86,7 +86,63 @@ class EngineSelectorTest {
     fun `an engine that cannot take the image is skipped`() {
         assertThat(order(nano = ABSENT, gemma = ABSENT, mediaPipe = READY, images = 1)).isEmpty()
         assertThat(order(images = 2)).isEmpty()
-        assertThat(order(images = 1).first()).isEqualTo(EngineKind.NANO)
+        assertThat(order(images = 1).first()).isEqualTo(EngineKind.NANO_STABLE)
+    }
+
+    private fun ladderOrder(
+        full: EngineAvailability = READY,
+        fast: EngineAvailability = READY,
+        stable: EngineAvailability = READY,
+        gemma: EngineAvailability = READY,
+        foreground: Boolean = true,
+        language: DetectedLanguage? = english,
+    ): List<EngineKind> =
+        EngineSelector.order(
+            // Listed out of order, because the preference must not depend on how engines are passed in.
+            candidates =
+                listOf(
+                    EngineCandidate(EngineKind.GEMMA_LITERTLM, gemma, maxImages = 1),
+                    EngineCandidate(EngineKind.NANO_STABLE, stable, maxImages = 1),
+                    EngineCandidate(EngineKind.NANO_PREVIEW_FAST, fast, maxImages = 1),
+                    EngineCandidate(EngineKind.NANO_PREVIEW_FULL, full, maxImages = 1),
+                ),
+            foreground = foreground,
+            language = language,
+            imageCount = 0,
+        )
+
+    @Test
+    fun `nano configurations go full, fast, stable, then gemma`() {
+        assertThat(ladderOrder())
+            .containsExactly(
+                EngineKind.NANO_PREVIEW_FULL,
+                EngineKind.NANO_PREVIEW_FAST,
+                EngineKind.NANO_STABLE,
+                EngineKind.GEMMA_LITERTLM,
+            ).inOrder()
+    }
+
+    @Test
+    fun `a nano configuration that can't run is left out`() {
+        assertThat(ladderOrder(full = ABSENT, fast = DOWNLOADING))
+            .containsExactly(EngineKind.NANO_STABLE, EngineKind.GEMMA_LITERTLM)
+            .inOrder()
+    }
+
+    @Test
+    fun `no nano configuration runs in the background`() {
+        assertThat(ladderOrder(foreground = false)).containsExactly(EngineKind.GEMMA_LITERTLM)
+    }
+
+    @Test
+    fun `hindi keeps every nano configuration behind gemma`() {
+        assertThat(ladderOrder(language = hindi))
+            .containsExactly(
+                EngineKind.GEMMA_LITERTLM,
+                EngineKind.NANO_PREVIEW_FULL,
+                EngineKind.NANO_PREVIEW_FAST,
+                EngineKind.NANO_STABLE,
+            ).inOrder()
     }
 
     @Test

@@ -13,10 +13,6 @@ import app.munin.core.routing.EngineAvailability
 import com.google.firebase.ai.ondevice.interop.FirebaseAIOnDeviceGenerativeModelFactory
 import com.google.firebase.ai.ondevice.interop.GenerationConfig
 import com.google.firebase.ai.ondevice.interop.GenerativeModel
-import com.google.firebase.ai.ondevice.interop.ModelConfig
-import com.google.firebase.ai.ondevice.interop.ModelPreference
-import com.google.firebase.ai.ondevice.interop.ModelReleaseStage
-import com.google.firebase.ai.ondevice.interop.OnDeviceModelStatusInterop
 import com.google.firebase.components.Component
 import com.google.firebase.components.ComponentRegistrar
 import com.google.firebase.components.Dependency
@@ -25,9 +21,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.CancellationException
 import java.time.Clock
-import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -42,6 +36,17 @@ enum class NanoStatus {
     UNAVAILABLE,
 }
 
+/** What the router needs to know about the on-device engines right now. */
+interface OnDeviceEngineStates {
+    val isForeground: Boolean
+
+    /** The best state among Gemini Nano's configurations. */
+    suspend fun nanoAvailability(): EngineAvailability
+
+    /** The best state among the installed Gemma engines. */
+    suspend fun gemmaAvailability(): EngineAvailability
+}
+
 /** Whether Munin is on screen. Gemini Nano runs only then. */
 @Singleton
 class AppForeground
@@ -54,8 +59,8 @@ class AppForeground
 /**
  * What Munin plugs into Firebase AI Logic's on-device slot: a factory whose models run Gemini Nano through
  * Google's own component, created by name because that class is internal to its library, and Gemma 4 on
- * LiteRT-LM wherever Nano can't serve. Nano stays absent, never a crash, on a phone or build where it
- * cannot load.
+ * LiteRT-LM wherever Nano can't serve. A request tries Gemini Nano 4 Full, Nano 4 Fast, the stable Nano,
+ * then Gemma. Nano stays absent, never a crash, on a phone or build where it cannot load.
  */
 @Singleton
 class OnDeviceBridge
@@ -68,10 +73,7 @@ class OnDeviceBridge
         private val remoteSettings: RemoteSettings,
         private val appForeground: AppForeground,
         private val logger: MuninLogger,
-    ) {
-        private val nanoQuota = NanoQuotaTracker(Clock.systemDefaultZone())
-        private val nanoEngines = ConcurrentHashMap<NanoConfigKey, NanoEngine>()
-
+    ) : OnDeviceEngineStates {
         private val gemma: LiteRtGemmaEngine? =
             ModelCatalog.generativeLlm(deviceProfile.tier)?.let { LiteRtGemmaEngine.create(context, logger, it) }
 
@@ -102,6 +104,13 @@ class OnDeviceBridge
             }
         }
 
+        private val nanoLadder =
+            NanoLadder(
+                component = { googleComponent },
+                quota = NanoQuotaTracker(Clock.systemDefaultZone()),
+                enabled = { remoteSettings.values.value.nanoEnabled },
+            )
+
         /** The factory Firebase AI Logic receives from [MuninOnDeviceRegistrar]. */
         internal val factory: FirebaseAIOnDeviceGenerativeModelFactory =
             object : FirebaseAIOnDeviceGenerativeModelFactory {
@@ -113,7 +122,7 @@ class OnDeviceBridge
 
                 override fun newGenerativeModel(generationConfig: GenerationConfig?): GenerativeModel =
                     MuninOnDeviceModel(
-                        engines = listOfNotNull(nanoEngine(generationConfig)) + gemmaSlots,
+                        engines = nanoLadder.engines(generationConfig) + gemmaSlots,
                         foreground = appForeground::isForeground,
                     )
             }
@@ -124,54 +133,32 @@ class OnDeviceBridge
             mediaPipeGemma?.releaseNativeMemory()
         }
 
-        /** Gemini Nano's state, read from AICore. */
-        suspend fun nanoStatus(): NanoStatus {
-            val engine = nanoEngine(STABLE_CONFIG) ?: return NanoStatus.UNAVAILABLE
-            return when (engine.availability()) {
-                EngineAvailability.READY, EngineAvailability.BUSY -> NanoStatus.READY
-                EngineAvailability.DOWNLOADING -> NanoStatus.DOWNLOADING
-                EngineAvailability.EXHAUSTED -> NanoStatus.EXHAUSTED
-                EngineAvailability.ABSENT ->
-                    if (remoteSettings.values.value.nanoEnabled && engine.isDownloadable()) {
-                        NanoStatus.DOWNLOADABLE
-                    } else {
-                        NanoStatus.UNAVAILABLE
-                    }
-            }
+        override val isForeground: Boolean get() = appForeground.isForeground
+
+        /** Gemini Nano's state, read from AICore across its configurations, preferring Nano 4. */
+        suspend fun nanoStatus(): NanoStatus = nanoLadder.state().status
+
+        override suspend fun nanoAvailability(): EngineAvailability = nanoLadder.state().availability
+
+        override suspend fun gemmaAvailability(): EngineAvailability {
+            val states = gemmaSlots.map { it.availability() }
+            return GEMMA_PREFERENCE.firstOrNull { it in states } ?: EngineAvailability.ABSENT
         }
 
-        private fun nanoEngine(generationConfig: GenerationConfig?): NanoEngine? {
-            val component = googleComponent ?: return null
-            return nanoEngines.getOrPut(NanoConfigKey(generationConfig)) {
-                NanoEngine(
-                    model = component.newGenerativeModel(generationConfig),
-                    quota = nanoQuota,
-                    enabled = { remoteSettings.values.value.nanoEnabled },
-                )
-            }
-        }
+        /** Whether a Nano configuration can answer right now, whatever else could be fetched. */
+        internal suspend fun nanoRunsNow(): Boolean = nanoLadder.state().availability.usable
 
-        private suspend fun NanoEngine.isDownloadable(): Boolean =
-            try {
-                checkStatus() == OnDeviceModelStatusInterop.DOWNLOADABLE
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                false
-            }
-
-        /** ConcurrentHashMap has no null keys, and "no configuration" is a real, distinct configuration. */
-        private data class NanoConfigKey(
-            val config: GenerationConfig?,
-        )
+        /**
+         * The model id of the best Nano configuration AICore can fetch, or null if none can be. It names
+         * the model AICore reports for that configuration, or plain Gemini Nano if it can't say yet.
+         */
+        internal suspend fun nanoDownloadModelId(): String? = nanoLadder.state().downloadTarget?.modelId()
 
         private companion object {
             const val TAG = "OnDeviceBridge"
             const val GOOGLE_COMPONENT = "com.google.firebase.ai.ondevice.FirebaseAIOnDeviceComponent"
             const val MEDIAPIPE_MODEL_ID = "gemma-mediapipe"
-
-            /** The configuration Munin's models use, so status is read for the same model they run. */
-            val STABLE_CONFIG = GenerationConfig(ModelConfig(ModelReleaseStage.STABLE, ModelPreference.FULL))
+            val GEMMA_PREFERENCE = listOf(EngineAvailability.READY, EngineAvailability.DOWNLOADING)
         }
     }
 

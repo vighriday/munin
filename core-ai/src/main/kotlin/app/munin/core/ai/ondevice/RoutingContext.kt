@@ -5,9 +5,22 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
-/** The on-device engines the bridge chooses between. */
-enum class EngineKind {
-    NANO,
+/**
+ * The on-device engines the bridge chooses between. A Nano kind names the configuration asked of AICore,
+ * not the model that answered: AICore may serve a preview request with an older model, so only
+ * [EngineAttempt.modelId] says which model it was.
+ */
+enum class EngineKind(
+    val isNano: Boolean = false,
+) {
+    /** Latest preview model, full capability: Gemini Nano 4 Full where AICore offers it. */
+    NANO_PREVIEW_FULL(isNano = true),
+
+    /** Latest preview model, tuned for speed: Gemini Nano 4 Fast where AICore offers it. */
+    NANO_PREVIEW_FAST(isNano = true),
+
+    /** Latest stable model: Gemini Nano 3 or 2. */
+    NANO_STABLE(isNano = true),
     GEMMA_LITERTLM,
     GEMMA_MEDIAPIPE,
 }

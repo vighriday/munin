@@ -65,7 +65,7 @@ class Tier2Upgrader
                 // generative Gemma once provisioned, at which point an ungrounded/hallucinated summary
                 // would otherwise be stored as fact and surfaced in Recall. If not grounded, drop the
                 // upgrade and keep the prior summary rather than assert something the evidence can't back.
-                if (!CitationVerifier.isGrounded(result.text, evidence)) {
+                if (!CitationVerifier.isSummaryGrounded(result.text, evidence)) {
                     logger.w(TAG, "tier2: generated summary not grounded in evidence → keeping prior summary")
                     return Outcome.UNGROUNDED
                 }

@@ -110,6 +110,79 @@ class AiEventDaoTest {
             )
         }
 
+    private suspend fun finish(
+        seq: Long,
+        stayedOnDevice: Boolean,
+    ) = db.aiEventDao().finish(
+        seq = seq,
+        outcome = "SERVED",
+        engine = if (stayedOnDevice) "NANO" else "CLOUD",
+        modelId = if (stayedOnDevice) "gemini-nano:nano-v4-full" else "gemini-test",
+        inferenceMode = "PREFER_ON_DEVICE",
+        reasonCodes = "ON_DEVICE_PREFERRED",
+        latencyMs = 77,
+        stayedOnDevice = stayedOnDevice,
+    )
+
+    @Test
+    fun `a call served on the device stops counting as a flight and loses its payload`() =
+        runBlocking<Unit> {
+            val dao = db.aiEventDao()
+            val seq = dao.insert(event(at = 5, bytes = 100).copy(outcome = "REQUESTED", engine = null))
+
+            assertThat(finish(seq, stayedOnDevice = true)).isEqualTo(1)
+
+            assertThat(dao.observeFlights(limit = 10).first()).isEmpty()
+            assertThat(dao.observeFlightTotals(sinceMs = 0).first()).isEmpty()
+            assertThat(dao.purgeOnDeviceBefore(cutoffMs = 50)).isEqualTo(1)
+        }
+
+    @Test
+    fun `a finished on-device row keeps no trace of the text`() =
+        runBlocking<Unit> {
+            val dao = db.aiEventDao()
+            val seq = dao.insert(event(at = 5, bytes = 100).copy(outcome = "REQUESTED", engine = null))
+
+            finish(seq, stayedOnDevice = true)
+
+            db.query("SELECT * FROM ai_event WHERE seq = ?", arrayOf(seq)).use { row ->
+                assertThat(row.moveToFirst()).isTrue()
+                assertThat(row.getInt(row.getColumnIndexOrThrow("left_device"))).isEqualTo(0)
+                assertThat(row.isNull(row.getColumnIndexOrThrow("destination"))).isTrue()
+                assertThat(row.isNull(row.getColumnIndexOrThrow("payload"))).isTrue()
+                assertThat(row.getLong(row.getColumnIndexOrThrow("payload_bytes"))).isEqualTo(0)
+                assertThat(row.isNull(row.getColumnIndexOrThrow("payload_sha256"))).isTrue()
+                assertThat(row.getString(row.getColumnIndexOrThrow("engine"))).isEqualTo("NANO")
+                assertThat(row.getString(row.getColumnIndexOrThrow("model_id")))
+                    .isEqualTo("gemini-nano:nano-v4-full")
+                assertThat(row.getLong(row.getColumnIndexOrThrow("latency_ms"))).isEqualTo(77)
+            }
+        }
+
+    @Test
+    fun `a call that reached the cloud keeps its flight and payload`() =
+        runBlocking<Unit> {
+            val dao = db.aiEventDao()
+            val seq = dao.insert(event(at = 5, bytes = 100).copy(outcome = "REQUESTED", engine = null))
+
+            finish(seq, stayedOnDevice = false)
+
+            val flight = dao.observeFlights(limit = 10).first().single()
+            assertThat(flight.outcome).isEqualTo("SERVED")
+            assertThat(flight.engine).isEqualTo("CLOUD")
+            assertThat(flight.leftDevice).isTrue()
+            assertThat(flight.destination).isEqualTo("example.test")
+            assertThat(flight.payload).isEqualTo("caption")
+            assertThat(flight.payloadBytes).isEqualTo(100)
+            assertThat(flight.payloadSha256).isEqualTo("digest")
+        }
+
+    @Test
+    fun `finishing a row that doesn't exist changes nothing`() =
+        runBlocking<Unit> {
+            assertThat(finish(seq = 404, stayedOnDevice = true)).isEqualTo(0)
+        }
+
     @Test
     fun `purging removes old on-device rows and never a flight`() =
         runBlocking<Unit> {

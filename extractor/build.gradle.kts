@@ -22,6 +22,8 @@ dependencies {
     implementation(project(":vault"))
     // The maintenance worker reads the user's retention window.
     implementation(project(":core-datastore"))
+    // The AI service reads sensitivity through an interface this module's classifier implements.
+    implementation(project(":core-routing"))
     implementation(project(":recorder"))
     implementation(project(":observability"))
 

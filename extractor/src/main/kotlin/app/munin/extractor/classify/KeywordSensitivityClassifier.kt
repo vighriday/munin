@@ -33,13 +33,45 @@ class KeywordSensitivityClassifier
 
         override fun covers(languageCode: String): Boolean = languageCode in COVERED_LANGUAGES
 
+        /**
+         * Hindi, Hinglish and Spanish are detected from evidence in the text. English is the detector's
+         * default for any Latin script, so it must show evidence here, or German or French would pass as
+         * screened.
+         */
+        override fun reads(
+            text: String,
+            languageCode: String,
+        ): Boolean = covers(languageCode) && (languageCode != ENGLISH || looksEnglish(text))
+
+        private fun looksEnglish(text: String): Boolean {
+            val words = LETTERS.findAll(text.lowercase()).map { it.value }.toList()
+            val evidence = words.count { it in ENGLISH_EVIDENCE }
+            return evidence > 0 && evidence * WORDS_PER_EVIDENCE >= words.size
+        }
+
         private fun matches(
             folded: String,
             signals: List<Regex>,
         ): Boolean = signals.any { it.containsMatchIn(folded) }
 
         private companion object {
-            val COVERED_LANGUAGES = setOf("en", "hi", "hi-Latn", "es")
+            const val ENGLISH = "en"
+            const val WORDS_PER_EVIDENCE = 8
+            val COVERED_LANGUAGES = setOf(ENGLISH, "hi", "hi-Latn", "es")
+            val LETTERS = Regex("\\p{L}+")
+
+            // Everyday English words that aren't also everyday words in other Latin-script languages. The
+            // language detector calls any Latin text English unless it looks Hinglish or Spanish, so these
+            // are what shows the English lexicon can judge it. The same list as the web app's.
+            val ENGLISH_EVIDENCE =
+                setOf(
+                    "the", "and", "with", "that", "this", "these", "those", "you", "your", "they", "them", "their",
+                    "there", "what", "when", "where", "which", "who", "why", "how", "has", "are", "been", "from",
+                    "about", "would", "could", "should", "can", "just", "like", "than", "then", "some", "because",
+                    "after", "before", "first", "most", "very", "much", "many", "only", "good", "need", "make", "get",
+                    "take", "know", "think", "look", "work", "time", "people", "way", "our", "out", "into", "each",
+                    "every", "here", "does", "did",
+                )
 
             // The Combining Diacritical Marks block: the accents of Latin letters after decomposition.
             // Devanagari's vowel signs and nukta live in their own block and are kept.

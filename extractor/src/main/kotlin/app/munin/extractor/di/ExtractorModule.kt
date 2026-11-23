@@ -12,6 +12,7 @@ import app.munin.core.ml.provision.AssetModelSource
 import app.munin.core.ml.provision.ModelProvisioner
 import app.munin.core.ml.provision.StagedModelSource
 import app.munin.core.model.DeviceProfile
+import app.munin.core.routing.TextSensitivity
 import app.munin.extractor.Extractor
 import app.munin.extractor.classify.KeywordSensitivityClassifier
 import app.munin.extractor.classify.SensitivityClassifier
@@ -56,6 +57,10 @@ internal abstract class ExtractorModule {
     @Binds
     @Singleton
     abstract fun sensitivityClassifier(impl: KeywordSensitivityClassifier): SensitivityClassifier
+
+    /** The same classifier, for the AI service in `core-ai`, which doesn't depend on this module. */
+    @Binds
+    abstract fun textSensitivity(classifier: SensitivityClassifier): TextSensitivity
 
     @Binds
     @IntoSet

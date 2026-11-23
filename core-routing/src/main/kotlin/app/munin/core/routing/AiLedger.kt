@@ -52,6 +52,12 @@ enum class LedgerOutcome {
     REQUESTED,
     SERVED,
     FAILED,
+
+    /** The rules gave an interim answer and the work waits for the app to be open. */
+    DEFERRED,
+
+    /** Excluded content: nothing processed it. */
+    REFUSED,
 }
 
 /** The exact text that left the phone, with its size in bytes and its SHA-256 digest. */
@@ -104,10 +110,31 @@ data class LedgerEntry(
 }
 
 /**
+ * How a call that was recorded before it ran ended. [stayedOnDevice] means an on-device engine answered
+ * and nothing was sent, so the row stops counting as a request that left and its stored payload is
+ * erased. Otherwise the row keeps its destination and payload, because the data may have left.
+ */
+data class LedgerFinish(
+    val outcome: LedgerOutcome,
+    val engine: AiEngine?,
+    val modelId: String?,
+    val inferenceMode: String?,
+    val reasons: List<ReasonCode>,
+    val latencyMs: Long,
+    val stayedOnDevice: Boolean,
+)
+
+/**
  * The record of what Munin's AI did and of everything that left the phone. A request that leaves the
  * phone is recorded first, and a request the ledger can't record is not sent, so the record has no gaps.
  */
-fun interface AiLedger {
+interface AiLedger {
     /** Stores [entry] and returns its row id, or null if it could not be stored. */
     suspend fun record(entry: LedgerEntry): Long?
+
+    /** Completes the row [rowId] with how the call ended. Returns false if it could not be stored. */
+    suspend fun finish(
+        rowId: Long,
+        result: LedgerFinish,
+    ): Boolean
 }

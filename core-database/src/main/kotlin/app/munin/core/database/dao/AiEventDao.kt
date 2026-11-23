@@ -14,6 +14,32 @@ interface AiEventDao {
     @Insert
     suspend fun insert(event: AiEventEntity): Long
 
+    /**
+     * Completes a row written before its request ran. With [stayedOnDevice] an on-device engine answered
+     * and nothing was sent, so the row stops counting as a flight and its stored payload is erased.
+     * Returns how many rows changed.
+     */
+    @Query(
+        "UPDATE ai_event SET outcome = :outcome, engine = :engine, model_id = :modelId, " +
+            "inference_mode = :inferenceMode, reason_codes = :reasonCodes, latency_ms = :latencyMs, " +
+            "left_device = CASE WHEN :stayedOnDevice THEN 0 ELSE left_device END, " +
+            "destination = CASE WHEN :stayedOnDevice THEN NULL ELSE destination END, " +
+            "payload = CASE WHEN :stayedOnDevice THEN NULL ELSE payload END, " +
+            "payload_bytes = CASE WHEN :stayedOnDevice THEN 0 ELSE payload_bytes END, " +
+            "payload_sha256 = CASE WHEN :stayedOnDevice THEN NULL ELSE payload_sha256 END " +
+            "WHERE seq = :seq",
+    )
+    suspend fun finish(
+        seq: Long,
+        outcome: String,
+        engine: String?,
+        modelId: String?,
+        inferenceMode: String?,
+        reasonCodes: String,
+        latencyMs: Long,
+        stayedOnDevice: Boolean,
+    ): Int
+
     /** Everything that left the phone, newest first. */
     @Query("SELECT * FROM ai_event WHERE left_device = 1 ORDER BY seq DESC LIMIT :limit")
     fun observeFlights(limit: Int): Flow<List<AiEventEntity>>

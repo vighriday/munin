@@ -2,6 +2,7 @@ package app.munin.extractor.internal
 
 import app.munin.core.common.AppResult
 import app.munin.core.common.MuninClock
+import app.munin.core.common.MuninError
 import app.munin.core.common.MuninLogger
 import app.munin.core.common.asSuccess
 import app.munin.core.model.AttentionSignals

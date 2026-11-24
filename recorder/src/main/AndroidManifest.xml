@@ -2,16 +2,21 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application>
 
-        <!-- Foreground host for capture; keeps the honest capture indicator visible. -->
+        <!-- Foreground host for capture; keeps the honest capture indicator visible. Not dataSync,
+             which Android 15 limits to six hours a day. -->
         <service
             android:name=".service.CaptureService"
             android:exported="false"
-            android:foregroundServiceType="dataSync" />
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps a visible notification up for as long as the user has switched on on-device capture of the Instagram Reels and YouTube Shorts they watch, with a Stop action." />
+        </service>
 
         <!-- Passive on-screen-text capture from short-form apps. -->
         <service

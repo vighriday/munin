@@ -189,7 +189,7 @@ Tier 1 runs straight away on the capture worker and needs no model.
 
 - **Deduplication.** The span's content fingerprint identifies the reel. Watching it again increments the existing memory's watch count instead of creating a second memory.
 - **Fields.** The first line of the caption becomes the summary and the first hashtag becomes the topic, and each is kept only if a grounding check finds it supported by the evidence. A content-type classifier then picks a typed extractor; today there are extractors for recipes and products, and everything else stays untyped.
-- **Sensitivity.** A keyword classifier assigns a category (see [PRIVACY.md](PRIVACY.md#sensitivity)). Content classified as excluded is not saved as a memory.
+- **Sensitivity.** A keyword classifier assigns a category (see [PRIVACY.md](PRIVACY.md#sensitivity)). The capture pipeline asks this before it stores anything: an excluded reel is saved as a span with no creator, caption or content hash, with no memory and no queued job.
 - **Confidence and provenance.** Every field records its confidence, the modality it came from, the model or rule that produced it, the runner tier, the extractor version and when it was captured. Confidence falls into four bands:
 
 | Band | Confidence | How it is treated |
@@ -364,8 +364,8 @@ flowchart TD
 
 `VaultLockController` reacts to three situations:
 
-- **Screen off.** The vault session zeroes its copy of the database key and closes the database connection, which drops SQLCipher's decrypted page cache. Room reopens the connection on the next query, using a copy of the key that the database factory keeps for exactly that purpose.
-- **App sent to the background with capture off.** The key copy is zeroed, but the connection stays open. Closing it here raced with capture starting up and crashed the capture service on a real phone.
+- **Screen off.** The vault session zeroes its copy of the database key. The connection closes through Room's auto-close after 15 seconds without a query, which drops SQLCipher's decrypted page cache, so decrypted pages outlive a lock by up to that long. Room counts those seconds on the uptime clock, so a phone that sleeps first closes the connection shortly after it next wakes. Room reopens the connection on the next query, using a copy of the key that the database factory keeps for exactly that purpose, and every reopen is refused while the phone is locked. `RoomDatabase.close()` isn't used here: since Room 2.7 it is final, and closing the open helper underneath Room leaves its connection pool holding a dead connection.
+- **App sent to the background with capture off.** The key copy is zeroed. The connection closes on the same idle timeout rather than at once, because closing it here raced with capture starting up and crashed the capture service on a real phone.
 - **App sent to the background with capture on.** Nothing is locked, because the capture service is still writing.
 
 Each lock also clears the app-lock authentication, so the next visit prompts again.

@@ -2,9 +2,11 @@ package app.munin.core.database
 
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
+import java.lang.reflect.Proxy
 
 /**
- * Opens the encrypted database only when it is first used, not when it is built.
+ * Opens the encrypted database only when it is first used, not when it is built, and refuses to open
+ * it while the vault can't be opened.
  *
  * Room builds its database object during dependency injection, at every process start — including a
  * start by WorkManager while the phone is locked. The SQLCipher helper factory needs the key at
@@ -12,13 +14,21 @@ import androidx.sqlite.db.SupportSQLiteOpenHelper
  * can't be read. This factory defers the key: [passphrase] runs on the first [writableDatabase] or
  * [readableDatabase] access, and [delegate] builds the real SQLCipher factory from it then.
  *
- * A [passphrase] failure (the vault is locked or its key is lost) propagates to that first query and
- * leaves nothing cached, so the next access tries again. After the first successful open the real
- * helper is kept, so Room's reopen after a lock-driven close needs no second unwrap.
+ * Room's auto-closer asks this helper for a database only when it holds no open one, so every access
+ * is a real open or reopen, and [ensureOpenable] runs before each. After the first successful open the
+ * real helper is kept, so a reopen needs no second Keystore unwrap, and a locked phone still can't
+ * reopen the database.
+ *
+ * A refused open does not throw from the getter. Room's auto-closer counts a reference before it
+ * opens, and its `beginTransaction` does not release that reference if the open throws, which would
+ * keep the connection open for good. A refused open instead returns a closed database that fails each
+ * call with the original error, inside the code that releases the reference. Nothing is cached, so the
+ * next access tries again.
  */
 class DeferredOpenHelperFactory(
     private val passphrase: () -> ByteArray,
     private val delegate: (ByteArray) -> SupportSQLiteOpenHelper.Factory,
+    private val ensureOpenable: () -> Unit = {},
 ) : SupportSQLiteOpenHelper.Factory {
     override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper =
         DeferredOpenHelper(configuration)
@@ -36,10 +46,10 @@ class DeferredOpenHelperFactory(
             get() = configuration.name
 
         override val writableDatabase: SupportSQLiteDatabase
-            get() = helper().writableDatabase
+            get() = open { it.writableDatabase }
 
         override val readableDatabase: SupportSQLiteDatabase
-            get() = helper().readableDatabase
+            get() = open { it.readableDatabase }
 
         override fun setWriteAheadLoggingEnabled(enabled: Boolean) {
             synchronized(lock) {
@@ -52,6 +62,14 @@ class DeferredOpenHelperFactory(
             synchronized(lock) { real?.close() }
         }
 
+        private fun open(select: (SupportSQLiteOpenHelper) -> SupportSQLiteDatabase): SupportSQLiteDatabase =
+            try {
+                ensureOpenable()
+                select(helper())
+            } catch (e: Exception) {
+                RefusedDatabase(e)
+            }
+
         private fun helper(): SupportSQLiteOpenHelper {
             real?.let { return it }
             synchronized(lock) {
@@ -59,8 +77,8 @@ class DeferredOpenHelperFactory(
                 val key = passphrase()
                 val created =
                     try {
-                        // The real factory keeps its own copy (it reopens with it after a lock-driven
-                        // close); the provider's copy is wiped as soon as that copy exists.
+                        // The real factory keeps its own copy (it reopens with it after an idle close);
+                        // the provider's copy is wiped as soon as that copy exists.
                         delegate(key.copyOf()).create(configuration)
                     } finally {
                         key.fill(0)
@@ -72,3 +90,20 @@ class DeferredOpenHelperFactory(
         }
     }
 }
+
+/** A database that could not be opened. Reports itself closed and fails every call with [failure]. */
+private class RefusedDatabase(
+    failure: Exception,
+) : SupportSQLiteDatabase by alwaysFailing(failure) {
+    override val isOpen: Boolean get() = false
+
+    override fun inTransaction(): Boolean = false
+
+    override fun close() = Unit
+}
+
+private fun alwaysFailing(failure: Exception): SupportSQLiteDatabase =
+    Proxy.newProxyInstance(
+        SupportSQLiteDatabase::class.java.classLoader,
+        arrayOf(SupportSQLiteDatabase::class.java),
+    ) { _, _, _ -> throw failure } as SupportSQLiteDatabase

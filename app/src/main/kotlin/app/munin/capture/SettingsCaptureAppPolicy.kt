@@ -19,9 +19,10 @@ import javax.inject.Singleton
  * a DataStore flow is `suspend`/IO-backed and cannot be consulted there. A collector keeps [disabled] in
  * sync, and reads see updates promptly because the field is `@Volatile`.
  *
- * Fail-safe direction: the cache starts EMPTY (nothing disabled), matching the persisted default, so a
- * fresh install captures the supported apps as before. A user's switch-off lands as soon as the setting
- * is written — and capture as a whole still requires the accessibility grant plus an explicit Start.
+ * Fail-safe direction: until the setting has loaded, every app counts as switched off, because the
+ * cache cannot yet know the user's choice and reading an app they turned off is the worse mistake. The
+ * first read lands within moments of the process starting. A user's switch-off lands as soon as the
+ * setting is written — and capture as a whole still requires the accessibility grant plus a Start.
  */
 @Singleton
 class SettingsCaptureAppPolicy
@@ -30,7 +31,8 @@ class SettingsCaptureAppPolicy
         settings: SettingsDataStore,
         dispatchers: DispatcherProvider,
     ) : CaptureAppPolicy {
-        @Volatile private var disabled: Set<String> = emptySet()
+        /** The apps the user switched off. Null until the setting has been read. */
+        @Volatile private var disabled: Set<String>? = null
 
         private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
 
@@ -40,5 +42,5 @@ class SettingsCaptureAppPolicy
                 .launchIn(scope)
         }
 
-        override fun isEnabled(app: SourceApp): Boolean = app.name !in disabled
+        override fun isEnabled(app: SourceApp): Boolean = disabled?.let { app.name !in it } ?: false
     }

@@ -20,6 +20,11 @@ class VaultLockedException(
     cause: Throwable? = null,
 ) : VaultUnavailableException("the device is locked; the vault opens after unlock", cause)
 
+/** App lock is on and hasn't been satisfied this session, so the database key stays wrapped. */
+class VaultAppLockedException : VaultUnavailableException(
+    "vault is app-locked — authenticate before the DEK can be unwrapped",
+)
+
 /**
  * The stored key material can no longer be read on this phone. The vault is not reset automatically:
  * the user decides, on the key-recovery screen, whether to start a fresh vault.

@@ -104,6 +104,7 @@
 
     <!-- The steps. Named for what they do for the user, not for the subsystem behind them. -->
     <string name="setup_step_accessibility">Permission to read Reels and Shorts</string>
+    <string name="setup_step_notifications">Capture notification</string>
     <string name="setup_step_capture">Capturing what you watch</string>
     <string name="setup_step_ai">On-device AI</string>
     <string name="setup_step_visual">Reading text on screen</string>
@@ -117,6 +118,7 @@
 
     <!-- The single primary button. Its label is always the next thing that will happen. -->
     <string name="setup_action_grant">Grant permission</string>
+    <string name="setup_action_notifications">Allow notifications</string>
     <string name="setup_action_start">Start capture</string>
     <string name="setup_action_install_ai">Install the AI model</string>
     <string name="setup_action_enable_visual">Turn on screen reading</string>
@@ -132,8 +134,8 @@
     <string name="setup_install_rejected">That file was not the model it should be, so nothing was changed.</string>
     <string name="setup_install_unreadable">That file could not be read.</string>
     <string name="setup_install_not_needed">This phone does not use that model.</string>
-    <string name="setup_scope_note">Only the Instagram Reels and YouTube Shorts players are read. Stories, DMs, chats, and every other app are never captured. Nothing leaves your phone.</string>
-    <string name="setup_visual_note">Screen reading also picks up text shown inside a reel. Frames are processed on this phone and discarded — no image is stored, and nothing leaves your phone.</string>
+    <string name="setup_scope_note">Only the Instagram Reels and YouTube Shorts players are read. Stories, DMs, chats, and every other app are never captured. In Sealed mode, nothing leaves your phone. In Balanced, public captions may go to Gemini, and Munin records each request in its ledger.</string>
+    <string name="setup_visual_note">Screen reading also picks up text shown inside a reel. Frames are processed on this phone and discarded. No image is stored, and images never leave your phone.</string>
 
     <!-- A sixth step state. Reading a model's status touches the filesystem, so there is a real
          window where the honest answer is "checking" rather than "off" or "not used here". -->
@@ -154,6 +156,7 @@
     <!-- Lines the console writes into the audit trail. These are read by a person on this screen,
          so they are resources, not Kotlin literals. -->
     <string name="setup_log_capture_started">Capture started by you</string>
+    <string name="setup_log_capture_refused">Android refused to start capture, so it stayed off</string>
     <string name="setup_log_capture_stopped">Capture stopped by you</string>
     <string name="setup_log_visual_granted">Screen reading: access granted</string>
     <string name="setup_log_visual_declined">Screen reading: access declined, left off</string>

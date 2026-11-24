@@ -1,11 +1,14 @@
 package app.munin.core.database.di
 
 import android.content.Context
+import androidx.room.ExperimentalRoomApi
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import app.munin.core.crypto.DeviceLockProbe
 import app.munin.core.crypto.PassphraseProvider
-import app.munin.core.crypto.VaultSession
+import app.munin.core.crypto.VaultLockedException
 import app.munin.core.database.DeferredOpenHelperFactory
 import app.munin.core.database.MuninDatabase
 import app.munin.core.database.dao.AiEventDao
@@ -21,6 +24,7 @@ import app.munin.core.database.dao.IngestionJobDao
 import app.munin.core.database.dao.MediaSignalDao
 import app.munin.core.database.dao.MemoryDao
 import app.munin.core.database.dao.RevisitDao
+import app.munin.core.database.dao.UnlinkedSpanDao
 import app.munin.core.database.dao.VectorEmbeddingDao
 import app.munin.core.database.dao.WatchSpanDao
 import dagger.Module
@@ -29,11 +33,15 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
+    /** How long the decrypted connection may stay open after its last query. Stated in PRIVACY.md. */
+    private const val VAULT_IDLE_CLOSE_MS = 15_000L
+
     @Volatile private var sqlCipherLoaded = false
 
     /**
@@ -57,18 +65,16 @@ object DatabaseModule {
     fun provideDatabase(
         @ApplicationContext context: Context,
         passphraseProvider: PassphraseProvider,
-        session: VaultSession,
+        deviceLock: DeviceLockProbe,
     ): MuninDatabase {
         // The key is NOT unwrapped here. Hilt builds this database at every process start, including a
         // start by WorkManager while the phone is locked, when the Keystore refuses the key. The deferred
         // factory unwraps on the first real query instead, and a locked or lost key fails that query
         // (callers check VaultGate first) rather than the whole process.
         //
-        // SupportOpenHelperFactory retains its own copy of the key so it can reopen the native
-        // connection after a lock-driven close() below; the provider's copy is wiped once that copy
-        // exists. The material win of close-on-lock is flushing the decrypted page cache from RAM, which
-        // the connection teardown achieves. SQLCipher keeps the key in native memory for the life of an
-        // open connection anyway, so wiping the factory's JVM copy would be cosmetic.
+        // SupportOpenHelperFactory retains its own copy of the key so Room can reopen the connection
+        // after an idle close; the provider's copy is wiped once that copy exists. That retained copy
+        // never opens the database on a locked phone, because every reopen checks the lock first.
         val factory =
             DeferredOpenHelperFactory(
                 passphrase = passphraseProvider::getOrCreatePassphrase,
@@ -76,34 +82,48 @@ object DatabaseModule {
                     ensureSqlCipherLoaded()
                     SupportOpenHelperFactory(key)
                 },
+                ensureOpenable = { if (deviceLock.isDeviceLocked()) throw VaultLockedException() },
             )
         // The FTS index is now a Room-managed @Fts4 entity (created automatically on fresh
         // install, migrated in MIGRATION_2_3), so no onCreate callback is needed here.
-        val db =
-            Room.databaseBuilder(context, MuninDatabase::class.java, MuninDatabase.NAME)
-                .openHelperFactory(factory)
-                .addCallback(pragmaCallback)
-                .addMigrations(
-                    MuninDatabase.MIGRATION_1_2,
-                    MuninDatabase.MIGRATION_2_3,
-                    MuninDatabase.MIGRATION_3_4,
-                    MuninDatabase.MIGRATION_4_5,
-                    MuninDatabase.MIGRATION_5_6,
-                    MuninDatabase.MIGRATION_6_7,
-                    MuninDatabase.MIGRATION_7_8,
-                    MuninDatabase.MIGRATION_8_9,
-                    MuninDatabase.MIGRATION_9_10,
-                    MuninDatabase.MIGRATION_10_11,
-                    MuninDatabase.MIGRATION_11_12,
-                )
-                .build()
-        // Close the live encrypted connection whenever the vault locks/panics: this evicts SQLCipher's
-        // decrypted page cache and releases the open handle, so a post-lock RAM capture finds no
-        // plaintext database content. Room transparently reopens (via the retained factory) on the next
-        // query. close() is idempotent, satisfying VaultCloseable's repeat-safe contract.
-        session.registerCloseable { db.close() }
-        return db
+        return vaultDatabaseBuilder(context, MuninDatabase.NAME, factory).build()
     }
+
+    /**
+     * The vault's Room configuration, shared with the file-backed lock and reopen tests.
+     *
+     * The connection closes after [idleCloseMs] without a query, which drops SQLCipher's decrypted page
+     * cache. Room's auto-close is used because it is the only close Room can come back from: since
+     * Room 2.7 `RoomDatabase.close()` is final, and closing the open helper underneath Room leaves its
+     * pool holding a dead connection. So a lock does not close the connection at once. It closes
+     * [idleCloseMs] after the last query, and from then on it can't reopen until the phone is unlocked.
+     * Room counts that time on the uptime clock, so if the phone sleeps first, the close waits for it
+     * to wake.
+     */
+    @OptIn(ExperimentalRoomApi::class)
+    internal fun vaultDatabaseBuilder(
+        context: Context,
+        name: String,
+        factory: SupportSQLiteOpenHelper.Factory,
+        idleCloseMs: Long = VAULT_IDLE_CLOSE_MS,
+    ): RoomDatabase.Builder<MuninDatabase> =
+        Room.databaseBuilder(context, MuninDatabase::class.java, name)
+            .openHelperFactory(factory)
+            .setAutoCloseTimeout(idleCloseMs, TimeUnit.MILLISECONDS)
+            .addCallback(pragmaCallback)
+            .addMigrations(
+                MuninDatabase.MIGRATION_1_2,
+                MuninDatabase.MIGRATION_2_3,
+                MuninDatabase.MIGRATION_3_4,
+                MuninDatabase.MIGRATION_4_5,
+                MuninDatabase.MIGRATION_5_6,
+                MuninDatabase.MIGRATION_6_7,
+                MuninDatabase.MIGRATION_7_8,
+                MuninDatabase.MIGRATION_8_9,
+                MuninDatabase.MIGRATION_9_10,
+                MuninDatabase.MIGRATION_10_11,
+                MuninDatabase.MIGRATION_11_12,
+            )
 
     /**
      * Applies the mandatory PRAGMAs on every open, BEFORE any query runs.
@@ -177,4 +197,7 @@ object DatabaseModule {
 
     @Provides
     fun provideAiEventDao(db: MuninDatabase): AiEventDao = db.aiEventDao()
+
+    @Provides
+    fun provideUnlinkedSpanDao(db: MuninDatabase): UnlinkedSpanDao = db.unlinkedSpanDao()
 }

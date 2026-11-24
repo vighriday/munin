@@ -245,6 +245,7 @@ class SetupPlanTest {
         assertThat(plan.steps.map { it.stage })
             .containsExactly(
                 SetupStage.ACCESSIBILITY,
+                SetupStage.NOTIFICATIONS,
                 SetupStage.CAPTURE,
                 SetupStage.AI_MODEL,
                 SetupStage.VISUAL_CAPTURE,
@@ -252,11 +253,33 @@ class SetupPlanTest {
     }
 
     @Test
-    fun `only the two capture stages are essential`() {
+    fun `only the grant, the notification and capture are essential`() {
         val plan = setupPlan(SetupSignals())
 
         assertThat(plan.steps.filter { it.essential }.map { it.stage })
-            .containsExactly(SetupStage.ACCESSIBILITY, SetupStage.CAPTURE)
+            .containsExactly(SetupStage.ACCESSIBILITY, SetupStage.NOTIFICATIONS, SetupStage.CAPTURE)
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // The capture notification. Capture may not run without its visible indicator.
+    // ---------------------------------------------------------------------------------------
+
+    @Test
+    fun `blocked notifications stop Start from being offered`() {
+        val plan = setupPlan(SetupSignals(accessibilityGranted = true, notificationsAllowed = false))
+
+        assertThat(stateOf(plan, SetupStage.NOTIFICATIONS)).isEqualTo(StageState.ACTION_NEEDED)
+        assertThat(stateOf(plan, SetupStage.CAPTURE)).isEqualTo(StageState.WAITING_ON_EARLIER)
+        assertThat(plan.actionable).doesNotContain(SetupStage.CAPTURE)
+        assertThat(plan.next).isEqualTo(SetupStage.NOTIFICATIONS)
+    }
+
+    @Test
+    fun `Start is offered once notifications are allowed`() {
+        val plan = setupPlan(SetupSignals(accessibilityGranted = true, notificationsAllowed = true))
+
+        assertThat(stateOf(plan, SetupStage.NOTIFICATIONS)).isEqualTo(StageState.DONE)
+        assertThat(plan.next).isEqualTo(SetupStage.CAPTURE)
     }
 
     @Test

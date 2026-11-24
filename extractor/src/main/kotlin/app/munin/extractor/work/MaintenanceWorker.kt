@@ -9,10 +9,13 @@ import app.munin.core.common.MuninLogger
 import app.munin.core.common.getOrNull
 import app.munin.core.crypto.VaultGate
 import app.munin.core.datastore.SettingsDataStore
+import app.munin.core.model.SensitivityLevel
+import app.munin.extractor.classify.SensitivityClassifier
 import app.munin.observability.TelemetryBus
 import app.munin.observability.lifecycle
 import app.munin.observability.model.ComponentType
 import app.munin.observability.model.HealthState
+import app.munin.vault.ExcludedContentScrubber
 import app.munin.vault.RetentionEngine
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -40,6 +43,8 @@ class MaintenanceWorker
         private val telemetry: TelemetryBus,
         private val clock: MuninClock,
         private val vaultGate: VaultGate,
+        private val scrubber: ExcludedContentScrubber,
+        private val sensitivityClassifier: SensitivityClassifier,
     ) : CoroutineWorker(appContext, params) {
         override suspend fun doWork(): Result {
             // The vault's key needs an unlocked phone. WorkManager can start this process while the
@@ -49,6 +54,16 @@ class MaintenanceWorker
             val purged = retention.purgeTransient(now - RETENTION_WINDOW_MS).getOrNull()
             if (purged == null) {
                 logger.w(TAG, "maintenance purge failed; will retry")
+                return Result.retry()
+            }
+
+            // Older builds saved a reel's content before classifying it. Clear what they left behind.
+            val scrubbed =
+                scrubber.scrub { caption ->
+                    sensitivityClassifier.classify(caption).level == SensitivityLevel.EXCLUDED
+                }.getOrNull()
+            if (scrubbed == null) {
+                logger.w(TAG, "excluded-content scrub failed; will retry")
                 return Result.retry()
             }
 
@@ -65,10 +80,15 @@ class MaintenanceWorker
                 now = clock.now(),
                 message =
                     "purged $purged transient rows older than ${RETENTION_WINDOW_DAYS}d; " +
-                        "$expired memories expired",
-                attributes = mapOf("purged" to purged.toString(), "expired" to expired.toString()),
+                        "$expired records expired; $scrubbed excluded spans scrubbed",
+                attributes =
+                    mapOf(
+                        "purged" to purged.toString(),
+                        "expired" to expired.toString(),
+                        "scrubbed" to scrubbed.toString(),
+                    ),
             )
-            logger.i(TAG, "maintenance complete: $purged transient rows, $expired expired memories")
+            logger.i(TAG, "maintenance complete: $purged transient, $expired expired, $scrubbed scrubbed")
             return Result.success()
         }
 

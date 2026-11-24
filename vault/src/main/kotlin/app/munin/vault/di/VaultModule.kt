@@ -13,6 +13,7 @@ import app.munin.core.routing.AiLedger
 import app.munin.vault.BackupService
 import app.munin.vault.CardWriter
 import app.munin.vault.Embedder
+import app.munin.vault.ExcludedContentScrubber
 import app.munin.vault.GraphRepository
 import app.munin.vault.IngestionQueue
 import app.munin.vault.KnowledgeRepository
@@ -27,6 +28,7 @@ import app.munin.vault.VisionVectorIndex
 import app.munin.vault.WatchSpanRepository
 import app.munin.vault.internal.AiLedgerImpl
 import app.munin.vault.internal.CardWriterImpl
+import app.munin.vault.internal.ExcludedContentScrubberImpl
 import app.munin.vault.internal.GemmaEmbedder
 import app.munin.vault.internal.GraphRepositoryImpl
 import app.munin.vault.internal.IngestionQueueImpl
@@ -71,6 +73,10 @@ internal abstract class VaultModule {
     @Binds
     @Singleton
     abstract fun retentionEngine(impl: RetentionEngineImpl): RetentionEngine
+
+    @Binds
+    @Singleton
+    abstract fun excludedContentScrubber(impl: ExcludedContentScrubberImpl): ExcludedContentScrubber
 
     @Binds
     @Singleton

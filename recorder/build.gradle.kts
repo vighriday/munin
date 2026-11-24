@@ -13,6 +13,9 @@ fun lib(alias: String) = versionCatalog.findLibrary(alias).get()
 
 android {
     namespace = "app.munin.recorder"
+
+    // The notification tests read this module's strings under Robolectric.
+    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 dependencies {
@@ -28,4 +31,8 @@ dependencies {
 
     testImplementation(project(":core-testing"))
     testImplementation(lib("mockk"))
+    // The capture service and its notification run under Robolectric, without a device.
+    testImplementation(lib("robolectric"))
+    testImplementation(lib("androidx-test-core"))
+    testImplementation(lib("androidx-test-ext-junit"))
 }

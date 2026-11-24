@@ -18,6 +18,9 @@ enum class SetupStage {
     /** The OS-level grant that lets Munin read Reels and Shorts at all. */
     ACCESSIBILITY,
 
+    /** The notification that shows capture is on. Capture may not run without it. */
+    NOTIFICATIONS,
+
     /** The foreground capture service — running means reels are being read. */
     CAPTURE,
 
@@ -65,6 +68,8 @@ enum class StageState {
  */
 data class SetupSignals(
     val accessibilityGranted: Boolean = false,
+    /** Whether Android will actually show Munin's capture notification. */
+    val notificationsAllowed: Boolean = true,
     val capturing: Boolean = false,
     /**
      * Whether the model list has actually been read yet. Without this an empty list at startup is
@@ -84,8 +89,9 @@ data class SetupSignals(
  * One row in the console.
  *
  * [essential] separates "Munin cannot do its job without this" from "this makes it better". Only
- * two stages are essential, and saying so is more honest than a checklist that never completes:
- * capture works forever without a model or pixel access, and the app says as much elsewhere.
+ * the grant, the visible notification and capture itself are essential, and saying so is more honest
+ * than a checklist that never completes: capture works forever without a model or pixel access, and
+ * the app says as much elsewhere.
  */
 data class SetupStep(
     val stage: SetupStage,
@@ -177,10 +183,16 @@ fun setupPlan(signals: SetupSignals): SetupPlan =
                 essential = true,
             ),
             SetupStep(
+                stage = SetupStage.NOTIFICATIONS,
+                state = if (signals.notificationsAllowed) StageState.DONE else StageState.ACTION_NEEDED,
+                essential = true,
+            ),
+            SetupStep(
                 stage = SetupStage.CAPTURE,
                 state =
                     when {
-                        !signals.accessibilityGranted -> StageState.WAITING_ON_EARLIER
+                        !signals.accessibilityGranted || !signals.notificationsAllowed ->
+                            StageState.WAITING_ON_EARLIER
                         signals.capturing -> StageState.DONE
                         else -> StageState.ACTION_NEEDED
                     },

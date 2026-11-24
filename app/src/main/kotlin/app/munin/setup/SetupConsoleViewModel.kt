@@ -17,6 +17,7 @@ import app.munin.observability.model.ComponentType
 import app.munin.observability.model.HealthState
 import app.munin.recorder.RecorderRepository
 import app.munin.recorder.projection.ProjectionController
+import app.munin.recorder.service.CaptureService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -63,6 +64,9 @@ class SetupConsoleViewModel
          */
         private val accessibilityGranted = MutableStateFlow(false)
 
+        /** Read from the system on every resume, for the same reason: it has no callback either. */
+        private val notificationsAllowed = MutableStateFlow(CaptureService.canShowIndicator(context))
+
         /**
          * Null until the model list has actually been read. The plan turns this into
          * [StageState.CHECKING] rather than guessing, because an empty list and "this tier runs no
@@ -87,15 +91,16 @@ class SetupConsoleViewModel
         /** The whole ordered picture, recomputed whenever any underlying signal moves. */
         val plan: StateFlow<SetupPlan> =
             combine(
-                accessibilityGranted,
+                combine(accessibilityGranted, notificationsAllowed, ::Pair),
                 recorder.isCapturing,
                 models,
                 installing,
                 projection.isProjecting,
-            ) { granted, capturing, required, busy, projecting ->
+            ) { (granted, notifications), capturing, required, busy, projecting ->
                 setupPlan(
                     SetupSignals(
                         accessibilityGranted = granted,
+                        notificationsAllowed = notifications,
                         capturing = capturing,
                         modelsKnown = required != null,
                         modelsRequired = required?.size ?: 0,
@@ -129,6 +134,11 @@ class SetupConsoleViewModel
          */
         fun onAccessibilityChanged(granted: Boolean) {
             accessibilityGranted.value = granted
+        }
+
+        /** Re-read whether Android will show the capture notification. Called on every resume. */
+        fun refreshNotifications() {
+            notificationsAllowed.value = CaptureService.canShowIndicator(context)
         }
 
         /**

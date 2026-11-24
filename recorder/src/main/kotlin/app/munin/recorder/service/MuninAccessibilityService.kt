@@ -8,8 +8,8 @@ import android.view.accessibility.AccessibilityNodeInfo
 import app.munin.core.common.DispatcherProvider
 import app.munin.core.common.MuninClock
 import app.munin.core.common.MuninLogger
+import app.munin.core.datastore.SettingsDataStore
 import app.munin.core.model.SessionId
-import app.munin.core.model.SourceApp
 import app.munin.observability.DeviceInfo
 import app.munin.observability.TelemetryBus
 import app.munin.observability.action.ActionInventoryHolder
@@ -21,6 +21,7 @@ import app.munin.observability.model.HealthState
 import app.munin.observability.reportIdentity
 import app.munin.recorder.A11yEventType
 import app.munin.recorder.AdapterRegistry
+import app.munin.recorder.CaptureAppPolicy
 import app.munin.recorder.CaptureSnapshot
 import app.munin.recorder.NodeField
 import app.munin.recorder.RecorderRepository
@@ -47,6 +48,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
@@ -88,6 +90,10 @@ class MuninAccessibilityService : AccessibilityService() {
     @Inject lateinit var diagnosticSink: DiagnosticSink
 
     @Inject lateinit var actionInventory: ActionInventoryHolder
+
+    @Inject lateinit var appPolicy: CaptureAppPolicy
+
+    @Inject lateinit var settings: SettingsDataStore
 
     private val sessions = SessionTracker()
     private val bridge = ObservationToRawEvent()
@@ -159,7 +165,37 @@ class MuninAccessibilityService : AccessibilityService() {
         // Screen-off also ends the sitting (same rationale) — a reel left on screen at lock must be
         // flushed with the real current time, not reopened stale on next unlock.
         registerReceiver(screenOffReceiver, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF))
+        scope.launch { resumeCaptureIfWanted() }
         logger.i(TAG, "accessibility capture connected")
+    }
+
+    /**
+     * The system reconnects this service after a process death, when the in-memory capture state is
+     * gone. If the user had capture on, bring it back with its notification, or say that it is paused.
+     * It never resumes unseen.
+     */
+    private suspend fun resumeCaptureIfWanted() {
+        val wanted =
+            try {
+                settings.captureEnabled.first()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.e(TAG, "could not read the capture setting; leaving capture off", e)
+                false
+            }
+        when (CaptureResumePolicy.decide(wanted, CaptureService.canShowIndicator(this))) {
+            CaptureResume.STAY_OFF -> Unit
+            CaptureResume.RESUME ->
+                if (!CaptureService.start(this)) {
+                    logger.w(TAG, "capture restart refused; offering a resume")
+                    CaptureNotification.postPaused(this)
+                }
+            CaptureResume.HOLD_WITHOUT_INDICATOR -> {
+                logger.w(TAG, "capture was on but its notification is blocked; staying off")
+                recorder.setUserCaptureEnabled(false)
+            }
+        }
     }
 
     /** Screen-off → flush the open session via the consumer. */
@@ -211,7 +247,9 @@ class MuninAccessibilityService : AccessibilityService() {
         event ?: return
         val packageName = event.packageName?.toString() ?: return
         val sourceApp = SourceAppResolver.fromPackage(packageName)
-        if (sourceApp == SourceApp.UNKNOWN) return // allowlist: ignore every non-short-form app
+        // The allowlist and the user's per-app switch, before anything is walked: an app they turned
+        // off is not read at all, not even for a session row or a control inventory.
+        if (!CaptureEventGate.mayRead(sourceApp, appPolicy)) return
 
         // Diagnostic (debug-only, and only while explicitly armed): dump the REDACTED structure of
         // this window regardless of capture on/off or the gate verdict — so we can prove the real
@@ -237,17 +275,16 @@ class MuninAccessibilityService : AccessibilityService() {
 
         // Harvest the WHOLE active-window tree, not just event.source's changed subtree: the surface
         // gate needs the full tree to see any chat/comment/story marker (a partial subtree could hide
-        // a deny-marker) and the complete, consistent id set for stable identity. `rootInActiveWindow`
-        // is a node we OWN → recycle it (and every child) so we don't leak the a11y node pool.
-        val activeRoot = rootInActiveWindow // fetched once (each property read returns a fresh node)
-        val root = activeRoot ?: event.source ?: return
+        // a deny-marker) and the complete, consistent id set for stable identity. With no active window
+        // there is nothing to read, and a window from another app is refused. `rootInActiveWindow` is a
+        // node we OWN → recycle it (and every child) so we don't leak the a11y node pool.
+        val activeRoot = rootInActiveWindow ?: return // fetched once (each read returns a fresh node)
         val harvested =
             try {
+                val root = CaptureEventGate.rootToWalk(activeRoot, activeRoot.packageName, packageName) ?: return
                 harvest(root)
             } finally {
-                // Recycle only what we obtained from rootInActiveWindow; don't touch event.source
-                // (the framework may reuse it pre-API33).
-                activeRoot?.let { recycleQuietly(it) }
+                recycleQuietly(activeRoot)
             }
         val fields = harvested.fields
         if (fields.isEmpty()) return
@@ -571,13 +608,14 @@ class MuninAccessibilityService : AccessibilityService() {
      *  The real fields are used ONLY to compute the gate verdict and are discarded; only the redacted
      *  (text-free) structure is written. */
     private fun dumpDiagnostic(packageName: String) {
-        val root = rootInActiveWindow ?: return
+        val activeRoot = rootInActiveWindow ?: return
         val redacted = mutableListOf<RedactedNode>()
         val fields = mutableListOf<NodeField>()
         try {
+            val root = CaptureEventGate.rootToWalk(activeRoot, activeRoot.packageName, packageName) ?: return
             diagnosticWalk(root, fields = fields, redacted = redacted)
         } finally {
-            recycleQuietly(root)
+            recycleQuietly(activeRoot)
         }
         val verdict = SurfaceClassifier.classify(fields).name
         val dump =

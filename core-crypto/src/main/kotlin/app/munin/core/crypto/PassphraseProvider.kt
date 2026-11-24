@@ -68,9 +68,7 @@ class KeystorePassphraseProvider
             // App-lock gate: when app-lock is on, the DEK is unreachable until the
             // user has authenticated this session. Fail-closed — a UI that tried to read vault content
             // without a successful biometric prompt gets no plaintext, it gets this exception.
-            check(appLock.isVaultAccessPermitted()) {
-                "vault is app-locked — authenticate before the DEK can be unwrapped"
-            }
+            if (!appLock.isVaultAccessPermitted()) throw VaultAppLockedException()
             // A locked phone is not a broken key. The DEK-wrap key requires an unlocked device, so any
             // Keystore call now would fail, and before this check that failure was mistaken for lost
             // key material and the whole vault was reset. Refuse without touching the Keystore or a file.

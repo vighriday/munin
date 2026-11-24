@@ -37,4 +37,24 @@ class SpanIngestor
             sessions.incrementReelCount(span.sessionId)
             return Unit.asSuccess()
         }
+
+        /**
+         * Records that a reel was watched and nothing about what it was: no creator, caption, content
+         * hash or frames, and no enrichment job. This is how a reel classified EXCLUDED is stored, so
+         * the content never reaches the database.
+         */
+        suspend fun ingestWithoutContent(span: WatchSpan): AppResult<Unit> {
+            val saved =
+                watchSpans.save(
+                    span.copy(
+                        contentHash = null,
+                        creatorHandle = null,
+                        captionText = null,
+                        frames = emptyList(),
+                    ),
+                )
+            if (saved is AppResult.Failure) return saved
+            sessions.incrementReelCount(span.sessionId)
+            return Unit.asSuccess()
+        }
     }

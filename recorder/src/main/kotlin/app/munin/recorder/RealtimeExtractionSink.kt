@@ -2,6 +2,21 @@ package app.munin.recorder
 
 import app.munin.core.model.WatchSpan
 
+/** How realtime extraction of one closed span ended. */
+enum class ExtractionOutcome {
+    /** A Memory Object now exists for the span. */
+    SAVED,
+
+    /** The extractor produced nothing to save. The span stays queued for the deferred tier. */
+    NOT_EXTRACTED,
+
+    /** The vault could not be opened, so the memory was not saved. */
+    VAULT_UNAVAILABLE,
+
+    /** The memory could not be saved for any other reason. */
+    STORAGE_FAILED,
+}
+
 /**
  * Seam for the **realtime (tier-1) extraction** that runs the instant the Segmenter closes a reel:
  * turn the finalized [WatchSpan] into a persisted **Memory Object** (the product's identity unit —
@@ -16,11 +31,19 @@ import app.munin.core.model.WatchSpan
  * ([ExtractionScheduler] → the tier-2 worker).
  */
 interface RealtimeExtractionSink {
-    /** Extract + persist a Memory Object for the just-closed [span]. Best-effort; never throws. */
-    suspend fun onSpanClosed(span: WatchSpan)
+    /**
+     * Whether [span]'s content is classified EXCLUDED. Asked **before** anything is stored, because
+     * excluded content must not be persisted at all. Cheap and pure; never throws.
+     */
+    fun isExcluded(span: WatchSpan): Boolean
+
+    /** Extract + persist a Memory Object for the just-closed [span]. Reports how it ended; never throws. */
+    suspend fun onSpanClosed(span: WatchSpan): ExtractionOutcome
 
     /** A no-op used where realtime extraction should not run (tests, or a disabled build). */
     object NoOp : RealtimeExtractionSink {
-        override suspend fun onSpanClosed(span: WatchSpan) = Unit
+        override fun isExcluded(span: WatchSpan): Boolean = false
+
+        override suspend fun onSpanClosed(span: WatchSpan): ExtractionOutcome = ExtractionOutcome.NOT_EXTRACTED
     }
 }

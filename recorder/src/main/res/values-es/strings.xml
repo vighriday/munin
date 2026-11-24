@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capture_channel_name">Captura</string>
+    <string name="capture_notification_title">Munin está recordando</string>
+    <string name="capture_notification_text">Guardando los Reels y Shorts que ves en tu bóveda cifrada.</string>
+    <string name="capture_notification_stop">Detener</string>
+    <string name="capture_paused_title">Captura en pausa</string>
+    <string name="capture_paused_text">Toca para reanudar.</string>
+    <string name="accessibility_description">Munin lee los reproductores de Reels de Instagram y Shorts de YouTube para crear una memoria privada y cifrada en este teléfono. En el modo Sellado, el predeterminado, nada sale de tu teléfono. En Equilibrado, los subtítulos públicos pueden ir a Gemini a través de Firebase AI Logic; Impulso también puede enviar una versión reducida de tus propias solicitudes. Munin anota cada solicitud en su registro. Las imágenes nunca salen de tu teléfono.</string>
+</resources>

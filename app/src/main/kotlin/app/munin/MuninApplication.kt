@@ -120,10 +120,10 @@ class MuninApplication : Application(), Configuration.Provider {
      * when WorkManager spawns the process in the BACKGROUND to run a deferred extraction worker. Calling
      * startForegroundService there throws ForegroundServiceStartNotAllowedException on API 31+ (target
      * 35) and would crash-loop the background process on aggressive OEMs. So we only attempt the restore
-     * when this process is actually foreground-eligible; otherwise we stand down and let the user's next
-     * app open (MainActivity, a foreground context) resume capture. The companion start() also catches
-     * the throw as a second layer of defense. Real boot resume is handled separately by BootReceiver
-     * (which is FGS-exempt for BOOT_COMPLETED).
+     * when this process is actually foreground-eligible; otherwise we stand down, and the accessibility
+     * service resumes capture when the system reconnects it, or posts "Capture paused" if Android refuses.
+     * The companion start() also catches the throw as a second layer of defense. Real boot resume is
+     * handled separately by BootReceiver (which is FGS-exempt for BOOT_COMPLETED).
      */
     private fun restoreCaptureIfPreviouslyEnabled() {
         if (!isForegroundEligible()) return

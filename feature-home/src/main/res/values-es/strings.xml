@@ -7,7 +7,7 @@
     </plurals>
 
     <string name="home_loading">Cargando tu memoria en el dispositivo…</string>
-    <string name="home_empty">Aún no se ha capturado nada. Activa la captura y empieza a desplazarte: todo se queda en este dispositivo.</string>
+    <string name="home_empty">Aún no se ha capturado nada. Activa la captura y empieza a desplazarte. Tus recuerdos se guardan cifrados en este dispositivo.</string>
     <string name="home_recent">Recientes</string>
     <string name="home_fresh_vault_body">Munin empezó una bóveda nueva y vacía. Tus recuerdos anteriores ya no se podían leer en este teléfono.</string>
     <string name="home_fresh_vault_restore">Restaurar una copia de seguridad</string>

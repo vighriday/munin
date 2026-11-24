@@ -270,4 +270,5 @@ dependencies {
     testImplementation(lib("androidx-test-ext-junit"))
     testImplementation(lib("junit"))
     testImplementation(lib("truth"))
+    testImplementation(lib("mockk"))
 }

@@ -91,6 +91,8 @@ fun SetupConsole(viewModel: SetupConsoleViewModel = hiltViewModel()) {
     // as long as the app stayed open.
     LifecycleResumeEffect(Unit) {
         viewModel.refreshModels()
+        // Notifications are switched in system settings too, with no callback to this screen.
+        viewModel.refreshNotifications()
         onPauseOrDispose {}
     }
 
@@ -98,6 +100,7 @@ fun SetupConsole(viewModel: SetupConsoleViewModel = hiltViewModel()) {
     // view model rather than being formatted inside it. Writing them as Kotlin literals is exactly
     // the defect that got PersonalContextBar deleted in this same change.
     val logStarted = stringResource(R.string.setup_log_capture_started)
+    val logRefused = stringResource(R.string.setup_log_capture_refused)
     val logStopped = stringResource(R.string.setup_log_capture_stopped)
     val logVisualOn = stringResource(R.string.setup_log_visual_granted)
     val logVisualDeclined = stringResource(R.string.setup_log_visual_declined)
@@ -139,10 +142,14 @@ fun SetupConsole(viewModel: SetupConsoleViewModel = hiltViewModel()) {
             SetupStage.ACCESSIBILITY ->
                 context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
 
-            SetupStage.CAPTURE -> {
-                CaptureService.start(context)
-                viewModel.note(logStarted)
-            }
+            SetupStage.NOTIFICATIONS ->
+                context.startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                )
+
+            SetupStage.CAPTURE ->
+                viewModel.note(if (CaptureService.start(context)) logStarted else logRefused)
 
             SetupStage.AI_MODEL ->
                 viewModel.nextModelFileName()?.let { fileName ->
@@ -459,6 +466,7 @@ private fun localizedPattern(
 private fun SetupStage.titleRes(): Int =
     when (this) {
         SetupStage.ACCESSIBILITY -> R.string.setup_step_accessibility
+        SetupStage.NOTIFICATIONS -> R.string.setup_step_notifications
         SetupStage.CAPTURE -> R.string.setup_step_capture
         SetupStage.AI_MODEL -> R.string.setup_step_ai
         SetupStage.VISUAL_CAPTURE -> R.string.setup_step_visual
@@ -467,6 +475,7 @@ private fun SetupStage.titleRes(): Int =
 private fun SetupStage.actionRes(): Int =
     when (this) {
         SetupStage.ACCESSIBILITY -> R.string.setup_action_grant
+        SetupStage.NOTIFICATIONS -> R.string.setup_action_notifications
         SetupStage.CAPTURE -> R.string.setup_action_start
         SetupStage.AI_MODEL -> R.string.setup_action_install_ai
         SetupStage.VISUAL_CAPTURE -> R.string.setup_action_enable_visual

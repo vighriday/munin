@@ -79,6 +79,7 @@
         <item quantity="other">Se pueden activar %1$d funciones más.</item>
     </plurals>
     <string name="setup_step_accessibility">Permiso para leer Reels y Shorts</string>
+    <string name="setup_step_notifications">Notificación de captura</string>
     <string name="setup_step_capture">Capturando lo que ves</string>
     <string name="setup_step_ai">IA en el dispositivo</string>
     <string name="setup_step_visual">Lectura del texto en pantalla</string>
@@ -88,6 +89,7 @@
     <string name="setup_state_waiting">Requiere primero el paso anterior</string>
     <string name="setup_state_not_used">No se usa en este teléfono</string>
     <string name="setup_action_grant">Conceder permiso</string>
+    <string name="setup_action_notifications">Permitir notificaciones</string>
     <string name="setup_action_start">Iniciar captura</string>
     <string name="setup_action_install_ai">Instalar el modelo de IA</string>
     <string name="setup_action_enable_visual">Activar la lectura de pantalla</string>
@@ -100,13 +102,14 @@
     <string name="setup_install_rejected">Ese archivo no era el modelo que debía ser, así que no se cambió nada.</string>
     <string name="setup_install_unreadable">No se pudo leer ese archivo.</string>
     <string name="setup_install_not_needed">Este teléfono no usa ese modelo.</string>
-    <string name="setup_scope_note">Solo se leen los reproductores de Reels de Instagram y Shorts de YouTube. Las historias, los mensajes directos, los chats y el resto de aplicaciones nunca se capturan. Nada sale de tu teléfono.</string>
-    <string name="setup_visual_note">La lectura de pantalla también capta el texto que aparece dentro de un reel. Los fotogramas se procesan en este teléfono y se descartan: no se guarda ninguna imagen y nada sale de tu teléfono.</string>
+    <string name="setup_scope_note">Solo se leen los reproductores de Reels de Instagram y Shorts de YouTube. Las historias, los mensajes directos, los chats y el resto de aplicaciones nunca se capturan. En el modo Sellado, nada sale de tu teléfono. En Equilibrado, los subtítulos públicos pueden ir a Gemini, y Munin anota cada solicitud en su registro.</string>
+    <string name="setup_visual_note">La lectura de pantalla también capta el texto que aparece dentro de un reel. Los fotogramas se procesan en este teléfono y se descartan. No se guarda ninguna imagen y las imágenes nunca salen de tu teléfono.</string>
 
     <string name="setup_state_checking">Comprobando…</string>
     <string name="setup_row_action">Configurar</string>
     <string name="setup_activity_problem">Problema</string>
     <string name="setup_log_capture_started">Captura iniciada por ti</string>
+    <string name="setup_log_capture_refused">Android no permitió iniciar la captura, así que sigue desactivada</string>
     <string name="setup_log_capture_stopped">Captura detenida por ti</string>
     <string name="setup_log_visual_granted">Lectura de pantalla: acceso concedido</string>
     <string name="setup_log_visual_declined">Lectura de pantalla: acceso denegado, sigue desactivada</string>

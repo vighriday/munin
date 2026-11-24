@@ -6,6 +6,9 @@
 // single Blob without being copied.
 
 import { Sha256 } from "../sha256.ts";
+import { GemmaStoreError } from "./gemma-errors.ts";
+
+export { GemmaStoreError };
 
 export interface GemmaManifest {
     readonly url: string;
@@ -59,17 +62,6 @@ export interface GemmaProgress {
 }
 
 export type GemmaStoreStatus = "absent" | "partial" | "ready";
-
-/** The download could not finish; `kind` says what the user can do about it. */
-export class GemmaStoreError extends Error {
-    override readonly name = "GemmaStoreError";
-    readonly kind: "storage" | "network" | "integrity";
-
-    constructor(kind: "storage" | "network" | "integrity", message: string) {
-        super(message);
-        this.kind = kind;
-    }
-}
 
 export interface GemmaStoreDeps {
     readonly root: () => Promise<StoreDirectory>;

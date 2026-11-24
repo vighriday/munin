@@ -11,6 +11,12 @@
     "./outputs": "./src/outputs.ts",
     "./sensitivity": "./src/sensitivity.ts"
   },
+  "imports": {
+    "#gemma-parts": {
+      "munin-no-gemma": "./src/bridge/gemma-parts-absent.ts",
+      "default": "./src/bridge/gemma-parts.ts"
+    }
+  },
   "scripts": {
     "typecheck": "tsc -p . && tsc -p test",
     "test": "vitest run"

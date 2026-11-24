@@ -7,7 +7,14 @@ import { navigate } from "../router.ts";
 
 const RECENT = 12;
 
-export function Home({ model }: { readonly model: AppModel }): JSX.Element {
+export function Home({
+    model,
+    captures = false,
+}: {
+    readonly model: AppModel;
+    /** This surface fills the memory by capturing, so an empty one says how to start. */
+    readonly captures?: boolean;
+}): JSX.Element {
     const [query, setQuery] = useState("");
     const heading = useFocusOnArrival();
     const reels = model.openReels;
@@ -23,7 +30,9 @@ export function Home({ model }: { readonly model: AppModel }): JSX.Element {
                         </button>
                     }
                 >
-                    Load the sample reels to try every part of Munin.
+                    {captures
+                        ? "Turn on a site above and watch a Short or a reel, or load the sample reels to try every part of Munin."
+                        : "Load the sample reels to try every part of Munin."}
                 </EmptyState>
             </main>
         );

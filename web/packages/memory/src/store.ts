@@ -37,6 +37,12 @@ export class StoreUnavailableError extends Error {
     override readonly name = "StoreUnavailableError";
 }
 
+/** What a context that only writes single reels needs, such as an extension's service worker. */
+export interface ReelWriter {
+    updateReel(id: string, change: (latest: Reel | null) => Reel | null): Promise<Reel | null>;
+    close(): void;
+}
+
 function promised<T>(request: IDBRequest<T>): Promise<T> {
     return new Promise((resolve, reject) => {
         request.onsuccess = () => {
@@ -78,7 +84,7 @@ function additionalData(store: RecordStore, id: string): Uint8Array<ArrayBuffer>
     return new TextEncoder().encode(`munin:${store}:${id}`);
 }
 
-export class MemoryStore {
+export class MemoryStore implements ReelWriter {
     private readonly db: IDBDatabase;
     private readonly key: CryptoKey;
     private readonly subtle: SubtleCrypto;
@@ -89,6 +95,7 @@ export class MemoryStore {
     private eventList: AiEvent[] = [];
     private serviceList: ServiceRow[] = [];
     private unreadable = 0;
+    private updates: Promise<unknown> = Promise.resolve();
 
     private constructor(db: IDBDatabase, key: CryptoKey, subtle: SubtleCrypto, factory: IDBFactory, name: string) {
         this.db = db;
@@ -100,6 +107,17 @@ export class MemoryStore {
 
     /** Opens the store, creating its key on first use, and decrypts everything into memory. */
     static async open(options: MemoryStoreOptions = {}): Promise<MemoryStore> {
+        const store = await MemoryStore.connect(options);
+        await store.loadAll();
+        return store;
+    }
+
+    /** Opens the store to change single reels, without decrypting the rest of the memory. */
+    static openWriter(options: MemoryStoreOptions = {}): Promise<ReelWriter> {
+        return MemoryStore.connect(options);
+    }
+
+    private static async connect(options: MemoryStoreOptions): Promise<MemoryStore> {
         const factory = options.indexedDB ?? globalThis.indexedDB;
         const subtle = options.subtle ?? globalThis.crypto.subtle;
         const name = options.name ?? DEFAULT_DATABASE;
@@ -116,9 +134,7 @@ export class MemoryStore {
         } catch (error) {
             throw new StoreUnavailableError(error instanceof Error ? error.message : "storage is not available");
         }
-        const store = new MemoryStore(db, key, subtle, factory, name);
-        await store.loadAll();
-        return store;
+        return new MemoryStore(db, key, subtle, factory, name);
     }
 
     private async loadAll(): Promise<void> {
@@ -180,6 +196,51 @@ export class MemoryStore {
         for (const id of ids) objectStore.delete(id);
         await committed(transaction);
         for (const id of ids) this.reelMap.delete(id);
+    }
+
+    /**
+     * Applies a change to the latest stored copy of a reel, one writer at a time across every context of this origin.
+     * `change` gets `null` for a reel that isn't stored, and returning `null` deletes it. A record that can't be
+     * decrypted is left in place, as it is everywhere else.
+     */
+    updateReel(id: string, change: (latest: Reel | null) => Reel | null): Promise<Reel | null> {
+        return this.oneWriterAtATime(async () => {
+            const read = this.db.transaction("reels", "readonly");
+            const record = (await promised(read.objectStore("reels").get(id))) as SealedRecord | undefined;
+            const latest = record === undefined ? null : await this.unseal<Reel>("reels", record, false);
+            if (record !== undefined && latest === null) return null;
+            const next = change(latest);
+            if (next === latest) return latest;
+            if (next !== null && next.id !== id) throw new RangeError("a reel can't change its id");
+            const sealed = next === null ? null : await this.seal("reels", id, next);
+            const write = this.db.transaction("reels", "readwrite");
+            if (sealed === null) write.objectStore("reels").delete(id);
+            else write.objectStore("reels").put(sealed);
+            await committed(write);
+            if (next === null) this.reelMap.delete(id);
+            else this.reelMap.set(id, next);
+            return next;
+        });
+    }
+
+    /** Re-reads one reel after another context of this origin changed it. */
+    async refreshReel(id: string): Promise<void> {
+        const read = this.db.transaction("reels", "readonly");
+        const record = (await promised(read.objectStore("reels").get(id))) as SealedRecord | undefined;
+        if (record === undefined) {
+            this.reelMap.delete(id);
+            return;
+        }
+        const reel = await this.unseal<Reel>("reels", record, false);
+        if (reel !== null) this.reelMap.set(id, reel);
+    }
+
+    private oneWriterAtATime<T>(work: () => Promise<T>): Promise<T> {
+        const locks = (globalThis as { navigator?: { locks?: LockManager } }).navigator?.locks;
+        if (locks !== undefined) return locks.request(`munin-reels:${this.databaseName}`, work);
+        const run = this.updates.then(work, work);
+        this.updates = run.catch(() => undefined);
+        return run;
     }
 
     /** The ledger, oldest first. */
@@ -275,7 +336,7 @@ export class MemoryStore {
         return { id, iv, data };
     }
 
-    private async unseal<T>(store: RecordStore, record: SealedRecord): Promise<T | null> {
+    private async unseal<T>(store: RecordStore, record: SealedRecord, count = true): Promise<T | null> {
         try {
             const plain = await this.subtle.decrypt(
                 { name: "AES-GCM", iv: record.iv, additionalData: additionalData(store, record.id) },
@@ -284,7 +345,7 @@ export class MemoryStore {
             );
             return JSON.parse(new TextDecoder().decode(plain)) as T;
         } catch {
-            this.unreadable++;
+            if (count) this.unreadable++;
             return null;
         }
     }

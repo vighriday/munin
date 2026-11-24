@@ -32,12 +32,38 @@ interface IngestionQueue {
         now: Long,
     ): AppResult<Boolean>
 
+    /**
+     * Put a claimed job back without counting an attempt. Its work has to wait, for the foreground or a
+     * charger, and nothing failed. It is due again at [until]; the foreground catch-up may take it sooner.
+     */
+    suspend fun defer(
+        jobId: String,
+        now: Long,
+        until: Long,
+    ): AppResult<Unit>
+
+    /**
+     * Claim up to [max] jobs for the foreground catch-up: due or deferred, saved and rewatched reels first,
+     * then the newest.
+     */
+    suspend fun claimForCatchUp(
+        now: Long,
+        max: Int = CATCH_UP_BATCH,
+    ): List<IngestionJob>
+
+    /** How many jobs the foreground catch-up could take now. */
+    suspend fun catchUpCount(now: Long): Long
+
     fun observeRecent(limit: Int = DEFAULT_BATCH): Flow<List<IngestionJob>>
 
     suspend fun pendingCount(): Long
 
     companion object {
         const val DEFAULT_BATCH = 20
+        const val CATCH_UP_BATCH = 4
+
+        /** The `lastError` of a deferred job, which is waiting rather than failing. */
+        const val DEFERRED = "deferred"
     }
 }
 

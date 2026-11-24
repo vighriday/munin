@@ -36,6 +36,35 @@ interface IngestionJobDao {
     ): List<IngestionJobEntity>
 
     /**
+     * The foreground catch-up's next jobs: PENDING and either due or deferred to the foreground. Saved and
+     * rewatched reels come first, then the newest.
+     */
+    @Query(
+        "SELECT ij.* FROM ingestion_job ij " +
+            "LEFT JOIN watch_span ws ON ws.id = ij.watch_span_id " +
+            "LEFT JOIN memory_object mo ON mo.id = ws.memory_id " +
+            "WHERE ij.status = 'PENDING' AND (ij.next_attempt_at <= :now OR ij.last_error = :deferred) " +
+            "ORDER BY CASE WHEN (',' || IFNULL(ws.interactions, '') || ',') LIKE '%,SAVE,%' " +
+            "OR ws.was_replayed = 1 OR IFNULL(mo.watch_count, 1) > 1 THEN 0 ELSE 1 END, " +
+            "IFNULL(ws.enter_at, ij.created_at) DESC LIMIT :limit",
+    )
+    suspend fun catchUpBatch(
+        now: Long,
+        deferred: String,
+        limit: Int,
+    ): List<IngestionJobEntity>
+
+    /** How many jobs the foreground catch-up could take now. */
+    @Query(
+        "SELECT COUNT(*) FROM ingestion_job WHERE status = 'PENDING' " +
+            "AND (next_attempt_at <= :now OR last_error = :deferred)",
+    )
+    suspend fun countCatchUp(
+        now: Long,
+        deferred: String,
+    ): Long
+
+    /**
      * Atomically claim a single job: flip PENDING→RUNNING ONLY if it is still PENDING.
      * Returns the affected-row count — 1 means THIS drainer won the row, 0 means another drainer already
      * claimed it (or it moved to a terminal state). This closes the SELECT-then-UPDATE race where two

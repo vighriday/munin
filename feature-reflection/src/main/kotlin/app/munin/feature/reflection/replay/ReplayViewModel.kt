@@ -45,19 +45,22 @@ class ReplayViewModel
                             if (sessionId.isBlank()) emptyList() else watchSpans.forSession(SessionId(sessionId))
                         val pages =
                             spans.mapNotNull { span ->
-                                val memory = span.memoryId?.let { memories.getById(it) }
+                                // A span with no memory has no sensitivity verdict: extraction dropped
+                                // it as EXCLUDED, or never finished. Fail closed and don't replay it.
+                                val memory =
+                                    span.memoryId?.let { memories.getById(it) } ?: return@mapNotNull null
                                 // Sensitivity gate: a reel whose extracted memory
                                 // is SENSITIVE/EXCLUDED (HEALTH/FINANCIAL/SEXUAL/MINOR) must not replay
                                 // its caption or takeaway. Drop the page entirely rather than render
                                 // redacted holes.
-                                if (memory != null && memory.sensitivityLevel >= SensitivityLevel.SENSITIVE) {
+                                if (memory.sensitivityLevel >= SensitivityLevel.SENSITIVE) {
                                     return@mapNotNull null
                                 }
                                 ReplayPage(
                                     memoryId = span.memoryId?.value,
                                     creator = span.creatorHandle,
                                     caption = span.captionText,
-                                    takeaway = memory?.summary?.value,
+                                    takeaway = memory.summary?.value,
                                     dwellMs = span.dwellMs,
                                 )
                             }

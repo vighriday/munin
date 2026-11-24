@@ -184,11 +184,18 @@ class ReplayViewModelTest {
         }
 
     @Test
-    fun `unextracted span (no memory yet) still shows — predates classification`() =
+    fun `a span with no memory is never replayed, because nothing says its content may show`() =
         runTest {
             val spans = listOf(span("3", "some caption", memoryId = null))
             val state = replay(spans, emptyMap())
-            assertThat(state.pages).hasSize(1)
-            assertThat(state.pages.first().caption).isEqualTo("some caption")
+            assertThat(state.pages).isEmpty()
+        }
+
+    @Test
+    fun `a span whose memory no longer exists is never replayed`() =
+        runTest {
+            val spans = listOf(span("4", "some caption", memoryId = MemoryId("mem-gone")))
+            val state = replay(spans, emptyMap())
+            assertThat(state.pages).isEmpty()
         }
 }

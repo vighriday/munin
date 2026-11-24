@@ -26,7 +26,8 @@ interface RetentionEngine {
 
     /**
      * Delete memories captured before [cutoffEpochMillis] — the user's retention policy, if they set
-     * one. Returns how many were removed.
+     * one — and watch spans from before it that never became a memory. Returns how many rows of the
+     * two kinds were removed.
      *
      * Bounded per call by [RETENTION_SWEEP_LIMIT] so a first sweep over a years-old vault cannot hold
      * a transaction open indefinitely on a budget phone; the caller runs again while a full batch

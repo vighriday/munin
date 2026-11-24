@@ -48,6 +48,7 @@ class RealtimeExtractionSinkTest {
     private val indexed = mutableMapOf<String, String>() // memoryId -> text embedded
     private val graphEdges = mutableListOf<GraphEdge>()
     private val graphNodes = mutableListOf<app.munin.core.model.GraphNode>()
+    private var saveFailure: Throwable? = null
 
     private val graphRepo =
         object : GraphRepository {
@@ -146,6 +147,7 @@ class RealtimeExtractionSinkTest {
                 memory: MemoryObject,
                 spanId: String,
             ): AppResult<Unit> {
+                saveFailure?.let { return AppResult.Failure(MuninError.Storage("save failed", it)) }
                 savedMemories.removeAll { it.id == memory.id }
                 savedMemories += memory
                 links[spanId] = memory.id.value // the atomic save records the link
@@ -237,6 +239,7 @@ class RealtimeExtractionSinkTest {
                         ) = Unit
                     },
                 ),
+            sensitivityClassifier = KeywordSensitivityClassifier(),
             logger = noopLogger,
         )
 

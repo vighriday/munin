@@ -8,6 +8,7 @@ import app.munin.core.database.dao.AiEventDao
 import app.munin.core.database.dao.AuditDao
 import app.munin.core.database.dao.IngestionJobDao
 import app.munin.core.database.dao.MemoryDao
+import app.munin.core.database.dao.UnlinkedSpanDao
 import app.munin.core.model.MemoryId
 import app.munin.observability.TelemetryBus
 import app.munin.observability.data
@@ -28,6 +29,7 @@ internal class RetentionEngineImpl
         private val ingestionJobDao: IngestionJobDao,
         private val auditDao: AuditDao,
         private val aiEventDao: AiEventDao,
+        private val unlinkedSpanDao: UnlinkedSpanDao,
         private val telemetry: TelemetryBus,
         private val clock: MuninClock,
     ) : RetentionEngine {
@@ -69,21 +71,28 @@ internal class RetentionEngineImpl
 
         override suspend fun purgeCapturedBefore(cutoffEpochMillis: Long): AppResult<Int> =
             runCatching {
-                memoryDao.deleteCapturedBefore(cutoffEpochMillis, RetentionEngine.RETENTION_SWEEP_LIMIT)
+                val memories =
+                    memoryDao.deleteCapturedBefore(cutoffEpochMillis, RetentionEngine.RETENTION_SWEEP_LIMIT)
+                // Spans with no memory are out of reach of the sweep above and would never expire.
+                val spans =
+                    unlinkedSpanDao.deleteBefore(cutoffEpochMillis, RetentionEngine.RETENTION_SWEEP_LIMIT)
+                memories to spans
             }.fold(
-                onSuccess = { removed ->
+                onSuccess = { (memories, spans) ->
                     // Only speak when something happened. A daily no-op sweep writing an audit row
                     // every day would bury the entries that matter under entries that do not.
-                    if (removed > 0) {
+                    if (memories + spans > 0) {
                         telemetry.data(
                             component = ComponentType.VAULT,
                             label = "retention.purge_expired",
                             now = clock.now(),
-                            message = "retention removed $removed memories captured before $cutoffEpochMillis",
+                            message =
+                                "retention removed $memories memories and $spans unlinked watch records " +
+                                    "captured before $cutoffEpochMillis",
                             correlationId = null,
                         )
                     }
-                    removed.asSuccess()
+                    (memories + spans).asSuccess()
                 },
                 onFailure = { AppResult.Failure(MuninError.Storage("failed to apply the retention policy", it)) },
             )

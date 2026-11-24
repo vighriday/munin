@@ -86,7 +86,7 @@ function indexReel(reel: Reel): IndexedReel {
         [FIELD_WEIGHTS.title, new Set(words(content.title))],
         [FIELD_WEIGHTS.topics, new Set(reel.topics.flatMap(words))],
         [FIELD_WEIGHTS.creator, new Set(words(reel.creator))],
-        [FIELD_WEIGHTS.hashtags, new Set(reel.hashtags.flatMap(words))],
+        [FIELD_WEIGHTS.hashtags, new Set([...reel.hashtags, reel.music ?? ""].flatMap(words))],
         [FIELD_WEIGHTS.values, new Set(words(values))],
         [FIELD_WEIGHTS.caption, new Set(words(`${reel.caption} ${summary} ${translation}`))],
     ];

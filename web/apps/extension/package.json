@@ -1,0 +1,26 @@
+{
+  "name": "@munin/extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Munin for Chrome: the app in a side panel with its own memory, and capture of YouTube Shorts and Instagram Reels.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p . && tsc -p tools && tsc -p test",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@munin/ai": "0.1.0",
+    "@munin/memory": "0.1.0",
+    "@munin/router": "0.1.0",
+    "@munin/ui": "0.1.0",
+    "preact": "11.2.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.7",
+    "@types/jsdom": "30.0.0",
+    "fake-indexeddb": "6.2.8",
+    "jsdom": "31.0.1"
+  }
+}

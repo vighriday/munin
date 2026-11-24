@@ -2,15 +2,17 @@
 // and only after the user agrees to the 2.3 GB download, a Gemma 4 `LanguageModel` is installed in its place, so
 // Firebase AI Logic's on-device path runs Gemma with no other change.
 
+import { GemmaLoadError, GemmaStoreError } from "./gemma-errors.ts";
 import { createGemmaLanguageModel } from "./gemma-language-model.ts";
-import { GemmaLoadError, type GemmaRequest, type GemmaRuntime } from "./gemma-runtime.ts";
-import { GemmaStoreError, type GemmaProgress, type GemmaStore } from "./gemma-store.ts";
+import type { GemmaRequest, GemmaRuntime } from "./gemma-runtime.ts";
+import type { GemmaProgress, GemmaStore } from "./gemma-store.ts";
 import type { Availability, LanguageModelProvider, LanguageModelScope } from "./language-model.ts";
 import type { RuntimeFiles } from "./runtime-files.ts";
 
 export type BuiltInStatus = Availability | "absent";
 
 export type GemmaPhase =
+    | "not-packaged" // this build doesn't carry Gemma
     | "unsupported" // no WebGPU on this machine
     | "not-needed" // Chrome's built-in model serves this browser
     | "absent"
@@ -48,13 +50,18 @@ const TEXT_ONLY = {
     expectedOutputs: [{ type: "text", languages: ["en"] }],
 };
 
-export interface GemmaBridgeDeps {
-    readonly scope: LanguageModelScope;
+/** What runs Gemma: the stored model, the runtime and the runtime's files. */
+export interface GemmaParts {
     readonly store: GemmaStore;
     readonly runtime: GemmaRuntime;
     readonly runtimeFiles: RuntimeFiles;
-    readonly hasWebGpu: () => Promise<boolean>;
 }
+
+/** The bridge's dependencies. A build that doesn't carry Gemma passes `null` for all three parts. */
+export type GemmaBridgeDeps = {
+    readonly scope: LanguageModelScope;
+    readonly hasWebGpu: () => Promise<boolean>;
+} & (GemmaParts | { readonly store: null; readonly runtime: null; readonly runtimeFiles: null });
 
 /** Whether a real WebGPU adapter exists, which `navigator.gpu` alone doesn't prove. */
 export async function probeWebGpu(navigatorLike: {
@@ -69,8 +76,9 @@ export async function probeWebGpu(navigatorLike: {
 
 export class GemmaBridge {
     private readonly deps: GemmaBridgeDeps;
+    private readonly parts: GemmaParts | null;
     private readonly builtInProvider: LanguageModelProvider | null;
-    private readonly gemmaProvider: LanguageModelProvider;
+    private readonly gemmaProvider: LanguageModelProvider | null;
     private readonly listeners = new Set<(snapshot: EngineSnapshot) => void>();
     private current: EngineSnapshot = INITIAL_ENGINES;
     private useBuiltIn = true;
@@ -80,15 +88,22 @@ export class GemmaBridge {
         this.deps = deps;
         // Taken before anything installs over it.
         this.builtInProvider = deps.scope.LanguageModel ?? null;
+        if (deps.store === null) {
+            this.parts = null;
+            this.gemmaProvider = null;
+            return;
+        }
+        const { store, runtime, runtimeFiles } = deps;
+        this.parts = { store, runtime, runtimeFiles };
         this.gemmaProvider = createGemmaLanguageModel({
-            prepare: () => deps.runtime.prepare(),
+            prepare: () => runtime.prepare(),
             generate: (request) =>
-                deps.runtime.generate(request).catch((error: unknown) => {
+                runtime.generate(request).catch((error: unknown) => {
                     this.noteLoadFailure(error);
                     throw error;
                 }),
-            stream: (request) => this.watchedStream(request),
-            dispose: () => deps.runtime.dispose(),
+            stream: (request) => this.watchedStream(runtime, request),
+            dispose: () => runtime.dispose(),
         });
     }
 
@@ -98,12 +113,12 @@ export class GemmaBridge {
 
     /** Everything the user agrees to download: the model and its runtime. */
     get downloadBytes(): number {
-        return this.deps.store.sizeBytes + this.deps.runtimeFiles.downloadBytes;
+        return this.parts === null ? 0 : this.parts.store.sizeBytes + this.parts.runtimeFiles.downloadBytes;
     }
 
-    private async *watchedStream(request: GemmaRequest): AsyncIterable<string> {
+    private async *watchedStream(runtime: GemmaRuntime, request: GemmaRequest): AsyncIterable<string> {
         try {
-            yield* this.deps.runtime.stream(request);
+            yield* runtime.stream(request);
         } catch (error) {
             this.noteLoadFailure(error);
             throw error;
@@ -136,10 +151,21 @@ export class GemmaBridge {
      */
     async refresh(useBuiltIn: boolean = this.useBuiltIn): Promise<EngineSnapshot> {
         this.useBuiltIn = useBuiltIn;
+        if (this.parts === null) {
+            const builtIn = await this.readBuiltIn();
+            this.place(this.fallbackProvider());
+            this.publish({
+                ...INITIAL_ENGINES,
+                builtIn,
+                gemma: "not-packaged",
+                active: useBuiltIn && builtIn === "available" ? "NANO" : null,
+            });
+            return this.current;
+        }
         const [builtIn, stored] = await Promise.all([
             this.readBuiltIn(),
             // A browser that refuses origin storage (a private window, say) simply has no model.
-            this.deps.store.status().catch(() => "absent" as const),
+            this.parts.store.status().catch(() => "absent" as const),
         ]);
         const builtInServes =
             useBuiltIn && (builtIn === "available" || builtIn === "downloadable" || builtIn === "downloading");
@@ -172,7 +198,8 @@ export class GemmaBridge {
      * why it takes one.
      */
     async installWithConsent(consent: { readonly acceptedDownloadBytes: number }): Promise<void> {
-        const { store } = this.deps;
+        if (this.parts === null) throw new GemmaStoreError("storage", "this build doesn't include the Gemma engine");
+        const { store, runtime, runtimeFiles } = this.parts;
         if (consent.acceptedDownloadBytes < this.downloadBytes) {
             throw new RangeError("the user has not agreed to the size of this download");
         }
@@ -188,9 +215,9 @@ export class GemmaBridge {
             await store.download((gemmaProgress) => {
                 this.publish({ ...this.current, gemmaProgress });
             }, controller.signal);
-            await this.deps.runtimeFiles.install(controller.signal);
+            await runtimeFiles.install(controller.signal);
             this.publish({ ...this.current, gemma: "preparing", gemmaProgress: null });
-            await this.deps.runtime.prepare();
+            await runtime.prepare();
             this.place(this.gemmaProvider);
             this.publish({ ...this.current, gemma: "ready", gemmaStored: true, active: "GEMMA" });
         } catch (error) {
@@ -219,9 +246,11 @@ export class GemmaBridge {
     async remove(): Promise<void> {
         this.download?.abort();
         this.place(this.fallbackProvider());
-        await this.deps.runtime.dispose();
-        await this.deps.store.remove();
-        await this.deps.runtimeFiles.remove();
+        if (this.parts !== null) {
+            await this.parts.runtime.dispose();
+            await this.parts.store.remove();
+            await this.parts.runtimeFiles.remove();
+        }
         this.current = { ...this.current, gemma: "absent", gemmaProgress: null, gemmaError: null };
         await this.refresh();
     }

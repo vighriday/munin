@@ -3,6 +3,7 @@ import {
     cardFor,
     CONFIDENCE,
     isSensitive,
+    sourceLabel,
     visibleValues,
     type CardFieldKey,
     type CardValue,
@@ -322,7 +323,8 @@ export function CardScreen({ model, id }: { readonly model: AppModel; readonly i
                     {reel.creator}
                     {reel.saved && <span class="tag">Saved</span>}
                     {reel.rewatched && <span class="tag">Watched twice</span>}
-                    <span class="tag">Sample</span>
+                    <span class="tag">{sourceLabel(reel.source)}</span>
+                    {reel.music !== undefined && <span class="tag">Music: {reel.music}</span>}
                 </p>
             </div>
             {isSensitive(reel) && (

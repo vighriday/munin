@@ -8,10 +8,11 @@ import {
     type DeviceState,
     type EngineAvailability as EngineState,
 } from "@munin/router";
+import { gemmaParts } from "#gemma-parts";
 import { GemmaBridge, probeWebGpu, type EngineSnapshot } from "./bridge/gemma-bridge.ts";
-import { createLiteRtRuntime, type GemmaRuntime } from "./bridge/gemma-runtime.ts";
-import { GemmaStore, type StoreDirectory } from "./bridge/gemma-store.ts";
-import { CachedRuntimeFiles, type RuntimeCacheStorage, type RuntimeFiles } from "./bridge/runtime-files.ts";
+import type { GemmaRuntime } from "./bridge/gemma-runtime.ts";
+import type { StoreDirectory } from "./bridge/gemma-store.ts";
+import type { RuntimeCacheStorage, RuntimeFiles } from "./bridge/runtime-files.ts";
 import type { LanguageModelScope } from "./bridge/language-model.ts";
 import { EgressBlockedError, EgressGuard, type FetchScope, type ServiceRequest } from "./egress.ts";
 import { FirebaseBootstrap, type CloudStartup } from "./firebase-bootstrap.ts";
@@ -159,22 +160,15 @@ export class MuninAi {
         if (options.onService !== undefined) this.guard.onService(options.onService);
 
         const fetchThroughGuard: typeof globalThis.fetch = (input, init) => scope.fetch(input, init);
-        const store = new GemmaStore({
-            root: () => {
-                const storage = scope.navigator.storage;
-                if (storage?.getDirectory === undefined) throw new DOMException("no origin storage", "NotFoundError");
-                return storage.getDirectory();
-            },
+        const parts = gemmaParts({
+            scope,
             fetch: fetchThroughGuard,
-            ...(scope.navigator.storage === undefined ? {} : { storage: scope.navigator.storage }),
+            runtime: options.gemmaRuntime,
+            runtimeFiles: options.runtimeFiles,
         });
-        const runtimeFiles =
-            options.runtimeFiles ?? new CachedRuntimeFiles({ caches: scope.caches, fetch: fetchThroughGuard });
         this.bridge = new GemmaBridge({
             scope,
-            store,
-            runtime: options.gemmaRuntime ?? createLiteRtRuntime(() => store.open(), runtimeFiles),
-            runtimeFiles,
+            ...(parts ?? { store: null, runtime: null, runtimeFiles: null }),
             hasWebGpu: () => probeWebGpu(scope.navigator),
         });
         this.bridge.subscribe(() => {

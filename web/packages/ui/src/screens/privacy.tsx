@@ -13,6 +13,7 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { Icon, Notice, PageTitle } from "../components.tsx";
 import type { AppModel } from "../model.ts";
+import { appRoot } from "../router.ts";
 import { cloudSentence, ModePicker } from "./mode-picker.tsx";
 
 const TASK_NAMES: Readonly<Record<string, string>> = {
@@ -203,6 +204,8 @@ function GemmaPanel({ model, engines }: { readonly model: AppModel; readonly eng
     const percent = progress === null ? 0 : Math.floor((progress.loaded / progress.total) * 100);
 
     switch (engines.gemma) {
+        case "not-packaged":
+            return <p>Not part of the Chrome extension. Chrome's built-in model is its on-device engine.</p>;
         case "not-needed":
             return (
                 <p>
@@ -493,7 +496,7 @@ export function Privacy({
                                 onClick={() => {
                                     void model.eraseEverything().then(() => {
                                         // A fragment change alone wouldn't reload the page.
-                                        history.replaceState(null, "", "/");
+                                        history.replaceState(null, "", appRoot());
                                         location.reload();
                                     });
                                 }}

@@ -9,6 +9,7 @@ An npm workspace for Munin's web platform. It needs Node 22.13 or a later LTS re
 | [`@munin/memory`](packages/memory/) | The encrypted IndexedDB store, search, cards, the Mirror, the Recall Challenge and the ledger of everything that left the device.         |
 | [`@munin/ui`](packages/ui/)         | The screens: Home, Ask Munin, Cards, Card, Mirror, Challenge and Privacy.                                                                 |
 | [`apps/site`](apps/site/)           | The hosted web app (Vite, Preact, Firebase Hosting). It loads the sample memory from `shared/sample-memory.json`.                         |
+| [`apps/extension`](apps/extension/) | The Chrome extension (Manifest V3): the same app in a side panel, with its own store, and capture of YouTube Shorts and Instagram Reels.  |
 
 ## Commands
 
@@ -20,7 +21,7 @@ npm run lint          # ESLint, with type-aware rules
 npm run typecheck     # TypeScript in strict mode
 npm test              # Vitest
 npm run format:check  # Prettier; `npm run format` fixes what it reports
-npm run build         # build the site into apps/site/dist
+npm run build         # build the site into apps/site/dist and the extension into apps/extension/dist
 npm run test:e2e      # Playwright against the built site, with the cloud stubbed
 npm run dev --workspace @munin/site   # the site with hot reload
 ```
@@ -61,3 +62,21 @@ Without a project, everything runs on the device or with the deterministic rules
 | `VITE_FIREBASE_PROJECT_ID`           | The project ID                                                               |
 | `VITE_FIREBASE_RECAPTCHA_SITE_KEY`   | The reCAPTCHA v3 site key registered in App Check                            |
 | `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN` | Local runs only: a registered debug token. Never set it for a public deploy. |
+
+## The Chrome extension
+
+`npm run build` leaves the unpacked extension in `apps/extension/dist/unpacked` and a zip beside it. To try it, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick that folder. The toolbar button opens the side panel. It needs Chrome 138 or later.
+
+The zip is reproducible: its entries are sorted, carry one fixed timestamp and aren't compressed, and the icons are drawn from the site's favicon without a compressor, so the same source gives the same bytes.
+
+**What it may do.** It installs with no access to any site. Each site's switch in the panel asks Chrome for that one host and gives the access back when it's turned off. Capture never runs in an incognito window.
+
+**What capture does.** The service worker injects the capture script only on `www.youtube.com/shorts/<id>` and Instagram's full-page `/reels/<id>/` and `/reel/<id>/`, including when the site moves there without loading a page. The script stops the moment the address leaves that list. On each look at the page:
+
+1. **Deny first.** An open dialog, comment list, message UI or text field means nothing is read. These rules look at elements, roles and links, never at words, so they hold in any interface language. The one exception is Instagram's sponsored label, which has no structure of its own: it's matched as a whole element against each language's exact label, outside the caption.
+2. **Then allow.** A page counts as a player only when a video fills the window and the reel's own structure surrounds it. If not, nothing is captured, and after a few seconds the panel says the site changed.
+3. **Read.** Creator, visible caption or description, hashtags and music. Never comments.
+4. **Count.** Watch time runs only while the tab is visible and the video is really moving. The video id is the reel's boundary: replays and later viewings update one memory.
+5. **Classify, then store.** The on-device sensitivity classifier runs before anything is written. An excluded result stores nothing, and removes whatever an earlier reading of that reel had stored. Ads are never stored.
+
+**AI.** The panel uses the same `MuninAi`, router and ledger as the site. Manifest V3 forbids remotely hosted code, so the Gemma bridge is left out of this build (`@munin/ai` resolves `#gemma-parts` to an empty variant) and Chrome's built-in model is the on-device engine. The build fails if the package refers to a CDN. Without a Firebase project it runs on the device or with the built-in rules. To connect one, set `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_PROJECT_ID` and `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN` when building: the extension can't load reCAPTCHA, so it proves itself to App Check with a debug token, which anyone holding the build can read. Build with one only for a copy you control. The content-security policy lists the Firebase hosts only in a build that has them.

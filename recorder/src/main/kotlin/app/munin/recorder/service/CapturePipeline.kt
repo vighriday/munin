@@ -2,6 +2,7 @@ package app.munin.recorder.service
 
 import app.munin.core.common.MuninClock
 import app.munin.core.common.MuninLogger
+import app.munin.core.model.RawEvent
 import app.munin.core.model.WatchSpan
 import app.munin.observability.DeviceInfo
 import app.munin.observability.TelemetryBus
@@ -21,15 +22,40 @@ import app.munin.segmenter.Segmenter
 import app.munin.segmenter.WatchSpanSink
 import app.munin.vault.CaptureSession
 import app.munin.vault.SessionRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import javax.inject.Inject
 
+/** One item of work for the capture consumer, queued in the order it happened. */
+sealed interface CaptureInput {
+    /** A harvested screen from one of the capture apps. */
+    data class Snapshot(
+        val snapshot: CaptureSnapshot,
+    ) : CaptureInput
+
+    /**
+     * The presence check that runs every couple of seconds while a sitting is open. It reads only the
+     * package of the window in front, never its content; [rootPackage] is null when no window can be read.
+     */
+    data class PresenceTick(
+        val atMs: Long,
+        val rootPackage: String?,
+    ) : CaptureInput
+}
+
 /**
  * What capture does with each harvested screen, with no Android in it: session tracking, the
  * fail-closed surface gates, adapter dispatch, the observation to RawEvent bridge, the Segmenter and the
  * hand-off of every closed reel. The accessibility service only harvests and queues; this class decides.
+ *
+ * Watch time is the time the player was on screen. A screen the gates refuse, or a presence tick that
+ * finds another app (or the shade, or a call) in front, tells the Segmenter the player left, which
+ * pauses the open reel. Leaving for longer than the session gap ends the sitting where the reel was last
+ * seen, never at the time of whatever screen comes next.
  *
  * Every entry point takes [mutex], so the snapshot loop and the Stop or screen-off flush never touch
  * the session state at the same time even though they run in different coroutines.
@@ -68,14 +94,28 @@ class CapturePipeline(
     private val mutex = Mutex()
     private val sessions = SessionTracker()
     private val bridge = ObservationToRawEvent()
-    private var lastBoundaryKey: String? = null
+    private val sittingState = MutableStateFlow(false)
     private var lastForegroundPackage: String? = null
     private var eventCount = 0L
     private var deniedCount = 0L
 
-    /** One harvested screen: session, sensitive guard, adapter, bridge, Segmenter, then the Vault. */
-    suspend fun process(snapshot: CaptureSnapshot) {
-        mutex.withLock { processLocked(snapshot) }
+    /** Whether the open reel's player is on screen, as far as the last screen or tick could tell. */
+    private var playerOnScreen = false
+
+    /** The package that last showed the player: the one a presence tick must find in front. */
+    private var playerPackage: String? = null
+
+    /** True while a sitting is open. The service runs the presence tick only then. */
+    val sittingOpen: StateFlow<Boolean> = sittingState.asStateFlow()
+
+    /** One queued input, in order: a harvested screen or a presence tick. */
+    suspend fun accept(input: CaptureInput) {
+        mutex.withLock {
+            when (input) {
+                is CaptureInput.Snapshot -> processLocked(input.snapshot)
+                is CaptureInput.PresenceTick -> presenceLocked(input.atMs, input.rootPackage)
+            }
+        }
     }
 
     /**
@@ -84,16 +124,11 @@ class CapturePipeline(
      * stale session is left open to be closed later with a wrong, future timestamp.
      */
     suspend fun flush() {
-        mutex.withLock { flushLocked() }
-    }
-
-    private suspend fun flushLocked() {
-        val ended = sessions.end() ?: return
-        val nowMs = clock.now().toEpochMilli()
-        segmenter.endSession(ended.id, Instant.ofEpochMilli(nowMs))?.let { spanSink.onSpan(it) }
-        sessionRepository.end(ended.id, nowMs)
-        lastBoundaryKey = null
-        logger.i(TAG, "session force-closed (stop/screen-off) session=${ended.id.value}")
+        mutex.withLock {
+            val ended = sessions.end() ?: return@withLock
+            closeSession(ended, closeAtMs = clock.now().toEpochMilli())
+            logger.i(TAG, "session force-closed (stop/screen-off) session=${ended.id.value}")
+        }
     }
 
     private suspend fun processLocked(snapshot: CaptureSnapshot) {
@@ -113,11 +148,13 @@ class CapturePipeline(
         )
         if (surface != Surface.REEL_PLAYER) {
             reportDeniedSurface(surface)
+            refused(snapshot.timestampMs)
             return
         }
         // Fail-closed gate 2 (SECONDARY): even on a player, a password/OTP/keyboard field ⇒ deny.
         if (SensitiveSurfaceGuard.isSensitive(snapshot)) {
             logger.d(TAG, "gate ${snapshot.packageName} -> REEL_PLAYER but SENSITIVE field ⇒ denied")
+            refused(snapshot.timestampMs)
             return
         }
 
@@ -136,12 +173,8 @@ class CapturePipeline(
         )
 
         val tick = sessions.onEvent(snapshot.sourceApp, snapshot.timestampMs)
-        tick.previousEnded?.let { ended ->
-            // Close the previous session's open reel + mark the session ended.
-            segmenter.endSession(ended.id, Instant.ofEpochMilli(snapshot.timestampMs))?.let { spanSink.onSpan(it) }
-            sessionRepository.end(ended.id, snapshot.timestampMs)
-            lastBoundaryKey = null
-        }
+        // The previous sitting ended at its own last sign of life, not at this snapshot's time.
+        tick.previousEnded?.let { ended -> closeSession(ended, closeAtMs = ended.lastEventAtMs) }
         if (tick.started) {
             logger.i(TAG, "session start ${tick.session.id.value} app=${snapshot.sourceApp.name}")
             sessionRepository.start(
@@ -154,6 +187,7 @@ class CapturePipeline(
                     reelCount = 0,
                 ),
             )
+            sittingState.value = true
         }
 
         val adapter = registry.adapterFor(snapshot.sourceApp)
@@ -168,11 +202,15 @@ class CapturePipeline(
         }
         if (observation.isSensitive) {
             logger.d(TAG, "observation flagged sensitive ⇒ dropped")
+            playerLeft(tick.session, snapshot.timestampMs)
             return
         }
 
-        val events = bridge.toEvents(observation, snapshot.eventType, lastBoundaryKey)
-        lastBoundaryKey = bridge.nextBoundaryKey(observation, lastBoundaryKey)
+        val events = bridge.toEvents(observation, snapshot.eventType)
+        if (events.any { it is RawEvent.PlayerSeen }) {
+            playerOnScreen = true
+            playerPackage = snapshot.packageName
+        }
         events.forEach { raw ->
             segmenter.onEvent(tick.session.id, raw)?.let {
                 logger.i(TAG, "span closed ⇒ ingest (session=${tick.session.id.value})")
@@ -181,6 +219,70 @@ class CapturePipeline(
         }
 
         maybeHeartbeat(snapshot.sourceApp.name)
+    }
+
+    /**
+     * A presence tick. The app that showed the player still in front keeps a present reel's clock
+     * running and the sitting alive; anything else in front, or no readable window, means the player left.
+     */
+    private suspend fun presenceLocked(
+        atMs: Long,
+        rootPackage: String?,
+    ) {
+        val session = sessions.current ?: return
+        if (rootPackage != null && rootPackage == playerPackage) {
+            if (playerOnScreen) {
+                sessions.touch(atMs)
+                segmenter
+                    .onEvent(session.id, RawEvent.PlayerInFront(Instant.ofEpochMilli(atMs), session.sourceApp))
+                    ?.let { ingest(it) }
+            }
+        } else {
+            playerLeft(session, atMs)
+        }
+        endSessionIfIdle(atMs)
+    }
+
+    /** A screen the gates refused: if the player was on screen, it has left. */
+    private suspend fun refused(atMs: Long) {
+        val session = sessions.current ?: return
+        playerLeft(session, atMs)
+        endSessionIfIdle(atMs)
+    }
+
+    private suspend fun playerLeft(
+        session: SessionTracker.Active,
+        atMs: Long,
+    ) {
+        if (!playerOnScreen) return
+        playerOnScreen = false
+        segmenter
+            .onEvent(session.id, RawEvent.PlayerLost(Instant.ofEpochMilli(atMs), session.sourceApp))
+            ?.let { ingest(it) }
+    }
+
+    /** Away from the player for longer than the session gap: the sitting is over. */
+    private suspend fun endSessionIfIdle(atMs: Long) {
+        val ended = sessions.endIfIdle(atMs) ?: return
+        closeSession(ended, closeAtMs = ended.lastEventAtMs)
+        logger.i(TAG, "session ended after the player left (session=${ended.id.value})")
+    }
+
+    /**
+     * Close [ended]'s open reel and mark the session over. A reel still on screen counts up to
+     * [closeAtMs]; the session ends at the later of that reel's exit and its own last sign of life.
+     */
+    private suspend fun closeSession(
+        ended: SessionTracker.Active,
+        closeAtMs: Long,
+    ) {
+        val closed = segmenter.endSession(ended.id, Instant.ofEpochMilli(closeAtMs))
+        closed?.let { ingest(it) }
+        val endedAtMs = maxOf(ended.lastEventAtMs, closed?.exitAt?.toEpochMilli() ?: ended.lastEventAtMs)
+        sessionRepository.end(ended.id, endedAtMs)
+        playerOnScreen = false
+        playerPackage = null
+        sittingState.value = sessions.current != null
     }
 
     /**

@@ -41,6 +41,12 @@ class ReelStateMachineTest {
             },
     )
 
+    private fun seen(
+        atMs: Long,
+        hash: String,
+        progress: Int? = null,
+    ) = RawEvent.PlayerSeen(t(atMs), app, contentHash = hash, progressSeconds = progress)
+
     private fun frame(
         atMs: Long,
         phash: String,
@@ -51,15 +57,26 @@ class ReelStateMachineTest {
         velocity: Float,
     ) = RawEvent.Scroll(t(atMs), app, dx = 0, dy = -800, velocity = velocity)
 
+    /** A real swipe: the scroll marks a possible exit, then the next reel lands and closes the open one. */
+    private fun swipe(
+        m: ReelStateMachine,
+        atMs: Long,
+        velocity: Float,
+    ): WatchSpan? {
+        assertThat(m.onEvent(scroll(atMs, velocity))).isNull()
+        return m.onEvent(content(atMs + 300, "next-$atMs"))
+    }
+
     @Test
     fun `a dwelled reel closed by a swipe emits one span with correct dwell`() {
         val m = machine()
         assertThat(m.onEvent(content(0, "reelA"))).isNull()
         assertThat(m.onEvent(frame(500, "h1"))).isNull() // confirms dwell (past 350ms)
-        val span = m.onEvent(scroll(5_000, velocity = 1_200f))
+        val span = swipe(m, 5_000, velocity = 1_200f)
         assertThat(span).isNotNull()
         assertThat(span!!.contentHash).isEqualTo("reelA")
         assertThat(span.dwellMs).isEqualTo(5_000)
+        assertThat(span.exitAt).isEqualTo(t(5_000))
         assertThat(span.exitVelocity).isEqualTo(1_200f)
     }
 
@@ -84,7 +101,7 @@ class ReelStateMachineTest {
         // re-render, NOT a watched reel. No span should be emitted for reelA.
         assertThat(m.onEvent(content(200, "reelB"))).isNull()
         // reelB is now the open segment; a real swipe later closes it with dwell measured from 200.
-        val span = m.onEvent(scroll(5_000, velocity = 1_000f))
+        val span = swipe(m, 5_000, velocity = 1_000f)
         assertThat(span!!.contentHash).isEqualTo("reelB")
         assertThat(span.dwellMs).isEqualTo(4_800)
     }
@@ -96,7 +113,7 @@ class ReelStateMachineTest {
         assertThat(m.onEvent(content(100, "reelB"))).isNull()
         assertThat(m.onEvent(content(200, "reelC"))).isNull()
         assertThat(m.onEvent(content(300, "reelD"))).isNull()
-        val span = m.onEvent(scroll(6_000, velocity = 1_000f))
+        val span = swipe(m, 6_000, velocity = 1_000f)
         assertThat(span!!.contentHash).isEqualTo("reelD")
     }
 
@@ -112,20 +129,65 @@ class ReelStateMachineTest {
     }
 
     @Test
-    fun `micro-scroll right after landing does not close the reel (debounce)`() {
+    fun `a scroll alone never closes the reel, and the same reel seen again clears it`() {
         val m = machine()
-        m.onEvent(content(0, "reelA"))
-        // Scroll within exitDebounceMs (150ms) — jitter, ignored.
+        m.onEvent(seen(0, "reelA"))
+        // A peek: the swipe starts, then snaps back and the same reel is read again.
         assertThat(m.onEvent(scroll(100, velocity = 300f))).isNull()
-        // A real swipe later does close it.
-        assertThat(m.onEvent(scroll(3_000, velocity = 900f))).isNotNull()
+        assertThat(m.onEvent(seen(1_000, "reelA"))).isNull()
+        // The real swipe: its scroll is the exit once a different reel lands.
+        assertThat(m.onEvent(scroll(3_000, velocity = 900f))).isNull()
+        val span = m.onEvent(seen(3_300, "reelB"))!!
+        assertThat(span.contentHash).isEqualTo("reelA")
+        assertThat(span.dwellMs).isEqualTo(3_000)
+        assertThat(span.exitVelocity).isEqualTo(900f)
+    }
+
+    @Test
+    fun `time off screen is not watch time, and the same reel resumes within the window`() {
+        val m = machine()
+        m.onEvent(seen(0, "reelA"))
+        m.onEvent(seen(5_000, "reelA"))
+        m.onEvent(RawEvent.PlayerLost(t(5_500), app))
+        assertThat(m.onEvent(seen(20_000, "reelA"))).isNull()
+        m.onEvent(seen(30_000, "reelA"))
+        val span = m.onEvent(seen(30_000, "reelB"))!!
+        assertThat(span.contentHash).isEqualTo("reelA")
+        assertThat(span.dwellMs).isEqualTo(15_000)
+    }
+
+    @Test
+    fun `a reel back after the resume window is a new viewing, closed where it was last seen`() {
+        val m = machine()
+        m.onEvent(seen(0, "reelA"))
+        m.onEvent(seen(4_000, "reelA"))
+        m.onEvent(RawEvent.PlayerLost(t(4_500), app))
+        val first = m.onEvent(seen(40_000, "reelA"))!!
+        assertThat(first.dwellMs).isEqualTo(4_000)
+        assertThat(first.exitAt).isEqualTo(t(4_000))
+        assertThat(m.flush(t(41_000))!!.dwellMs).isEqualTo(1_000)
+    }
+
+    @Test
+    fun `a player position that stops moving stops the clock until it moves again`() {
+        val m = machine()
+        m.onEvent(seen(0, "reelA", progress = 0))
+        m.onEvent(seen(1_000, "reelA", progress = 1))
+        m.onEvent(seen(2_000, "reelA", progress = 2))
+        m.onEvent(RawEvent.PlayerInFront(t(10_000), app))
+        m.onEvent(seen(60_000, "reelA", progress = 2))
+        m.onEvent(seen(61_000, "reelA", progress = 3))
+        m.onEvent(seen(62_000, "reelA", progress = 4))
+        val span = m.onEvent(seen(62_000, "reelB"))!!
+        // Two seconds played, the stall margin, then one more second after it moved again.
+        assertThat(span.dwellMs).isEqualTo(2_000 + SegmenterConfig.DEFAULT.progressStallMs + 1_000)
     }
 
     @Test
     fun `a fast-skipped reel is bucketed SKIPPED`() {
         val m = machine()
         m.onEvent(content(0, "reelA"))
-        val span = m.onEvent(scroll(600, velocity = 3_000f)) // under skipMaxDwellMs (1000)
+        val span = swipe(m, 600, velocity = 3_000f) // under skipMaxDwellMs (1000)
         assertThat(span!!.attention.dwellBucket.name).isEqualTo("SKIPPED")
     }
 
@@ -139,7 +201,7 @@ class ReelStateMachineTest {
         m.onEvent(frame(1_200, "h3"))
         m.onEvent(frame(1_600, "h1")) // h1 seen again after others → loop++
         m.onEvent(frame(2_000, "h2"))
-        val span = m.onEvent(scroll(6_000, velocity = 1_000f))
+        val span = swipe(m, 6_000, velocity = 1_000f)
         assertThat(span!!.loopCount).isAtLeast(1)
         assertThat(span.wasReplayed).isTrue()
     }
@@ -150,7 +212,7 @@ class ReelStateMachineTest {
         m.onEvent(content(0, "reelA"))
         m.onEvent(frame(500, "h1"))
         m.onEvent(RawEvent.Interaction(t(2_000), app, InteractionKind.LIKE))
-        val span = m.onEvent(scroll(5_000, velocity = 1_000f))
+        val span = swipe(m, 5_000, velocity = 1_000f)
         assertThat(span!!.interacted).isTrue()
         assertThat(span.interactions).contains(InteractionKind.LIKE)
     }
@@ -182,7 +244,7 @@ class ReelStateMachineTest {
     fun `creator handle from the node snapshot is carried onto the span`() {
         val m = machine()
         m.onEvent(content(0, "reelA", creator = "@chef"))
-        val span = m.onEvent(scroll(4_000, velocity = 1_000f))
+        val span = swipe(m, 4_000, velocity = 1_000f)
         assertThat(span!!.creatorHandle).isEqualTo("@chef")
     }
 
@@ -193,7 +255,7 @@ class ReelStateMachineTest {
             val m = machine()
             m.onEvent(content(0, "reelA"))
             m.onEvent(frame(400, "h1"))
-            return m.onEvent(scroll(dwellMs, velocity = 1_000f))!!.attention.score
+            return swipe(m, dwellMs, velocity = 1_000f)!!.attention.score
         }
         val short = scoreFor(1_500)
         val medium = scoreFor(8_000)
@@ -206,7 +268,7 @@ class ReelStateMachineTest {
     fun `spans belong to the machine's session`() {
         val m = machine()
         m.onEvent(content(0, "reelA"))
-        val span: WatchSpan = m.onEvent(scroll(3_000, velocity = 1_000f))!!
+        val span: WatchSpan = swipe(m, 3_000, velocity = 1_000f)!!
         assertThat(span.sessionId).isEqualTo(session)
     }
 }

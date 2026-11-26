@@ -8,12 +8,14 @@ import java.time.Instant
  * testable and independently killable.
  *
  * **Implementation status (honest):** only the **accessibility** provider is wired today — it emits
- * [Scroll], [WindowChanged], [ContentAppeared], and [Interaction]. [FrameSampled] (needs a frame
- * sampler; MediaProjection is deliberately not used, so there are no pixels), [Sensor] (needs a sensor
- * provider), and [Notification] (needs a notification listener) have NO producer yet. The Segmenter
- * already handles all of them (`ReelStateMachine.onFrame`/`onSensor`), so those signals light up the
- * moment a producer is added — they are an extensibility seam, not dead code — but they carry no data
- * in the current a11y-text-only build.
+ * [PlayerSeen], [PlayerLost], [PlayerInFront] and [Scroll]. [ContentAppeared] and [WindowChanged] are
+ * handled for a provider that reports settled content or window changes, and have no producer in this
+ * build. [Interaction] (needs rising-count detection), [FrameSampled] (needs a frame sampler;
+ * MediaProjection is deliberately not used, so there are no pixels), [Sensor] (needs a sensor provider),
+ * and [Notification] (needs a notification listener) have NO producer yet. The Segmenter already handles
+ * all of them (`ReelStateMachine.onFrame`/`onSensor`), so those signals light up the moment a producer is
+ * added — they are an extensibility seam, not dead code — but they carry no data in the current
+ * a11y-text-only build.
  *
  * Framework-free by design: pixels and node trees are referenced by opaque handle
  * ([FrameRef], [NodeSnapshot]) so this lives in `:core-model` and the Segmenter's logic
@@ -23,7 +25,36 @@ sealed interface RawEvent {
     val at: Instant
     val sourceApp: SourceApp
 
-    /** A scroll/swipe. `velocity` (px/s) drives exit-velocity → interest inference. */
+    /**
+     * A clean reading of a reel player: the screen passed every gate and shows the reel keyed by
+     * [contentHash]. It opens that reel when none is open, keeps the open reel's clock running when it
+     * is the same one (resuming it after [PlayerLost]), and ends the open reel when a different one is on
+     * screen. [progressSeconds] is the player's own position when it shows one; a position that stops
+     * moving stops the clock.
+     */
+    data class PlayerSeen(
+        override val at: Instant,
+        override val sourceApp: SourceApp,
+        val contentHash: String,
+        val node: NodeSnapshot? = null,
+        val progressSeconds: Int? = null,
+    ) : RawEvent
+
+    /** The player left the screen: a refused surface, or another app in front. Pauses the open reel. */
+    data class PlayerLost(
+        override val at: Instant,
+        override val sourceApp: SourceApp,
+    ) : RawEvent
+
+    /** The capture app still holds the screen, with no new reading of the player. A present reel's
+     *  clock keeps running. */
+    data class PlayerInFront(
+        override val at: Instant,
+        override val sourceApp: SourceApp,
+    ) : RawEvent
+
+    /** A scroll/swipe: a possible exit, and `velocity` (px/s) drives exit-velocity → interest inference.
+     *  It never closes a reel by itself; a different reel being seen does. */
     data class Scroll(
         override val at: Instant,
         override val sourceApp: SourceApp,

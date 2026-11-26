@@ -27,31 +27,34 @@ class ObservationToRawEventTest {
     )
 
     @Test
-    fun `a new boundary key emits ContentAppeared carrying creator and caption`() {
-        val events = bridge.toEvents(obs("k1"), A11yEventType.WINDOW_CONTENT, lastBoundaryKey = null)
-        val appeared = events.filterIsInstance<RawEvent.ContentAppeared>().single()
-        assertThat(appeared.contentHash).isEqualTo("k1")
-        assertThat(appeared.node?.creatorHandle).isEqualTo("@x")
-        assertThat(appeared.node?.captionText).isEqualTo("cap")
+    fun `a keyed observation is a sighting carrying creator, caption and position`() {
+        val events = bridge.toEvents(obs("k1").copy(watchedSeconds = 7), A11yEventType.WINDOW_CONTENT)
+        val seen = events.filterIsInstance<RawEvent.PlayerSeen>().single()
+        assertThat(seen.contentHash).isEqualTo("k1")
+        assertThat(seen.node?.creatorHandle).isEqualTo("@x")
+        assertThat(seen.node?.captionText).isEqualTo("cap")
+        assertThat(seen.progressSeconds).isEqualTo(7)
     }
 
     @Test
-    fun `the same boundary key does not re-emit ContentAppeared`() {
-        val events = bridge.toEvents(obs("k1"), A11yEventType.WINDOW_CONTENT, lastBoundaryKey = "k1")
-        assertThat(events.filterIsInstance<RawEvent.ContentAppeared>()).isEmpty()
+    fun `every reading of the same reel is reported, so its clock can keep running`() {
+        val first = bridge.toEvents(obs("k1"), A11yEventType.WINDOW_CONTENT)
+        val again = bridge.toEvents(obs("k1"), A11yEventType.WINDOW_CONTENT)
+        assertThat(first.filterIsInstance<RawEvent.PlayerSeen>()).hasSize(1)
+        assertThat(again.filterIsInstance<RawEvent.PlayerSeen>()).hasSize(1)
     }
 
     @Test
-    fun `a scroll event emits a Scroll that closes the reel`() {
-        val events = bridge.toEvents(obs("k1"), A11yEventType.SCROLLED, lastBoundaryKey = "k1")
-        assertThat(events.filterIsInstance<RawEvent.Scroll>()).hasSize(1)
+    fun `an observation without a reel key is no sighting`() {
+        val events = bridge.toEvents(obs("k1").copy(boundaryKey = null), A11yEventType.WINDOW_CONTENT)
+        assertThat(events).isEmpty()
     }
 
     @Test
-    fun `nextBoundaryKey advances on a new reel and holds otherwise`() {
-        assertThat(bridge.nextBoundaryKey(obs("k2"), lastBoundaryKey = "k1")).isEqualTo("k2")
-        val noKey = obs("k1").copy(boundaryKey = null)
-        assertThat(bridge.nextBoundaryKey(noKey, lastBoundaryKey = "k1")).isEqualTo("k1")
+    fun `a scroll is reported before the sighting, as a possible exit that closes nothing by itself`() {
+        val events = bridge.toEvents(obs("k1"), A11yEventType.SCROLLED)
+        assertThat(events.first()).isInstanceOf(RawEvent.Scroll::class.java)
+        assertThat(events.last()).isInstanceOf(RawEvent.PlayerSeen::class.java)
     }
 
     @Test

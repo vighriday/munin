@@ -58,8 +58,7 @@ class CapturePipelineTest {
     fun `a reel watched then swiped past is saved once with its watch time`() =
         runTest {
             watch("alice", fromMs = 0, toMs = 4_000)
-            show(reel("alice", 5_000, A11yEventType.SCROLLED))
-            show(reel("bob", 5_300))
+            swipe(from = "alice", to = "bob", atMs = 5_000)
 
             assertThat(spans.map { it.contentHash }).containsExactly(key("alice"))
             assertThat(spans.single().dwellMs).isEqualTo(5_000)
@@ -87,23 +86,163 @@ class CapturePipelineTest {
             assertThat(spans).isEmpty()
         }
 
-    /** The player showing [creator]'s reel once a second, inclusive of both ends. */
+    // P0-3: time away from the player is not watch time.
+
+    @Test
+    fun `time in another app is not watch time`() =
+        runTest {
+            watch("alice", fromMs = 0, toMs = 5_000)
+            tick(6_000, rootPackage = "com.whatsapp")
+            show(reel("bob", 1_205_000))
+
+            val alice = spans.single { it.contentHash == key("alice") }
+            assertThat(alice.dwellMs).isEqualTo(5_000)
+            assertThat(alice.exitAt).isEqualTo(Instant.ofEpochMilli(5_000))
+        }
+
+    @Test
+    fun `a refused screen pauses the reel, and the same reel back within 30 s resumes it`() =
+        runTest {
+            watch("alice", fromMs = 0, toMs = 5_000)
+            show(directInbox(5_500))
+            show(directInbox(15_000))
+            watch("alice", fromMs = 20_000, toMs = 30_000)
+            show(reel("bob", 30_000))
+
+            val alice = spans.filter { it.contentHash == key("alice") }
+            assertThat(alice).hasSize(1)
+            assertThat(alice.single().dwellMs).isEqualTo(15_000)
+        }
+
+    @Test
+    fun `away from the player for over 30 s ends the sitting where the reel was last seen`() =
+        runTest {
+            watch("alice", fromMs = 0, toMs = 5_000)
+            show(directInbox(6_000))
+            ticks(fromMs = 8_000, toMs = 40_000)
+
+            assertThat(spans.single().dwellMs).isEqualTo(5_000)
+            assertThat(sessionRows.rows.values.single().endedAtMs).isEqualTo(5_000)
+        }
+
+    // P0-4: a scroll that stays on the same reel does not end it.
+
+    @Test
+    fun `a peek that snaps back does not end the reel`() =
+        runTest {
+            watch("alice", fromMs = 0, toMs = 8_000)
+            show(reel("alice", 8_500, A11yEventType.SCROLLED))
+            watch("alice", fromMs = 9_000, toMs = 30_000)
+            swipe(from = "alice", to = "bob", atMs = 30_000)
+
+            assertThat(spans.single { it.contentHash == key("alice") }.dwellMs).isEqualTo(30_000)
+        }
+
+    @Test
+    fun `a second scroll delivered after landing does not end the new reel`() =
+        runTest {
+            watch("alice", fromMs = 0, toMs = 5_000)
+            swipe(from = "alice", to = "bob", atMs = 5_000)
+            show(reel("bob", 5_700, A11yEventType.SCROLLED))
+            watch("bob", fromMs = 6_300, toMs = 35_300)
+            swipe(from = "bob", to = "carol", atMs = 35_300)
+
+            assertThat(spans.single { it.contentHash == key("bob") }.dwellMs).isEqualTo(30_000)
+        }
+
+    // P1-2: a pause is not watch time, and a long pause does not fake a rewatch.
+
+    @Test
+    fun `a pause shown by a stopped position is not watch time and does not split the reel`() =
+        runTest {
+            watch("alice", fromMs = 0, toMs = 4_000, progressFrom = 0)
+            ticks(fromMs = 6_000, toMs = 94_000)
+            show(reel("alice", 94_000, progress = 4))
+            watch("alice", fromMs = 95_000, toMs = 99_000, progressFrom = 5)
+            swipe(from = "alice", to = "bob", atMs = 99_000)
+
+            val alice = spans.filter { it.contentHash == key("alice") }
+            assertThat(alice).hasSize(1)
+            // Nine seconds played; the pause adds no more than the stall margin.
+            assertThat(alice.single().dwellMs).isAtLeast(9_000)
+            assertThat(alice.single().dwellMs).isAtMost(12_000)
+        }
+
+    @Test
+    fun `without a position, a pause under three minutes is one viewing, not a rewatch`() =
+        runTest {
+            watch("alice", fromMs = 0, toMs = 4_000)
+            ticks(fromMs = 6_000, toMs = 94_000)
+            watch("alice", fromMs = 94_000, toMs = 99_000)
+            swipe(from = "alice", to = "bob", atMs = 99_000)
+
+            val alice = spans.filter { it.contentHash == key("alice") }
+            assertThat(alice).hasSize(1)
+            assertThat(alice.single().dwellMs).isEqualTo(99_000)
+        }
+
+    @Test
+    fun `without a position, the clock stops three minutes after the last event`() =
+        runTest {
+            watch("alice", fromMs = 0, toMs = 4_000)
+            ticks(fromMs = 6_000, toMs = 300_000)
+            watch("alice", fromMs = 300_000, toMs = 305_000)
+            swipe(from = "alice", to = "bob", atMs = 305_000)
+
+            val alice = spans.filter { it.contentHash == key("alice") }
+            assertThat(alice).hasSize(1)
+            assertThat(alice.single().dwellMs).isEqualTo(4_000 + 180_000 + 5_000)
+        }
+
+    /** The player showing [creator]'s reel once a second, both ends included. */
     private suspend fun watch(
         creator: String,
         fromMs: Long,
         toMs: Long,
-        stepMs: Long = 1_000,
+        progressFrom: Int? = null,
     ) {
         var at = fromMs
+        var progress = progressFrom
         while (at <= toMs) {
-            show(reel(creator, at))
-            at += stepMs
+            show(reel(creator, at, progress = progress))
+            at += 1_000
+            progress = progress?.plus(1)
         }
+    }
+
+    /** A swipe: the scroll on [from]'s reel, then [to]'s reel landing 300 ms later. */
+    private suspend fun swipe(
+        from: String,
+        to: String,
+        atMs: Long,
+    ) {
+        show(reel(from, atMs, A11yEventType.SCROLLED))
+        show(reel(to, atMs + 300))
     }
 
     private suspend fun show(snapshot: CaptureSnapshot) {
         nowMs = maxOf(nowMs, snapshot.timestampMs)
-        pipeline.process(snapshot)
+        pipeline.accept(CaptureInput.Snapshot(snapshot))
+    }
+
+    private suspend fun tick(
+        atMs: Long,
+        rootPackage: String? = IG,
+    ) {
+        nowMs = maxOf(nowMs, atMs)
+        pipeline.accept(CaptureInput.PresenceTick(atMs, rootPackage))
+    }
+
+    /** Presence ticks every two seconds, as the service sends them while a sitting is open. */
+    private suspend fun ticks(
+        fromMs: Long,
+        toMs: Long,
+    ) {
+        var at = fromMs
+        while (at <= toMs) {
+            tick(at)
+            at += 2_000
+        }
     }
 
     private fun key(creator: String) = "key-$creator"
@@ -112,14 +251,16 @@ class CapturePipelineTest {
         creator: String,
         atMs: Long,
         type: A11yEventType = A11yEventType.WINDOW_CONTENT,
+        progress: Int? = null,
     ) = CaptureSnapshot(
         sourceApp = SourceApp.INSTAGRAM_REELS,
         packageName = IG,
         eventType = type,
         fields =
-            listOf(
+            listOfNotNull(
                 NodeField(viewId = "$IG:id/clips_video_container", contentDesc = "Reel by $creator"),
                 NodeField(viewId = "$IG:id/clips_author_username", text = creator),
+                progress?.let { NodeField(viewId = "$IG:id/clips_progress", contentDesc = "$it seconds of 30") },
             ),
         timestampMs = atMs,
         sessionId = SessionId.new(),
@@ -135,7 +276,7 @@ class CapturePipelineTest {
             sessionId = SessionId.new(),
         )
 
-    /** Keys a reel by the author the test put on screen. */
+    /** Keys a reel by the author the test put on screen, and reads the position when one is shown. */
     private object TestAdapter : CaptureAdapter {
         override val manifest =
             AdapterManifest(id = "test", version = 1, supportedApps = setOf(SourceApp.INSTAGRAM_REELS))
@@ -152,6 +293,8 @@ class CapturePipelineTest {
                 caption = "caption by $creator",
                 isBoundary = true,
                 boundaryKey = "key-$creator",
+                watchedSeconds =
+                    snapshot.byViewIdSuffix("clips_progress")?.value?.substringBefore(' ')?.toIntOrNull(),
             )
         }
     }

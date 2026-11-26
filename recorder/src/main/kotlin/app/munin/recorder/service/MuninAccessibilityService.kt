@@ -38,6 +38,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -49,9 +51,11 @@ import javax.inject.Inject
  *
  * Threading discipline: `onAccessibilityEvent` runs on the main thread, so it copies the node
  * tree into an immutable [CaptureSnapshot] and hands it to a bounded [Channel] (DROP_OLDEST) —
- * a fast, non-blocking harvest. A single-consumer coroutine drains the channel off the main
- * thread and does the real work (session tracking, sensitive-surface guard, adapter dispatch,
- * the observation→RawEvent bridge, the Segmenter, and the Vault handoff) with no locks.
+ * a fast, non-blocking harvest. While a sitting is open, a presence tick on the main thread also
+ * queues the package of the window in front every [PRESENCE_TICK_MS], so time spent in another app is
+ * never counted as watching. A single-consumer coroutine drains the channel off the main thread and
+ * hands each input to [CapturePipeline], which does the real work (session tracking, the gates, adapter
+ * dispatch, the observation→RawEvent bridge, the Segmenter, and the Vault handoff).
  */
 @AndroidEntryPoint
 class MuninAccessibilityService : AccessibilityService() {
@@ -88,15 +92,15 @@ class MuninAccessibilityService : AccessibilityService() {
 
     private lateinit var scope: CoroutineScope
     private val channel =
-        Channel<CaptureSnapshot>(
+        Channel<CaptureInput>(
             capacity = CHANNEL_CAPACITY,
             onBufferOverflow = BufferOverflow.DROP_OLDEST,
         )
 
     /**
-     * "Finalize the open session now" signal (Stop / screen-off). Drained by the SAME consumer that
-     * owns [SessionTracker], so the force-close runs single-threaded with the per-snapshot pipeline —
-     * no data race on session state. Conflated: coalescing bursts to one finalize is fine.
+     * "Finalize the open session now" signal (Stop / screen-off). [CapturePipeline] serializes the
+     * force-close with the per-snapshot work, so there is no data race on session state. Conflated:
+     * coalescing bursts to one finalize is fine.
      *
      * CONFLATED already means "keep only the latest" (capacity 1, drop-oldest), and passing an explicit
      * `onBufferOverflow` alongside it throws IllegalArgumentException at construction — that crashed the
@@ -119,6 +123,12 @@ class MuninAccessibilityService : AccessibilityService() {
         // Android / adapter rows immediately — not blank until the user happens to scroll a reel.
         reportDeviceIdentity()
         scope.launch { consume() }
+        // While a sitting is open, check every couple of seconds which app holds the screen, so time in
+        // another app, the notification shade or a call is never counted as watching. Main thread, like
+        // every other read of the window.
+        scope.launch(dispatchers.main) {
+            pipeline.sittingOpen.collectLatest { open -> if (open) tickWhileOpen() }
+        }
         // Force-close the open session when capture stops: without this, tapping Stop
         // early-returns onAccessibilityEvent so the open reel's span is never flushed — the last reel is
         // silently lost, or (if the user resumes 40 min later) the stale session closes with the new
@@ -280,16 +290,36 @@ class MuninAccessibilityService : AccessibilityService() {
                 sessionId = placeholderSessionId,
                 controls = harvested.controls,
             )
-        channel.trySend(snapshot)
+        channel.trySend(CaptureInput.Snapshot(snapshot))
     }
 
     override fun onInterrupt() {
         logger.d(TAG, "accessibility interrupted")
     }
 
+    /** MAIN THREAD, while a sitting is open: queue a presence tick every [PRESENCE_TICK_MS]. */
+    private suspend fun tickWhileOpen() {
+        while (true) {
+            delay(PRESENCE_TICK_MS)
+            if (recorder.isCapturing.value) {
+                channel.trySend(CaptureInput.PresenceTick(clock.now().toEpochMilli(), foregroundPackage()))
+            }
+        }
+    }
+
+    /** The package of the window in front, read without walking it; null when no window can be read. */
+    private fun foregroundPackage(): String? {
+        val root = rootInActiveWindow ?: return null
+        return try {
+            root.packageName?.toString()
+        } finally {
+            recycleQuietly(root)
+        }
+    }
+
     /**
-     * OFF MAIN THREAD: drain the channel, one snapshot at a time. [CapturePipeline] serializes each
-     * snapshot with the finalize path, so the two never touch session state at once.
+     * OFF MAIN THREAD: drain the channel, one input at a time. [CapturePipeline] serializes each input
+     * with the finalize path, so the two never touch session state at once.
      */
     private suspend fun consume() {
         // Drain finalize signals concurrently; the pipeline's lock keeps them serialized with snapshots.
@@ -307,9 +337,9 @@ class MuninAccessibilityService : AccessibilityService() {
                 }
             }
         }
-        for (snapshot in channel) {
+        for (input in channel) {
             try {
-                pipeline.process(snapshot)
+                pipeline.accept(input)
             } catch (e: CancellationException) {
                 throw e // cooperative cancellation must propagate, not be swallowed
             } catch (e: Throwable) {
@@ -544,5 +574,8 @@ class MuninAccessibilityService : AccessibilityService() {
         const val MAX_DIAGNOSTIC_NODES = 2_000 // diagnostics want the whole structure, not just text nodes
         const val CHANNEL_CAPACITY = 64
         const val HARVEST_THROTTLE_MS = 300L
+
+        /** How often an open sitting checks which app holds the screen. */
+        const val PRESENCE_TICK_MS = 2_000L
     }
 }

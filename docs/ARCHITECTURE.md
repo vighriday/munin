@@ -149,18 +149,18 @@ The service then walks the active window's node tree, with limits on depth and n
 
 ### On the worker coroutine
 
-A single consumer drains the channel one snapshot at a time:
+A single consumer drains the channel in order and hands each input to `CapturePipeline`, a plain class with no Android in it, so every capture scenario below runs as a JVM test. While a sitting is open, the service also queues a presence check every 2 seconds. It reads only the package of the window in front, never its content: the capture app still in front keeps the reel's clock running, and anything else (another app, the notification shade, a call, or no readable window) means the player left. For each snapshot:
 
 1. **`SurfaceClassifier`** decides what kind of screen this is. Deny rules run first and always win: comment-sheet markers, then chat and inbox markers, then story markers, then chat-shaped text, then feed markers. On YouTube, an open text-input field next to the Shorts player also counts as a comment sheet, a check that works in any language. Only when every deny rule passes does it look for positive proof of a player: on Instagram, a clips media container plus the clips author component; on YouTube, the Shorts progress bar plus a channel reference. Anything else is `UNKNOWN`, and `UNKNOWN` is denied.
 2. **`SensitiveSurfaceGuard`** drops the snapshot if any field is a password field, a keyboard or a text-entry widget, or contains words such as "password", "OTP", "card number" or "CVV".
-3. **Session tracking** opens and closes capture sessions.
+3. **Session tracking** opens and closes capture sessions. A screen refused in step 1 or 2 tells the segmenter the player left. A sitting ends once the player has been gone for 30 seconds, at the moment it was last seen, not when the next screen arrives.
 4. **`AdapterRegistry`** finds the adapter for the app. It returns none when the user has switched that app off, so a disabled app is never read.
 5. **The adapter** runs the same classifier again, then extracts the creator, caption, music line and visible counts. Strings shaped like private messages are rejected as captions, and if one still gets through, the whole observation is flagged and dropped.
 6. **The bridge** turns the observation into raw events for the segmenter. A reel's identity comes from its creator plus a normalized caption, so churn such as relative timestamps or an expanding "more" link doesn't split one reel into several.
 
 ### Segmentation
 
-`ReelStateMachine`, one per session, confirms a reel only after its content has been stable for 350 ms, ignores scrolls in the first 150 ms after landing, and closes the span when different content appears or the user scrolls on. Stopping capture or turning off the screen closes the open span with the current time.
+`ReelStateMachine`, one per session, counts watch time as active time: the sum of the stretches in which the player was on screen with its clock running. Time with the player off screen is not counted, and a reel closes at the moment it was last seen. The same reel coming back within 30 seconds resumes its viewing; later than that, it is a new one. A pause stops the clock too: on a player that shows its position, once the position has not moved for 3 seconds; otherwise after 3 minutes with no event at all. A scroll only marks a possible exit, because a swipe that snaps back or a long caption being scrolled leaves the same reel on screen; the reel closes when a different reel is seen, at the moment the swipe began. A reel that leaves before 350 ms of watch time mints no span. Stopping capture or turning off the screen closes the open span with the current time.
 
 Each closed span gets a dwell bucket and an attention score:
 

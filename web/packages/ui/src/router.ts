@@ -57,14 +57,19 @@ export function arrivedByNavigation(): boolean {
     return navigated;
 }
 
+/** The page that holds the app: "/" on the site, and "/index.html" in the extension, which has no directory index. */
+export function appRoot(): string {
+    return typeof location !== "undefined" && location.pathname === "/index.html" ? "/index.html" : "/";
+}
+
 /** The real URL of an in-app path. */
 export function linkHref(path: string): string {
-    return `/#${path}`;
+    return `${appRoot()}#${path}`;
 }
 
 /** Goes to an in-app path. A question travels in the history entry, never in the URL. */
 export function navigate(path: string, question?: string): void {
-    if (location.pathname !== "/") {
+    if (location.pathname !== appRoot()) {
         location.assign(linkHref(path));
         return;
     }

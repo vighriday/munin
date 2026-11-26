@@ -105,12 +105,52 @@ class DeferredOpenHelperFactoryTest {
         var locked = true
         val helper = factory { if (locked) throw VaultLockedException() else ByteArray(32) }.create(configuration)
 
-        assertThrows(VaultLockedException::class.java) { helper.writableDatabase }
+        assertThrows(VaultLockedException::class.java) { helper.writableDatabase.query("SELECT 1") }
         assertThat(delegateCreations).isEqualTo(0)
 
         locked = false
         assertThat(helper.writableDatabase).isSameInstanceAs(database)
         assertThat(passphraseCalls).isEqualTo(2)
+    }
+
+    @Test
+    fun `a refused open reports a closed database instead of throwing from the getter`() {
+        val helper = factory { throw VaultLockedException() }.create(configuration)
+
+        val refused = helper.writableDatabase
+
+        assertThat(refused.isOpen).isFalse()
+        assertThat(refused.inTransaction()).isFalse()
+        refused.close()
+        assertThrows(VaultLockedException::class.java) { refused.beginTransaction() }
+    }
+
+    @Test
+    fun `a reopen is refused while the vault cannot open, without unwrapping the key again`() {
+        var phoneLocked = false
+        val helper =
+            DeferredOpenHelperFactory(
+                passphrase = {
+                    passphraseCalls++
+                    ByteArray(32) { 7 }
+                },
+                delegate = {
+                    object : SupportSQLiteOpenHelper.Factory {
+                        override fun create(
+                            configuration: SupportSQLiteOpenHelper.Configuration,
+                        ): SupportSQLiteOpenHelper = realHelper
+                    }
+                },
+                ensureOpenable = { if (phoneLocked) throw VaultLockedException() },
+            ).create(configuration)
+        assertThat(helper.writableDatabase).isSameInstanceAs(database)
+
+        phoneLocked = true
+        assertThrows(VaultLockedException::class.java) { helper.writableDatabase.query("SELECT 1") }
+
+        phoneLocked = false
+        assertThat(helper.writableDatabase).isSameInstanceAs(database)
+        assertThat(passphraseCalls).isEqualTo(1)
     }
 
     @Test

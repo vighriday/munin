@@ -44,6 +44,8 @@ export interface Reel {
     readonly caption: string;
     readonly hashtags: readonly string[];
     readonly topics: readonly string[];
+    /** The track or sound line, when the site shows one. */
+    readonly music?: string;
     readonly language: string;
     readonly watchedAt: number;
     readonly dwellSeconds: number;

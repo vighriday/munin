@@ -146,6 +146,7 @@ async function appWith(
         onboard?: boolean;
         channel?: AppChannel;
         reload?: () => void;
+        beforeErase?: () => Promise<void>;
     } = {},
 ): Promise<AppModel> {
     const store = await MemoryStore.open({ indexedDB: options.factory ?? new IDBFactory(), name: "test" });
@@ -174,6 +175,7 @@ async function appWith(
         loadSample: () => Promise.resolve(SAMPLE),
         ...(options.channel === undefined ? {} : { channel: options.channel }),
         ...(options.reload === undefined ? {} : { reload: options.reload }),
+        ...(options.beforeErase === undefined ? {} : { beforeErase: options.beforeErase }),
     });
     record.model = model;
     await ai.start();
@@ -599,6 +601,57 @@ describe("other open tabs", () => {
         channel.deliver({ type: "erased" });
         expect(reload).toHaveBeenCalledTimes(1);
     });
+
+    test("a reel changed by the extension's service worker shows up here", async () => {
+        const channel = fakeChannel();
+        const factory = new IDBFactory();
+        const model = await appWith({ channel, factory });
+        const writer = await MemoryStore.openWriter({ indexedDB: factory, name: "test" });
+        await writer.updateReel("sample-01", (latest) => (latest === null ? null : { ...latest, dwellSeconds: 777 }));
+        writer.close();
+        const listener = vi.fn();
+        model.subscribe(listener);
+        channel.deliver({ type: "reel-changed", id: "sample-01" });
+        await vi.waitFor(() => {
+            expect(model.store.reel("sample-01")?.dwellSeconds).toBe(777);
+        });
+        expect(listener).toHaveBeenCalled();
+    });
+
+    test("a reel deleted by the service worker goes from here too", async () => {
+        const channel = fakeChannel();
+        const factory = new IDBFactory();
+        const model = await appWith({ channel, factory });
+        const writer = await MemoryStore.openWriter({ indexedDB: factory, name: "test" });
+        await writer.updateReel("sample-01", () => null);
+        writer.close();
+        channel.deliver({ type: "reel-changed", id: "sample-01" });
+        await vi.waitFor(() => {
+            expect(model.store.reel("sample-01")).toBeNull();
+        });
+    });
+
+    test("a change message with no id changes nothing", async () => {
+        const channel = fakeChannel();
+        const model = await appWith({ channel });
+        const before = model.reels.length;
+        channel.deliver({ type: "reel-changed" });
+        channel.deliver({ type: "reel-changed", id: 7 });
+        expect(model.reels).toHaveLength(before);
+    });
+
+    test("an AI result lands on the latest copy, keeping watch time added while it ran", async () => {
+        const factory = new IDBFactory();
+        const model = await appWith({ factory });
+        const writer = await MemoryStore.openWriter({ indexedDB: factory, name: "test" });
+        await writer.updateReel("sample-02", (latest) => (latest === null ? null : { ...latest, dwellSeconds: 777 }));
+        writer.close();
+        expect(model.store.reel("sample-02")?.dwellSeconds).not.toBe(777);
+        await model.readReel("sample-02");
+        const reel = model.store.reel("sample-02");
+        expect(reel?.dwellSeconds).toBe(777);
+        expect(reel?.ai.readAt).toBeDefined();
+    });
 });
 
 describe("the order reels are read in", () => {
@@ -678,6 +731,27 @@ describe("modes and data", () => {
         const fresh = await appWith({ factory, onboard: false });
         expect(fresh.onboarded).toBe(false);
         expect(fresh.reels).toEqual([]);
+    });
+
+    test("whatever must stop before an erase stops first", async () => {
+        const order: string[] = [];
+        const model = await appWith({
+            beforeErase: () => {
+                order.push(model.store.reels.length > 0 ? "stopped with the memory intact" : "too late");
+                return Promise.resolve();
+            },
+        });
+        await model.eraseEverything();
+        expect(order).toEqual(["stopped with the memory intact"]);
+        opened = [];
+    });
+
+    test("first run can start with an empty memory", async () => {
+        const model = await appWith({ onboard: false });
+        await model.completeFirstRun(PrivacyMode.BALANCED, false);
+        expect(model.onboarded).toBe(true);
+        expect(model.reels).toEqual([]);
+        expect(model.status.mode).toBe(PrivacyMode.BALANCED);
     });
 
     test("tells subscribers when something changes", async () => {

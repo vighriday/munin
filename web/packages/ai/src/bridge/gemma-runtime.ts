@@ -2,7 +2,10 @@
 // and never load a model.
 
 import type { Conversation, Engine, Message } from "@litert-lm/core";
+import { GemmaLoadError } from "./gemma-errors.ts";
 import type { RuntimeFiles } from "./runtime-files.ts";
+
+export { GemmaLoadError };
 
 /** One complete request to the on-device model. */
 export interface GemmaRequest {
@@ -21,11 +24,6 @@ export interface GemmaRuntime {
     stream(request: GemmaRequest): AsyncIterable<string>;
     /** Releases the model and its GPU memory. */
     dispose(): Promise<void>;
-}
-
-/** The engine could not be loaded at all, as opposed to one answer failing. */
-export class GemmaLoadError extends Error {
-    override readonly name = "GemmaLoadError";
 }
 
 // The model's context window: enough for the router's 3,500-token input budget plus an answer.

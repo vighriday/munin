@@ -13,13 +13,11 @@ import javax.inject.Singleton
  * plaintext DEK; consumers ask the session for it and must not cache it.
  *
  * Zeroization is real (the backing byte array is overwritten with zeros), so a
- * live-RAM capture after lock finds no key. On its own that wipes only Munin's DEK
- * reference — an already-open SQLCipher connection would still hold decrypted pages in
- * its cache and remain usable. So the session also drives a set of [onLock] hooks: the
- * database layer registers a closer via [registerCloseable], and every [lock]/[panic]
- * tears the live connection down too. Crypto stays free of any DB dependency (the hook
- * is a plain lambda), preserving the layering while closing the connection-level gap
- * in the RAM boundary.
+ * live-RAM capture after lock finds no key in this holder. That wipes only Munin's DEK
+ * reference: an already-open SQLCipher connection keeps its key and decrypted pages until
+ * it closes, which the database layer does after 15 seconds without a query. Resources
+ * that can safely close at once on [lock]/[panic] register through [registerCloseable].
+ * Crypto stays free of any DB dependency (the hook is a plain lambda).
  */
 @Singleton
 class VaultSession

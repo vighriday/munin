@@ -1,0 +1,182 @@
+/* The side panel on top of Munin's theme: the capture card, and the app's layout at side-panel widths. Colour comes from
+   the theme's tokens. Capture is neither blue nor amber, because those two mean "stayed on device" and "left device". */
+
+.capture {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.capture-head {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.capture-dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--ink-faint);
+    border-radius: 50%;
+}
+
+.capture-dot-live {
+    background: var(--ink);
+    border-color: var(--ink);
+}
+
+.capture-line {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    color: var(--ink);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.capture-toggle {
+    flex: none;
+    min-height: 36px;
+    padding: 4px 12px;
+    font-size: 0.8125rem;
+}
+
+.capture-changed {
+    margin: 0;
+    padding: 8px 10px;
+    background: var(--well);
+    border-radius: var(--radius-control);
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+}
+
+.capture-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.capture-sites {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.capture-switch {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 32px;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.capture-switch input {
+    position: relative;
+    flex: none;
+    width: 36px;
+    height: 20px;
+    margin: 0;
+    background: var(--surface);
+    border: 1.5px solid var(--ink-faint);
+    border-radius: 10px;
+    cursor: pointer;
+    appearance: none;
+    transition:
+        background var(--fast) ease,
+        border-color var(--fast) ease;
+}
+
+.capture-switch input::before {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 13px;
+    height: 13px;
+    background: var(--ink-faint);
+    border-radius: 50%;
+    content: "";
+    transition: transform var(--fast) var(--ease);
+}
+
+.capture-switch input:checked {
+    background: var(--ink);
+    border-color: var(--ink);
+}
+
+.capture-switch input:checked::before {
+    background: var(--on-ink);
+    transform: translateX(16px);
+}
+
+.capture-switch input:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+.capture-note {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+
+@media (forced-colors: active) {
+    .capture-dot-live {
+        background: CanvasText;
+        border-color: CanvasText;
+    }
+
+    .capture-switch input::before {
+        background: CanvasText;
+        forced-color-adjust: none;
+    }
+
+    .capture-switch input:checked {
+        background: Highlight;
+        border-color: Highlight;
+        forced-color-adjust: none;
+    }
+
+    .capture-switch input:checked::before {
+        background: HighlightText;
+    }
+}
+
+/* A side panel is a phone-width column on a desktop. The six tabs size to their labels, so that "Challenge" fits at 320px
+   without breaking across lines. */
+
+@media (max-width: 420px) {
+    .nav {
+        grid-template-columns: repeat(6, auto);
+        justify-content: space-between;
+        padding-inline: 6px;
+    }
+
+    .nav-link {
+        overflow-wrap: normal;
+        padding-inline: 2px;
+    }
+
+    .content {
+        padding-inline: 16px;
+    }
+
+    .rail {
+        padding-inline: 16px;
+    }
+}

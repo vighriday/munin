@@ -17,6 +17,7 @@ import app.munin.core.database.dao.IngestionJobDao
 import app.munin.core.database.dao.MediaSignalDao
 import app.munin.core.database.dao.MemoryDao
 import app.munin.core.database.dao.RevisitDao
+import app.munin.core.database.dao.UnlinkedSpanDao
 import app.munin.core.database.dao.VectorEmbeddingDao
 import app.munin.core.database.dao.WatchSpanDao
 import app.munin.core.database.entity.AiEventEntity
@@ -93,6 +94,8 @@ abstract class MuninDatabase : RoomDatabase() {
     abstract fun revisitDao(): RevisitDao
 
     abstract fun aiEventDao(): AiEventDao
+
+    abstract fun unlinkedSpanDao(): UnlinkedSpanDao
 
     companion object {
         const val NAME = "munin.db"

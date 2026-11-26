@@ -42,8 +42,8 @@ class VaultLockController
         @Volatile private var started = false
 
         // Lock the session AND clear the app-lock auth, so returning to the app re-prompts (when
-        // app-lock is enabled) instead of silently reusing a stale unlock. [closeConnections] tears
-        // down the live DB connection too — only safe when capture cannot be running (screen-off/panic).
+        // app-lock is enabled) instead of silently reusing a stale unlock. [closeConnections] also closes
+        // whatever is registered with the session. The database connection closes on its own idle timer.
         private fun lockAndDeauth(closeConnections: Boolean) {
             session.lock(closeConnections = closeConnections)
             appLockState.clear()
@@ -56,20 +56,14 @@ class VaultLockController
                     intent: Intent?,
                 ) {
                     if (intent?.action == Intent.ACTION_SCREEN_OFF) {
-                        // Screen off ⇒ a11y capture cannot run (needs the screen on) ⇒ safe to fully
-                        // lock AND close the connection, evicting the decrypted page cache from RAM.
+                        // Screen off ⇒ a11y capture cannot run (needs the screen on) ⇒ lock the session.
                         //
-                        // Race note: the a11y service also fires on ACTION_SCREEN_OFF
-                        // to finalize the open reel's span, with no cross-receiver ordering. Two bounded
-                        // outcomes, both accepted: (a) if finalize wins after this close, that single
-                        // in-flight span's write reopens the DB on demand (by the factory's design) and
-                        // completes — no data loss, and the connection is re-closed on the next lock; the
-                        // decrypted-page window is one screen-off long. (b) If close wins, the span is
-                        // dropped — a tolerable single-reel loss at a hard privacy boundary. We do NOT
-                        // couple the two module receivers to force an order: that coupling is more fragile
-                        // (and more capture-breaking) than the bounded residual. The DEK wipe — the actual
-                        // RAM-boundary guarantee — always happens regardless of who wins.
-                        logger.d(TAG, "screen off → locking vault + closing connection")
+                        // The database connection is not closed here. RoomDatabase.close() can't be undone,
+                        // so the connection closes on Room's idle timer instead (see DatabaseModule), which
+                        // drops the decrypted page cache. The a11y service also fires on ACTION_SCREEN_OFF
+                        // to finalize the open reel's span; that write lands on the still-open connection.
+                        // Once the connection has closed, a locked phone can't reopen it.
+                        logger.d(TAG, "screen off → locking vault session")
                         lockAndDeauth(closeConnections = true)
                     }
                 }
@@ -104,9 +98,8 @@ class VaultLockController
             // then made the capture pipeline's next audit/span insert hit a closed SQLCipher pool and
             // CRASH (IllegalStateException: connection pool has been closed). A crash on the main flow is
             // strictly worse than a resident page cache, and the probe cannot be made race-free cheaply.
-            // So background keeps the connection open (the original, correct posture); the page-cache
-            // eviction still happens on SCREEN-OFF, where capture provably cannot run and there is no
-            // writer to race. Closing on background is therefore intentionally not done.
+            // So background leaves the connection alone, and it closes on the database layer's idle
+            // timer. Closing on background is therefore intentionally not done.
             lockAndDeauth(closeConnections = false)
             return true
         }

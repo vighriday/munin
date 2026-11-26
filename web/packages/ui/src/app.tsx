@@ -32,10 +32,18 @@ const TITLES: Readonly<Record<Screen["name"], string>> = {
     "not-found": "Not found: Munin",
 };
 
-function Current({ model, screen }: { readonly model: AppModel; readonly screen: Screen }): JSX.Element {
+function Current({
+    model,
+    screen,
+    captures,
+}: {
+    readonly model: AppModel;
+    readonly screen: Screen;
+    readonly captures: boolean;
+}): JSX.Element {
     switch (screen.name) {
         case "home":
-            return <Home model={model} />;
+            return <Home model={model} captures={captures} />;
         case "ask":
             return <Ask model={model} query={screen.query} />;
         case "cards":
@@ -69,10 +77,12 @@ function Current({ model, screen }: { readonly model: AppModel; readonly screen:
 function Shell({
     model,
     screen,
+    banner,
     children,
 }: {
     readonly model: AppModel;
     readonly screen: Screen;
+    readonly banner?: ComponentChildren;
     readonly children: ComponentChildren;
 }): JSX.Element {
     const online = model.status.online;
@@ -110,6 +120,7 @@ function Shell({
                 </nav>
             </aside>
             <div class="content">
+                {banner}
                 {!online && (
                     <Notice>
                         You're offline. Your memory, search and on-device AI keep working; cloud AI waits until you're
@@ -136,7 +147,15 @@ function Shell({
     );
 }
 
-export function App({ model }: { readonly model: AppModel }): JSX.Element {
+export interface AppProps {
+    readonly model: AppModel;
+    /** Shown above every screen: the extension's capture controls. */
+    readonly banner?: ComponentChildren;
+    /** First run offers an empty memory, for a surface that fills it by capturing. */
+    readonly startsEmpty?: boolean;
+}
+
+export function App({ model, banner, startsEmpty = false }: AppProps): JSX.Element {
     const [, setTick] = useState(0);
     const screen = useScreen();
     useEffect(
@@ -152,10 +171,10 @@ export function App({ model }: { readonly model: AppModel }): JSX.Element {
         document.title = TITLES[screen.name];
     }, [screen]);
 
-    if (!model.onboarded) return <FirstRun model={model} />;
+    if (!model.onboarded) return <FirstRun model={model} startsEmpty={startsEmpty} />;
     return (
-        <Shell model={model} screen={screen}>
-            <Current model={model} screen={screen} />
+        <Shell model={model} screen={screen} banner={banner}>
+            <Current model={model} screen={screen} captures={startsEmpty} />
         </Shell>
     );
 }

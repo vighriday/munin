@@ -25,9 +25,9 @@ The system only delivers events from those two apps: window content changes, win
 
 - **Off until you turn it on.** Capture starts only after you grant the accessibility permission *and* press Start capture. Granting the permission alone reads nothing.
 - **Stop means stop.** After Stop capture, the service stays bound, because Android has no per-app accessibility switch, but it returns from every event without reading anything. The one exception exists only in debug builds: a structure dump that a developer arms by hand records the layout of the next few windows, with all text redacted.
-- **Per-app switches.** Turning an app off in Settings removes its adapter from the capture path, so nothing from that app is read at all.
-- **Visible while running.** A notification is shown for as long as capture is on.
-- **After a reboot**, capture resumes only if it was on before. A reboot never switches it on.
+- **Per-app switches.** Turning an app off in Settings makes the service ignore that app's events before it reads anything, so nothing from that app is read at all. Until the saved setting has loaded, no app is read.
+- **Visible while running.** A notification with a Stop button is shown for as long as capture is on. Capture won't start while Android is blocking that notification, stops if it gets blocked later, and puts the notification back if you swipe it away.
+- **After a reboot or a restart of the app's process**, capture resumes only if it was on before, and only with its notification. If Android refuses, capture stays off and Munin posts a "Capture paused" notification you can tap to resume. A reboot never switches it on.
 
 ### Which screens
 
@@ -99,7 +99,8 @@ These are the permissions in the app's merged manifest:
 
 | Permission | Why |
 | --- | --- |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | The capture service runs in the foreground while capturing, and a model download shows its progress |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | The capture service runs in the foreground while capturing |
+| `FOREGROUND_SERVICE_DATA_SYNC` | A model download shows its progress |
 | `FOREGROUND_SERVICE_MEDIA_PROJECTION` | The optional screen-reading service |
 | `POST_NOTIFICATIONS` | The capture notification |
 | `RECEIVE_BOOT_COMPLETED` | Resuming capture after a reboot, if it was on |
@@ -153,7 +154,7 @@ Settings has a switch, off by default, labelled "Allow on-device apps to ask for
 How the keys are handled:
 
 - **The master key** is generated inside the Android Keystore and never leaves it. Munin asks for StrongBox where the phone has it and falls back to the TEE. On a phone without hardware-backed key storage, the key can end up protected only by software. The key works only while the phone is unlocked.
-- **The database key** exists in plaintext only in memory while the database is open, and copies are zeroed after use. When the screen turns off, Munin zeroes its copy and closes the database connection, dropping decrypted pages from memory. When you leave the app with capture off, the copy is zeroed but the connection stays open. While capture is running, the vault stays open so the capture service can write. SQLCipher holds the key in native memory as long as a connection is open, and the database layer keeps one copy so it can reopen the connection on demand.
+- **The database key** exists in plaintext only in memory while the database is open, and copies are zeroed after use. When the screen turns off, Munin zeroes its session copy at once. The database connection closes after 15 seconds without a query, which drops decrypted pages from memory. Until then, those pages and SQLCipher's native copy of the key stay in memory. The 15 seconds are counted while the phone is awake, so if it goes to sleep first, they can stay until shortly after it next wakes. Once closed, the connection can't reopen until the phone is unlocked. When you leave the app with capture off, the session copy is zeroed and the connection closes the same way. While capture is running, the connection stays open for as long as queries keep arriving. The database layer keeps one copy of the key so it can reopen the connection on demand.
 - **Copies of the app's files are useless elsewhere.** Android app-data backup is disabled (`allowBackup="false"`). Even if the files were copied to another phone, the database couldn't be opened there, because the key that unwraps it stays in the original phone's Keystore.
 - **Munin's own screens can't be captured.** The app window sets `FLAG_SECURE`, so screenshots, screen recordings and the Recents thumbnail of Munin come out blank.
 - **App lock (optional).** You can require a biometric or your screen-lock credential before Munin opens. The unlock is tied to a Keystore key that needs user authentication, and until it succeeds the database key can't be unwrapped. After a lock (screen off, or leaving the app while capture is off) you are asked again.
@@ -164,7 +165,7 @@ Every memory gets a sensitivity category from an on-device keyword classifier. I
 
 | Category | Level | Effect |
 | --- | --- | --- |
-| Minor | Excluded | Not stored as a memory at all: no memory row, vector, graph entry or card |
+| Minor | Excluded | Its content is not stored at all: no creator, caption, memory row, vector, graph entry or card. Only a record that a reel was watched remains |
 | Sexual, Financial, Health | Sensitive | Stored, but filtered out of the screens listed below |
 | Personal | Personal | Stored and shown |
 | None | Public | Stored and shown |
@@ -217,7 +218,7 @@ Retention deletes in the background with no further prompt, so it only runs if y
 
 ## Known limits
 
-- **Excluded reels still leave a watch record.** When a reel is classified as excluded, no memory is created, but its watch span (timing, creator handle and caption) has already been saved and shows in Consumed.
+- **Excluded reels still leave a watch record.** When a reel is classified as excluded, no memory is created and its creator, caption and content hash are never saved. What remains is a record that a reel was watched, with its app and timing. It shows as an untitled row in Consumed, never appears in Replay, and is deleted by your retention window. Rows saved by older versions are cleaned by the next maintenance run.
 - **The sensitivity classifier is a keyword list.** Its English, Hindi and Spanish word lists will miss sensitive content phrased differently or written in other languages, and they can mislabel harmless content.
 - **Other apps own the screen structure.** The capture checks rely on view ids and layout signals inside Instagram and YouTube, which can change with any app update. Unrecognized screens are denied, so the usual result of a change is that capture stops, and with no update channel, fixing it takes a new build. Some secondary checks match English text; the primary ones use ids and class names, which don't depend on language. Non-English YouTube detection has only been tested with constructed fixtures.
 - **`t3Guard` is a text scan, not a proof.** It catches the listed call shapes in Kotlin files under `src/`. A call written another way would get past it, and `performGlobalAction` isn't on its list. No such calls exist in the code today, and the service doesn't request gesture capability, but review still matters.

@@ -156,4 +156,23 @@ class SpanIngestorTest {
             // Upsert saved twice, but the queue deduped on the span-derived key.
             assertThat(queue.enqueued).hasSize(1)
         }
+
+    @Test
+    fun `an excluded reel is saved with no content and no job`() =
+        runTest {
+            val repo = FakeWatchSpanRepo()
+            val queue = FakeQueue()
+            val sessions = FakeSessions()
+            val excluded = span("2").copy(creatorHandle = "someone", captionText = "a caption")
+
+            SpanIngestor(repo, queue, sessions).ingestWithoutContent(excluded)
+
+            val saved = repo.saved.single()
+            assertThat(saved.id).isEqualTo(excluded.id)
+            assertThat(saved.creatorHandle).isNull()
+            assertThat(saved.captionText).isNull()
+            assertThat(saved.contentHash).isNull()
+            assertThat(queue.enqueued).isEmpty()
+            assertThat(sessions.bumps).hasSize(1)
+        }
 }

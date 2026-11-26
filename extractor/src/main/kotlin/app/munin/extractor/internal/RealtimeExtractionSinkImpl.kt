@@ -2,6 +2,7 @@ package app.munin.extractor.internal
 
 import app.munin.core.common.AppResult
 import app.munin.core.common.MuninLogger
+import app.munin.core.crypto.isVaultUnavailable
 import app.munin.core.model.CaptureEvent
 import app.munin.core.model.CaptureEventId
 import app.munin.core.model.MemoryId
@@ -9,12 +10,15 @@ import app.munin.core.model.SensitivityLevel
 import app.munin.core.model.WatchSpan
 import app.munin.core.model.WatchSpanId
 import app.munin.extractor.Extractor
+import app.munin.extractor.classify.SensitivityClassifier
+import app.munin.recorder.ExtractionOutcome
 import app.munin.recorder.RealtimeExtractionSink
 import app.munin.vault.GraphBuilder
 import app.munin.vault.GraphRepository
 import app.munin.vault.MemoryRepository
 import app.munin.vault.VectorIndex
 import app.munin.vault.WatchSpanRepository
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -44,89 +48,119 @@ class RealtimeExtractionSinkImpl
         private val vectorIndex: VectorIndex,
         private val graph: GraphRepository,
         private val cardFieldWriter: CardFieldWriter,
+        private val sensitivityClassifier: SensitivityClassifier,
         private val logger: MuninLogger,
     ) : RealtimeExtractionSink {
         private val graphBuilder = GraphBuilder(graph)
 
-        override suspend fun onSpanClosed(span: WatchSpan) {
+        override fun isExcluded(span: WatchSpan): Boolean {
+            val caption = span.captionText?.takeIf { it.isNotBlank() } ?: return false
+            return sensitivityClassifier.classify(caption).level == SensitivityLevel.EXCLUDED
+        }
+
+        override suspend fun onSpanClosed(span: WatchSpan): ExtractionOutcome =
             try {
-                // Content-fingerprint dedup: a rewatch of the SAME content must collapse onto the existing
-                // canonical Memory Object (bump its watch count) instead of minting a duplicate.
-                // The span's contentHash IS the fingerprint; when present, check for an existing
-                // canonical row first.
-                val fingerprint = span.contentHash
-                if (!fingerprint.isNullOrBlank()) {
-                    val existing = memories.findByContentFingerprint(fingerprint)
-                    if (existing != null) {
-                        memories.incrementWatchCount(existing.id)
-                        watchSpans.linkToMemory(span.id, existing.id.value)
-                        logger.i(TAG, "rewatch of memory=${existing.id.value} — bumped watch count, no duplicate")
-                        return
+                collapseRewatch(span) ?: extractAndSave(span)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Never propagate — the capture consumer must keep draining regardless.
+                logger.e(TAG, "realtime extraction threw for span=${span.id.value}", e)
+                failureOutcome(e)
+            }
+
+        /**
+         * Content-fingerprint dedup: a rewatch of the SAME content must collapse onto the existing
+         * canonical Memory Object (bump its watch count) instead of minting a duplicate. The span's
+         * contentHash IS the fingerprint. Returns null when this span is not a rewatch.
+         */
+        private suspend fun collapseRewatch(span: WatchSpan): ExtractionOutcome? {
+            val fingerprint = span.contentHash
+            if (fingerprint.isNullOrBlank()) return null
+            val existing = memories.findByContentFingerprint(fingerprint) ?: return null
+            val bumped = memories.incrementWatchCount(existing.id)
+            if (bumped is AppResult.Failure) return failureOutcome(bumped.error.cause)
+            val linked = watchSpans.linkToMemory(span.id, existing.id.value)
+            if (linked is AppResult.Failure) return failureOutcome(linked.error.cause)
+            logger.i(TAG, "rewatch of memory=${existing.id.value} — bumped watch count, no duplicate")
+            return ExtractionOutcome.SAVED
+        }
+
+        private suspend fun extractAndSave(span: WatchSpan): ExtractionOutcome =
+            when (val result = extractor.extract(span.toCaptureEvent())) {
+                is AppResult.Failure -> {
+                    logger.w(TAG, "realtime extract failed for span=${span.id.value}: ${result.error}")
+                    if (result.error.cause?.isVaultUnavailable() == true) {
+                        ExtractionOutcome.VAULT_UNAVAILABLE
+                    } else {
+                        ExtractionOutcome.NOT_EXTRACTED
                     }
                 }
-
-                val event = span.toCaptureEvent()
-                when (val result = extractor.extract(event)) {
-                    is AppResult.Failure -> {
-                        logger.w(TAG, "realtime extract failed for span=${span.id.value}: ${result.error}")
-                        return
-                    }
-                    is AppResult.Success -> {
-                        // FAIL-CLOSED (Sensitivity.kt EXCLUDED contract): content classified
-                        // EXCLUDED (e.g. a detected minor) must NOT be persisted at all — not stored then
-                        // read-suppressed. Drop the whole memory: no row, no vector, no graph, no card. The
-                        // WatchSpan already recorded that *a* reel was watched; only the content is withheld
-                        // (symmetric with the extraction-failure path).
-                        if (result.data.memory.sensitivity.level == SensitivityLevel.EXCLUDED) {
-                            logger.i(TAG, "EXCLUDED content dropped (not persisted) for span=${span.id.value}")
-                            return
-                        }
-                        // Key the Memory Object by content fingerprint when available so
-                        // it is the stable canonical id across rewatches; fall back to the span id
-                        // only when the surface exposed no content hash. Either way this is
-                        // idempotent — re-running the same span upserts the same row.
+                is AppResult.Success -> {
+                    // FAIL-CLOSED (Sensitivity.kt EXCLUDED contract): excluded content must NOT be
+                    // persisted at all. The pipeline asks isExcluded before it saves anything, so this
+                    // is the second line of defense: no row, no vector, no graph, no card.
+                    if (result.data.memory.sensitivity.level == SensitivityLevel.EXCLUDED) {
+                        logger.i(TAG, "EXCLUDED content dropped (not persisted) for span=${span.id.value}")
+                        ExtractionOutcome.NOT_EXTRACTED
+                    } else {
+                        // Key the Memory Object by content fingerprint when available so it is the
+                        // stable canonical id across rewatches; fall back to the span id only when the
+                        // surface exposed no content hash. Either way this is idempotent — re-running
+                        // the same span upserts the same row.
                         val memory =
                             result.data.memory.copy(
                                 id = canonicalId(span),
-                                contentFingerprint = fingerprint,
+                                contentFingerprint = span.contentHash,
                             )
                         // Atomic: persist the memory (+FTS) AND the span→memory link in one
                         // transaction so a partial failure can't orphan either side.
                         val saved = memories.saveWithSpanLink(memory, span.id.value)
                         if (saved is AppResult.Failure) {
                             logger.w(TAG, "memory save+link failed for span=${span.id.value}: ${saved.error}")
-                            return
+                            failureOutcome(saved.error.cause)
+                        } else {
+                            enrich(memory, span) { cardFieldWriter.write(memory.id, result.data.typed) }
+                            logger.i(TAG, "persisted memory=${memory.id.value} from span=${span.id.value}")
+                            ExtractionOutcome.SAVED
                         }
-
-                        // Index the memory's text so it's semantically searchable (Recall). The
-                        // embedder degrades to the deterministic fallback until EmbeddingGemma is
-                        // provisioned on-device, so this never blocks. The heavy embed belongs in the
-                        // Tier-2 night batch; wiring it here exercises the full
-                        // vector path end-to-end now and moves to the deferred worker once the real
-                        // model lands.
-                        indexableText(memory, span)?.let { text ->
-                            vectorIndex.index(memory.id, text)
-                        }
-
-                        // Write the Memory Graph edges for this memory (creator/topic/session/content).
-                        // This is what populates the graph the Recall graph leg walks; before this
-                        // the graph was schema-only with zero edges ever written.
-                        graphBuilder.build(memory)
-
-                        // Persist the typed-extraction fields as a Card. Before this the extractor
-                        // produced TypedExtraction and discarded it; now each asserted field is stored
-                        // for the Knowledge surfaces. Best-effort — a Card-write failure must never fail
-                        // the memory persist, so it's caught by the outer try.
-                        cardFieldWriter.write(memory.id, result.data.typed)
-
-                        logger.i(TAG, "persisted memory=${memory.id.value} from span=${span.id.value}")
                     }
                 }
+            }
+
+        /**
+         * Everything derived from a memory that is already saved: its vector, its graph edges and its
+         * typed card. Best effort, because a failure here must not report the saved memory as lost.
+         */
+        private suspend fun enrich(
+            memory: app.munin.core.model.MemoryObject,
+            span: WatchSpan,
+            writeCard: suspend () -> Unit,
+        ) {
+            try {
+                // Index the memory's text so it's semantically searchable (Recall). The embedder
+                // degrades to the deterministic fallback until EmbeddingGemma is provisioned on-device,
+                // so this never blocks.
+                indexableText(memory, span)?.let { text ->
+                    vectorIndex.index(memory.id, text)
+                }
+                // The Memory Graph edges (creator/topic/session/content) the Recall graph leg walks.
+                graphBuilder.build(memory)
+                // The typed-extraction fields, stored as a Card for the Knowledge surfaces.
+                writeCard()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                // Never propagate — the capture consumer must keep draining regardless.
-                logger.e(TAG, "realtime extraction threw for span=${span.id.value}", e)
+                logger.e(TAG, "memory saved, but enrichment failed for span=${span.id.value}", e)
             }
         }
+
+        private fun failureOutcome(cause: Throwable?): ExtractionOutcome =
+            if (cause?.isVaultUnavailable() == true) {
+                ExtractionOutcome.VAULT_UNAVAILABLE
+            } else {
+                ExtractionOutcome.STORAGE_FAILED
+            }
 
         /** The text an embedding is computed over: creator + caption + any extracted summary/topic.
          *  Null when there's nothing meaningful to embed (don't index empty vectors). */

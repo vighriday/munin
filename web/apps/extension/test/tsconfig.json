@@ -1,0 +1,8 @@
+{
+  // The tests also use Node's APIs and read the build tools; the extension itself sees only the browser's.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "chrome"]
+  },
+  "include": [".", "../tools"]
+}

@@ -110,6 +110,8 @@ export interface AppDeps {
     readonly channel?: AppChannel;
     /** What this tab does when another tab has erased everything. */
     readonly reload?: () => void;
+    /** Runs before an erase, so that nothing writes to the memory while it goes: the extension stops capturing. */
+    readonly beforeErase?: () => Promise<void>;
 }
 
 /**
@@ -167,6 +169,7 @@ export class AppModel {
     private progress: CatchUpProgress | null = null;
     private lastError: string | null = null;
     private readonly channel: AppChannel | undefined;
+    private readonly beforeErase: (() => Promise<void>) | undefined;
     private readonly readable = new Map<string, boolean>();
     private readableKey = "";
 
@@ -176,6 +179,7 @@ export class AppModel {
         this.loadSampleFile = deps.loadSample;
         this.clock = deps.now ?? Date.now;
         this.channel = deps.channel;
+        this.beforeErase = deps.beforeErase;
         const reload =
             deps.reload ??
             ((): void => {
@@ -186,8 +190,17 @@ export class AppModel {
         });
         this.channel?.addEventListener("message", ({ data }) => {
             if (typeof data !== "object" || data === null) return;
-            const { type, mode } = data as { type?: unknown; mode?: unknown };
+            const { type, mode, id } = data as { type?: unknown; mode?: unknown; id?: unknown };
             if (type === "erased") reload();
+            // The extension's service worker changed a reel in the shared store.
+            if (type === "reel-changed" && typeof id === "string") {
+                void this.store.refreshReel(id).then(
+                    () => {
+                        this.notify();
+                    },
+                    () => undefined,
+                );
+            }
             // Sealed in one tab has to mean Sealed in all of them.
             if (type === "mode" && Object.values(PrivacyMode).includes(mode as PrivacyMode)) {
                 void this.ai.setMode(mode as PrivacyMode).then(() => {
@@ -295,10 +308,10 @@ export class AppModel {
         this.notify();
     }
 
-    /** Finishes first run: the mode the user chose, then the sample memory. */
-    async completeFirstRun(mode: PrivacyMode): Promise<void> {
+    /** Finishes first run: the mode the user chose, then the sample memory unless they start with an empty one. */
+    async completeFirstRun(mode: PrivacyMode, withSample = true): Promise<void> {
         await this.setMode(mode);
-        await this.loadSample();
+        if (withSample) await this.loadSample();
         await this.store.setSetting(SETTING_ONBOARDED, true);
         this.notify();
     }
@@ -330,6 +343,7 @@ export class AppModel {
     /** Erases everything Munin stores in this browser, including the encryption key and any downloaded model. */
     async eraseEverything(): Promise<void> {
         this.cancelCatchUp();
+        await this.beforeErase?.();
         await this.ai.bridge.remove().catch(() => undefined);
         await this.store.eraseEverything();
         this.channel?.postMessage({ type: "erased" });
@@ -487,7 +501,12 @@ export class AppModel {
             const grounded = groundDraft(card.value, reel.caption);
             if (grounded !== null) ai = { ...ai, card: { value: grounded, provenance: provenanceOf(card.event) } };
         }
-        if (ai !== current.ai) await this.store.putReels([{ ...current, ai }]);
+        if (ai !== current.ai) {
+            // Onto the latest copy: capture may have added watch time while the model was thinking.
+            await this.store.updateReel(reelId, (latest) =>
+                latest === null ? null : { ...latest, ai: { ...latest.ai, ...ai } },
+            );
+        }
         this.notify();
         return answered;
     }
@@ -539,11 +558,10 @@ export class AppModel {
             this.notify();
             return "unavailable";
         }
-        const current = this.store.reel(reelId);
-        if (current !== null) {
-            const translation = { value: outcome.value, provenance: provenanceOf(outcome.event) };
-            await this.store.putReels([{ ...current, ai: { ...current.ai, translation } }]);
-        }
+        const translation = { value: outcome.value, provenance: provenanceOf(outcome.event) };
+        await this.store.updateReel(reelId, (latest) =>
+            latest === null ? null : { ...latest, ai: { ...latest.ai, translation } },
+        );
         this.notify();
         return "translated";
     }

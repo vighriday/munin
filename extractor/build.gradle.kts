@@ -19,6 +19,8 @@ dependencies {
     implementation(project(":core-common"))
     implementation(project(":core-crypto"))
     implementation(project(":core-ml"))
+    // Tier-2, translation and catch-up ask their models through hybrid inference.
+    implementation(project(":core-ai"))
     implementation(project(":vault"))
     // The maintenance worker reads the user's retention window.
     implementation(project(":core-datastore"))
@@ -28,6 +30,9 @@ dependencies {
     implementation(project(":observability"))
 
     implementation(lib("work-runtime-ktx"))
+    // The catch-up follows the app's foreground.
+    implementation(lib("lifecycle-process"))
+    implementation(lib("lifecycle-runtime-ktx"))
     // Reads shared/sensitivity-vectors.json in the vector test.
     testImplementation(lib("kotlinx-serialization-json"))
     implementation(lib("hilt-work"))

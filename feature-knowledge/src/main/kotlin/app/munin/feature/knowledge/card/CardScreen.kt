@@ -27,6 +27,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.munin.core.model.MemoryId
 import app.munin.core.ui.component.KnowledgeCard
+import app.munin.core.ui.component.TranslateOffer
 import app.munin.feature.knowledge.R
 
 /**
@@ -50,6 +51,7 @@ fun CardScreen(
         onRequestDelete = viewModel::requestDelete,
         onCancelDelete = viewModel::cancelDelete,
         onConfirmDelete = viewModel::confirmDelete,
+        onTranslate = viewModel::translate,
     )
 }
 
@@ -64,6 +66,7 @@ internal fun CardContent(
     onRequestDelete: () -> Unit = {},
     onCancelDelete: () -> Unit = {},
     onConfirmDelete: () -> Unit = {},
+    onTranslate: () -> Unit = {},
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.card_title)) }) }) { padding ->
         Column(
@@ -85,6 +88,10 @@ internal fun CardContent(
                         card = state.card,
                         onOpenSource = onOpenSource,
                         onRejectValue = onRejectValue,
+                        translate =
+                            state.translatableLanguage?.let {
+                                TranslateOffer(state.translating, state.translationUnavailable, onTranslate)
+                            },
                     )
                 else -> Hint(stringResource(R.string.card_empty))
             }

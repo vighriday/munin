@@ -5,6 +5,7 @@ import app.munin.core.model.Asserted
 import app.munin.core.model.Card
 import app.munin.core.model.CardField
 import app.munin.core.model.CardKind
+import app.munin.core.model.CardTranslation
 import app.munin.core.model.Confidence
 import app.munin.core.model.ConfidenceBand
 import app.munin.core.model.MemoryId
@@ -29,11 +30,14 @@ internal const val REASON_SEPARATOR = ","
  * `field_key` into a [CardField], and each field's values are ordered by `list_index`.
  */
 internal fun List<CardFieldEntity>.toCard(memoryId: MemoryId): Card? {
-    if (isEmpty()) return null
+    // A translation sits beside the card: it is never a field and never decides the card's kind.
+    val (translationRows, typed) = partition { it.cardKind == CardFieldEntity.TRANSLATION_KIND }
+    if (typed.isEmpty()) return null
 
-    val kind = dominantKind()
+    val kind = typed.dominantKind()
     val fields =
-        groupBy { it.fieldKey }
+        typed
+            .groupBy { it.fieldKey }
             .map { (key, rows) ->
                 CardField(
                     key = key,
@@ -49,7 +53,24 @@ internal fun List<CardFieldEntity>.toCard(memoryId: MemoryId): Card? {
         kind = kind,
         title = fields.titleOrNull(),
         fields = fields,
+        translation = translationRows.toTranslationOrNull(),
     )
+}
+
+/** The `card_field` keys of a translation's rows. */
+internal object TranslationKeys {
+    const val ENGLISH = "english"
+    const val LANGUAGE = "language"
+    const val ORIGINAL = "original"
+}
+
+/** A stored translation, or null when its rows are incomplete. */
+private fun List<CardFieldEntity>.toTranslationOrNull(): CardTranslation? {
+    val byKey = associateBy { it.fieldKey }
+    val english = byKey[TranslationKeys.ENGLISH]?.toAssertedOrNull() ?: return null
+    val language = byKey[TranslationKeys.LANGUAGE]?.valueText ?: return null
+    val original = byKey[TranslationKeys.ORIGINAL]?.valueText ?: return null
+    return CardTranslation(english, language, original)
 }
 
 /** The dominant `card_kind` as a [CardKind]; GENERIC when the rows disagree or name no known kind. */

@@ -36,6 +36,22 @@ class FakeIngestionJobDao : IngestionJobDao {
             .sortedBy { it.createdAt }
             .take(limit)
 
+    /** No spans here, so the catch-up order falls back to newest first. */
+    override suspend fun catchUpBatch(
+        now: Long,
+        deferred: String,
+        limit: Int,
+    ): List<IngestionJobEntity> =
+        rows.values
+            .filter { it.status == "PENDING" && (it.nextAttemptAt <= now || it.lastError == deferred) }
+            .sortedByDescending { it.createdAt }
+            .take(limit)
+
+    override suspend fun countCatchUp(
+        now: Long,
+        deferred: String,
+    ): Long = catchUpBatch(now, deferred, Int.MAX_VALUE).size.toLong()
+
     override suspend fun updateProgress(
         id: String,
         status: String,

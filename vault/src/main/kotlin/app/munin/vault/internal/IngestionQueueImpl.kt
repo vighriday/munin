@@ -109,6 +109,39 @@ internal class IngestionQueueImpl
                 onFailure = { AppResult.Failure(MuninError.Storage("failed to fail ingestion job", it)) },
             )
 
+        override suspend fun defer(
+            jobId: String,
+            now: Long,
+            until: Long,
+        ): AppResult<Unit> =
+            runCatching {
+                val current = dao.getById(jobId) ?: return@runCatching
+                dao.updateProgress(
+                    id = jobId,
+                    status = IngestionStatus.PENDING.name,
+                    attempts = current.attempts,
+                    updatedAt = now,
+                    nextAttemptAt = until,
+                    lastError = IngestionQueue.DEFERRED,
+                )
+            }.fold(
+                onSuccess = { Unit.asSuccess() },
+                onFailure = { AppResult.Failure(MuninError.Storage("failed to defer ingestion job", it)) },
+            )
+
+        override suspend fun claimForCatchUp(
+            now: Long,
+            max: Int,
+        ): List<IngestionJob> {
+            dao.reclaimStaleRunning(now = now, leaseCutoff = now - LEASE_MS)
+            return dao.catchUpBatch(now = now, deferred = IngestionQueue.DEFERRED, limit = max).mapNotNull { entity ->
+                val won = dao.claimOne(id = entity.id, now = now) == 1
+                if (won) entity.toDomain().copy(status = IngestionStatus.RUNNING) else null
+            }
+        }
+
+        override suspend fun catchUpCount(now: Long): Long = dao.countCatchUp(now, IngestionQueue.DEFERRED)
+
         override fun observeRecent(limit: Int): Flow<List<IngestionJob>> =
             dao.observeRecent(limit).map { rows -> rows.map { it.toDomain() } }
 

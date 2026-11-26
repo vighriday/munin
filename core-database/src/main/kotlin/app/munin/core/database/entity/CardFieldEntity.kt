@@ -38,4 +38,12 @@ data class CardFieldEntity(
     @ColumnInfo(name = "prov_runner_tier") val provRunnerTier: String? = null,
     /** Why the privacy router ran it there, as comma-separated reason codes. */
     @ColumnInfo(name = "prov_reason_codes") val provReasonCodes: String? = null,
-)
+) {
+    companion object {
+        /**
+         * The `card_kind` of a caption's English translation. Its rows sit beside the card's fields but
+         * are never a field, a quiz fact, or part of the card's kind.
+         */
+        const val TRANSLATION_KIND = "TRANSLATION"
+    }
+}

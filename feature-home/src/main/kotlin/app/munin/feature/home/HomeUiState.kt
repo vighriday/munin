@@ -1,6 +1,7 @@
 package app.munin.feature.home
 
 import app.munin.core.model.Card
+import app.munin.vault.CatchUpProgress
 
 /** MVI state for the Home screen. Immutable; rendered by `HomeScreen`. */
 data class HomeUiState(
@@ -14,6 +15,8 @@ data class HomeUiState(
     val mirrorInsight: String? = null,
     // True once after a fresh vault replaced one whose key could no longer be read.
     val freshVault: Boolean = false,
+    // The foreground catch-up reading the reels the background left waiting.
+    val catchUp: CatchUpProgress = CatchUpProgress(),
 )
 
 /** A minimal, presentation-ready projection of a Memory Object for the list. */

@@ -52,3 +52,8 @@ Thumbs.db
 **/test-results/
 **/reports/
 *.exec
+
+# Firebase project files and local build values. They hold project keys and never belong in git.
+google-services.json
+.env.local
+.env.*.local

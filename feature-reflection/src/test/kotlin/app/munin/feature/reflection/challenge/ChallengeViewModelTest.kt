@@ -1,13 +1,11 @@
 package app.munin.feature.reflection.challenge
 
 import app.munin.core.common.MuninLogger
-import app.munin.core.ml.LlmBudget
-import app.munin.core.ml.LlmResult
-import app.munin.core.ml.LlmService
 import app.munin.core.model.Card
 import app.munin.core.model.CreatorPage
 import app.munin.core.model.MemoryId
 import app.munin.core.model.TopicPage
+import app.munin.feature.reflection.FakeQuizRunner
 import app.munin.feature.reflection.RecallChallenge
 import app.munin.vault.KnowledgeRepository
 import app.munin.vault.QuizFact
@@ -56,15 +54,7 @@ class ChallengeViewModelTest {
             ) {}
         }
 
-    private val unavailableLlm =
-        object : LlmService {
-            override val isAvailable = false
-
-            override suspend fun generate(
-                prompt: String,
-                budget: LlmBudget,
-            ): LlmResult = error("unused")
-        }
+    private val unavailableLlm = FakeQuizRunner()
 
     private fun knowledge(facts: List<QuizFact>) =
         object : KnowledgeRepository {

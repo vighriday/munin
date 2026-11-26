@@ -69,11 +69,13 @@ fun Card.outputSources(): List<AiOutputSource> =
 fun AiOutputSource.labelRes(): Int =
     when (engine) {
         AiEngine.NANO -> R.string.ai_source_nano
+        // A stored on-device field with no model id came from an engine the bridge didn't name, so the
+        // chip claims no particular model.
         AiEngine.GEMMA ->
-            if (modelId?.startsWith(GEMMA_4_MODEL_PREFIX) == true) {
-                R.string.ai_source_gemma_4
-            } else {
-                R.string.ai_source_gemma
+            when {
+                modelId == null -> R.string.ai_source_on_device
+                modelId.startsWith(GEMMA_4_MODEL_PREFIX) -> R.string.ai_source_gemma_4
+                else -> R.string.ai_source_gemma
             }
         AiEngine.RULES -> R.string.ai_source_rules
         AiEngine.CLOUD ->

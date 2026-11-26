@@ -4,11 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -27,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.munin.vault.CatchUpProgress
 
 @Composable
 fun HomeScreen(
@@ -71,6 +74,9 @@ internal fun HomeContent(
             if (state.freshVault) {
                 item { FreshVaultBanner(onRestoreBackup, onAcknowledgeFreshVault) }
             }
+            if (state.catchUp.running && state.catchUp.remaining > 0) {
+                item { CatchUpLine(state.catchUp) }
+            }
             item { header() }
             item {
                 Text(
@@ -107,6 +113,26 @@ internal fun HomeContent(
         }
     }
 }
+
+/** Live progress of the foreground catch-up, while the cards below fill in. */
+@Composable
+private fun CatchUpLine(progress: CatchUpProgress) {
+    // "On this phone" only when an on-device model is doing the reading.
+    val plural = if (progress.onThisPhone) R.plurals.home_catch_up_on_phone else R.plurals.home_catch_up
+    Column(
+        modifier = Modifier.testTag(HOME_CATCH_UP_TAG),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = pluralStringResource(plural, progress.remaining, progress.remaining),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/** Test handle for the catch-up progress line. */
+internal const val HOME_CATCH_UP_TAG = "home_catch_up"
 
 /**
  * Shown once after Munin started a fresh vault because the old one's key could no longer be read: says

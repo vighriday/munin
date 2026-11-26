@@ -19,6 +19,9 @@ internal abstract class InferenceModule {
     @Binds
     abstract fun inferenceSettings(impl: AppInferenceSettings): InferenceSettings
 
+    @Binds
+    abstract fun inferenceRunner(impl: HybridInference): InferenceRunner
+
     @Module
     @InstallIn(SingletonComponent::class)
     internal object Providers {

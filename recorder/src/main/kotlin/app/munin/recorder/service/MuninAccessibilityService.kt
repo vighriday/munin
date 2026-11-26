@@ -2,6 +2,9 @@ package app.munin.recorder.service
 
 import android.accessibilityservice.AccessibilityService
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -81,7 +84,19 @@ class MuninAccessibilityService : AccessibilityService() {
 
     @Inject lateinit var settings: SettingsDataStore
 
-    private var lastHarvestAtMs = 0L
+    private val throttle = HarvestThrottle()
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    /** The app whose dropped content change the trailing harvest reads again. Main thread only. */
+    private var trailingPackage: String? = null
+
+    private val trailingHarvest =
+        Runnable {
+            val packageName = trailingPackage ?: return@Runnable
+            if (throttle.trailingFired(SystemClock.uptimeMillis())) {
+                harvestAndQueue(packageName, A11yEventType.WINDOW_CONTENT)
+            }
+        }
 
     /**
      * A fixed seed session id stamped on the snapshot by the MAIN thread. Sessions are owned ONLY by
@@ -122,7 +137,12 @@ class MuninAccessibilityService : AccessibilityService() {
         // Emit device facts + grant state ONCE at connect, so the God View shows the real device /
         // Android / adapter rows immediately — not blank until the user happens to scroll a reel.
         reportDeviceIdentity()
-        scope.launch { consume() }
+        // A process death leaves the sitting it interrupted open. Close such sessions at their last reel
+        // before taking any new input, so none shows as in progress forever.
+        scope.launch {
+            pipeline.recoverStaleSessions()
+            consume()
+        }
         // While a sitting is open, check every couple of seconds which app holds the screen, so time in
         // another app, the notification shade or a call is never counted as watching. Main thread, like
         // every other read of the window.
@@ -201,7 +221,7 @@ class MuninAccessibilityService : AccessibilityService() {
         recorder.setAccessibilityConnected(false)
         actionInventory.clear()
         unregisterScreenOffQuietly()
-        if (::scope.isInitialized) scope.cancel()
+        stopConsumerAndFlush()
         super.onDestroy()
     }
 
@@ -216,8 +236,28 @@ class MuninAccessibilityService : AccessibilityService() {
         )
         actionInventory.clear()
         unregisterScreenOffQuietly()
-        if (::scope.isInitialized) scope.cancel()
+        stopConsumerAndFlush()
         return super.onUnbind(intent)
+    }
+
+    /**
+     * Stop the consumer, then save what it held: the open reel and its session are flushed on a scope of
+     * their own, because the service scope is cancelled here. Without this a disconnect lost the last reel
+     * and left its session open. Safe to run twice; the second flush finds nothing open.
+     */
+    private fun stopConsumerAndFlush() {
+        mainHandler.removeCallbacks(trailingHarvest)
+        if (!::scope.isInitialized) return
+        scope.cancel()
+        CoroutineScope(dispatchers.io).launch {
+            try {
+                pipeline.flush()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.e(TAG, "final flush on disconnect failed", e)
+            }
+        }
     }
 
     private fun unregisterScreenOffQuietly() {
@@ -247,17 +287,36 @@ class MuninAccessibilityService : AccessibilityService() {
         if (!recorder.isCapturing.value) return
 
         // Perf: TYPE_WINDOW_CONTENT_CHANGED fires many times/sec on a reel player (video progress,
-        // like-count ticks) — none move a reel boundary, but each would trigger a full main-thread
-        // tree walk (the "scrolling felt heavy" report). Throttle content-changed harvests; always
-        // let SCROLLED / WINDOW_STATE_CHANGED through (those are actual boundaries).
-        //
-        // event.eventTime is SystemClock.uptimeMillis() (monotonic ms-since-boot) — CORRECT for this
-        // relative throttle delta, but it is NOT an epoch value and must NEVER be persisted as one
-        // the snapshot's absolute timestampMs below is stamped from the real clock.
-        val monotonicMs = event.eventTime.takeIf { it > 0 } ?: android.os.SystemClock.uptimeMillis()
+        // like-count ticks), and each would trigger a full main-thread tree walk (the "scrolling felt
+        // heavy" report). Throttle content-changed harvests; always let SCROLLED / WINDOW_STATE_CHANGED
+        // through. A dropped event schedules one trailing harvest, so the screen a burst settles on is
+        // still read when no further event arrives. Uptime is only for this delta; the snapshot's
+        // persisted timestampMs is stamped from the real clock.
         val eventType = mapEventType(event.eventType)
-        if (eventType == A11yEventType.WINDOW_CONTENT && monotonicMs - lastHarvestAtMs < HARVEST_THROTTLE_MS) return
-        lastHarvestAtMs = monotonicMs
+        if (!throttle.admit(eventType, SystemClock.uptimeMillis())) {
+            scheduleTrailingHarvest(packageName)
+            return
+        }
+        harvestAndQueue(packageName, eventType)
+    }
+
+    /** MAIN THREAD: after a dropped content change, read the settled screen once [HarvestThrottle] says so. */
+    private fun scheduleTrailingHarvest(packageName: String) {
+        val dueMs = throttle.trailingDueMs ?: return
+        trailingPackage = packageName
+        mainHandler.removeCallbacks(trailingHarvest)
+        mainHandler.postAtTime(trailingHarvest, dueMs)
+    }
+
+    /** MAIN THREAD: harvest the active window of [packageName] into a snapshot and queue it. */
+    private fun harvestAndQueue(
+        packageName: String,
+        eventType: A11yEventType,
+    ) {
+        // A trailing harvest runs after its event, so the capture switch and the per-app switch are
+        // checked again here: the user may have stopped capture or turned this app off since.
+        val sourceApp = SourceAppResolver.fromPackage(packageName)
+        if (!recorder.isCapturing.value || !CaptureEventGate.mayRead(sourceApp, appPolicy)) return
 
         // Harvest the WHOLE active-window tree, not just event.source's changed subtree: the surface
         // gate needs the full tree to see any chat/comment/story marker (a partial subtree could hide
@@ -284,13 +343,13 @@ class MuninAccessibilityService : AccessibilityService() {
                 // Absolute wall-clock epoch: this value is persisted as session/span
                 // start/end and fed to Instant.ofEpochMilli, so it MUST be real epoch time, never
                 // event.eventTime (uptime-since-boot, which dated every memory to 1970 and broke Recall
-                // date grouping + the Attention Mirror). The monotonic value above is only for throttling.
+                // date grouping + the Attention Mirror). Uptime is only ever used for throttling.
                 timestampMs = clock.now().toEpochMilli(),
                 // Seed only — the consumer (single owner of SessionTracker) assigns the real id.
                 sessionId = placeholderSessionId,
                 controls = harvested.controls,
             )
-        channel.trySend(CaptureInput.Snapshot(snapshot))
+        channel.trySend(CaptureInput.Snapshot(snapshot, pipeline.generation))
     }
 
     override fun onInterrupt() {
@@ -302,7 +361,13 @@ class MuninAccessibilityService : AccessibilityService() {
         while (true) {
             delay(PRESENCE_TICK_MS)
             if (recorder.isCapturing.value) {
-                channel.trySend(CaptureInput.PresenceTick(clock.now().toEpochMilli(), foregroundPackage()))
+                val tick =
+                    CaptureInput.PresenceTick(
+                        clock.now().toEpochMilli(),
+                        foregroundPackage(),
+                        pipeline.generation,
+                    )
+                channel.trySend(tick)
             }
         }
     }
@@ -573,7 +638,6 @@ class MuninAccessibilityService : AccessibilityService() {
             )
         const val MAX_DIAGNOSTIC_NODES = 2_000 // diagnostics want the whole structure, not just text nodes
         const val CHANNEL_CAPACITY = 64
-        const val HARVEST_THROTTLE_MS = 300L
 
         /** How often an open sitting checks which app holds the screen. */
         const val PRESENCE_TICK_MS = 2_000L

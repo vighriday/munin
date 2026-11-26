@@ -61,6 +61,11 @@ class SpanIngestorTest {
             return AppResult.Success(Unit)
         }
 
+        override suspend fun closeStale(keepOpen: app.munin.core.model.SessionId?): AppResult<Int> =
+            AppResult.Success(
+                0,
+            )
+
         override fun observeRecent(limit: Int): Flow<List<CaptureSession>> = flowOf(emptyList())
 
         override suspend fun count(): Long = 0

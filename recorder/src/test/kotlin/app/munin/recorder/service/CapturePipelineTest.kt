@@ -194,6 +194,58 @@ class CapturePipelineTest {
             assertThat(alice.single().dwellMs).isEqualTo(4_000 + 180_000 + 5_000)
         }
 
+    // P1-1: a snapshot queued before Stop or screen-off cannot open a sitting afterwards.
+
+    @Test
+    fun `a snapshot queued before Stop is dropped instead of opening a phantom sitting`() =
+        runTest {
+            val beforeStop = pipeline.generation
+            watch("alice", fromMs = 0, toMs = 2_000)
+            nowMs = 3_000
+            pipeline.flush()
+            // Harvested before Stop, consumed after the flush.
+            pipeline.accept(CaptureInput.Snapshot(reel("alice", 2_500), beforeStop))
+            show(reel("bob", 36_000_000))
+            nowMs = 36_005_000
+            pipeline.flush()
+
+            assertThat(spans.map { it.contentHash }).containsExactly(key("alice"), key("bob")).inOrder()
+            assertThat(spans.maxOf { it.dwellMs }).isLessThan(60_000)
+            assertThat(sessionRows.rows).hasSize(2)
+        }
+
+    // P1-17: a process death must not leave a sitting in progress forever.
+
+    @Test
+    fun `connecting after a process death closes the stranded sitting at its last reel`() =
+        runTest {
+            val stranded = SessionId.new()
+            sessionRows.rows[stranded] =
+                CaptureSession(
+                    id = stranded,
+                    sourceApp = SourceApp.INSTAGRAM_REELS,
+                    packageName = IG,
+                    startedAtMs = 1_000,
+                    endedAtMs = null,
+                    reelCount = 2,
+                )
+            sessionRows.lastExitMs[stranded] = 41_000
+
+            pipeline.recoverStaleSessions()
+
+            assertThat(sessionRows.rows.getValue(stranded).endedAtMs).isEqualTo(41_000)
+        }
+
+    @Test
+    fun `recovery never closes the sitting that is open now`() =
+        runTest {
+            watch("alice", fromMs = 0, toMs = 2_000)
+
+            pipeline.recoverStaleSessions()
+
+            assertThat(sessionRows.rows.values.single().endedAtMs).isNull()
+        }
+
     /** The player showing [creator]'s reel once a second, both ends included. */
     private suspend fun watch(
         creator: String,
@@ -222,7 +274,7 @@ class CapturePipelineTest {
 
     private suspend fun show(snapshot: CaptureSnapshot) {
         nowMs = maxOf(nowMs, snapshot.timestampMs)
-        pipeline.accept(CaptureInput.Snapshot(snapshot))
+        pipeline.accept(CaptureInput.Snapshot(snapshot, pipeline.generation))
     }
 
     private suspend fun tick(
@@ -230,7 +282,7 @@ class CapturePipelineTest {
         rootPackage: String? = IG,
     ) {
         nowMs = maxOf(nowMs, atMs)
-        pipeline.accept(CaptureInput.PresenceTick(atMs, rootPackage))
+        pipeline.accept(CaptureInput.PresenceTick(atMs, rootPackage, pipeline.generation))
     }
 
     /** Presence ticks every two seconds, as the service sends them while a sitting is open. */
@@ -320,6 +372,15 @@ class CapturePipelineTest {
 
     private class FakeSessionRepository : SessionRepository {
         val rows = linkedMapOf<SessionId, CaptureSession>()
+
+        /** The exit of each session's last saved reel, which the real query reads from the span table. */
+        val lastExitMs = mutableMapOf<SessionId, Long>()
+
+        override suspend fun closeStale(keepOpen: SessionId?): AppResult<Int> {
+            val stale = rows.values.filter { it.endedAtMs == null && it.id != keepOpen }
+            stale.forEach { rows[it.id] = it.copy(endedAtMs = lastExitMs[it.id] ?: it.startedAtMs) }
+            return stale.size.asSuccess()
+        }
 
         override suspend fun start(session: CaptureSession): AppResult<Unit> {
             rows.putIfAbsent(session.id, session)

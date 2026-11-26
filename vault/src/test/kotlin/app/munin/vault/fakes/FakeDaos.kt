@@ -167,5 +167,12 @@ class FakeCaptureSessionDao : CaptureSessionDao {
         return 1
     }
 
+    /** This fake holds no spans, so a stale session ends at its start, as the real query does without any. */
+    override suspend fun closeStale(keepId: String?): Int {
+        val stale = rows.values.filter { it.endedAt == null && it.id != keepId }
+        stale.forEach { rows[it.id] = it.copy(endedAt = it.startedAt) }
+        return stale.size
+    }
+
     override suspend fun count(): Long = rows.size.toLong()
 }

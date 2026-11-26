@@ -1,5 +1,6 @@
 package app.munin.recorder.service
 
+import app.munin.core.common.AppResult
 import app.munin.core.common.MuninClock
 import app.munin.core.common.MuninLogger
 import app.munin.core.model.RawEvent
@@ -28,13 +29,20 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 
-/** One item of work for the capture consumer, queued in the order it happened. */
+/**
+ * One item of work for the capture consumer, queued in the order it happened. Each carries the capture
+ * [generation] it was produced in; anything from an earlier generation is dropped (see [CapturePipeline.flush]).
+ */
 sealed interface CaptureInput {
+    val generation: Long
+
     /** A harvested screen from one of the capture apps. */
     data class Snapshot(
         val snapshot: CaptureSnapshot,
+        override val generation: Long,
     ) : CaptureInput
 
     /**
@@ -44,6 +52,7 @@ sealed interface CaptureInput {
     data class PresenceTick(
         val atMs: Long,
         val rootPackage: String?,
+        override val generation: Long,
     ) : CaptureInput
 }
 
@@ -95,6 +104,8 @@ class CapturePipeline(
     private val sessions = SessionTracker()
     private val bridge = ObservationToRawEvent()
     private val sittingState = MutableStateFlow(false)
+    private val generationCounter = AtomicLong(0)
+    private var staleSessionsClosed = false
     private var lastForegroundPackage: String? = null
     private var eventCount = 0L
     private var deniedCount = 0L
@@ -108,9 +119,18 @@ class CapturePipeline(
     /** True while a sitting is open. The service runs the presence tick only then. */
     val sittingOpen: StateFlow<Boolean> = sittingState.asStateFlow()
 
+    /** The capture generation to stamp on new input. Safe to read from any thread. */
+    val generation: Long get() = generationCounter.get()
+
     /** One queued input, in order: a harvested screen or a presence tick. */
     suspend fun accept(input: CaptureInput) {
         mutex.withLock {
+            if (input.generation != generationCounter.get()) {
+                // Harvested before a Stop or screen-off that has since been flushed: replaying it would
+                // open a new sitting that only the next one closes, hours later.
+                logger.d(TAG, "dropped input from an ended capture generation")
+                return@withLock
+            }
             when (input) {
                 is CaptureInput.Snapshot -> processLocked(input.snapshot)
                 is CaptureInput.PresenceTick -> presenceLocked(input.atMs, input.rootPackage)
@@ -119,15 +139,38 @@ class CapturePipeline(
     }
 
     /**
-     * Force-close the open session (Stop or screen-off) using the real current time. Flushes the open
-     * reel's span through the Segmenter and marks the session ended, so the last reel is persisted and no
-     * stale session is left open to be closed later with a wrong, future timestamp.
+     * Force-close the open session (Stop, screen-off or disconnect) using the real current time. Flushes
+     * the open reel's span through the Segmenter and marks the session ended, so the last reel is persisted
+     * and no stale session is left open. It also starts a new capture generation, so anything harvested
+     * before this moment and still queued is dropped rather than replayed into a new sitting.
      */
     suspend fun flush() {
         mutex.withLock {
+            generationCounter.incrementAndGet()
             val ended = sessions.end() ?: return@withLock
             closeSession(ended, closeAtMs = clock.now().toEpochMilli())
             logger.i(TAG, "session force-closed (stop/screen-off) session=${ended.id.value}")
+        }
+    }
+
+    /**
+     * Close the sessions a process death left marked open, at their last saved reel's exit (or their
+     * start when they saved none). Run on connect, before any input. If the vault cannot be opened yet,
+     * it is tried again when the next sitting starts.
+     */
+    suspend fun recoverStaleSessions() {
+        mutex.withLock { closeStaleSessionsLocked() }
+    }
+
+    private suspend fun closeStaleSessionsLocked() {
+        if (staleSessionsClosed) return
+        when (val result = sessionRepository.closeStale(keepOpen = sessions.current?.id)) {
+            is AppResult.Success -> {
+                staleSessionsClosed = true
+                if (result.data > 0) logger.i(TAG, "closed ${result.data} session(s) left open by a process death")
+            }
+            is AppResult.Failure ->
+                logger.w(TAG, "could not close stale sessions yet: ${result.error.description}", result.error.cause)
         }
     }
 
@@ -188,6 +231,7 @@ class CapturePipeline(
                 ),
             )
             sittingState.value = true
+            closeStaleSessionsLocked()
         }
 
         val adapter = registry.adapterFor(snapshot.sourceApp)

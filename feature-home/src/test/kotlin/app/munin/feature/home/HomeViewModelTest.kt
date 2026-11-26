@@ -7,6 +7,8 @@ import app.munin.core.model.CreatorPage
 import app.munin.core.model.MemoryId
 import app.munin.core.model.MemoryObject
 import app.munin.core.model.TopicPage
+import app.munin.vault.CatchUpProgress
+import app.munin.vault.CatchUpStatus
 import app.munin.vault.KnowledgeRepository
 import app.munin.vault.MemoryRepository
 import app.munin.vault.QuizFact
@@ -134,6 +136,7 @@ class HomeViewModelTest {
                     clock,
                     dispatchers,
                     FakeVaultHealth(),
+                    IdleCatchUp,
                 )
             // Collect into a list; the briefing is a cold flow in the graph, so the LAST emission carries it.
             val states = mutableListOf<HomeUiState>()
@@ -180,6 +183,7 @@ class HomeViewModelTest {
                     clock,
                     dispatchers,
                     FakeVaultHealth(),
+                    IdleCatchUp,
                 )
             val states = mutableListOf<HomeUiState>()
             val job = launch { vm.uiState.collect { states += it } }
@@ -199,6 +203,7 @@ class HomeViewModelTest {
                     clock,
                     dispatchers,
                     FakeVaultHealth(),
+                    IdleCatchUp,
                 )
             val states = mutableListOf<HomeUiState>()
             val job = launch { vm.uiState.collect { states += it } }
@@ -212,7 +217,15 @@ class HomeViewModelTest {
         runTest {
             Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
             val health = FakeVaultHealth(fresh = true)
-            val vm = HomeViewModel(FakeMemory(todayCount = 0), FakeKnowledge(emptyList()), clock, dispatchers, health)
+            val vm =
+                HomeViewModel(
+                    FakeMemory(todayCount = 0),
+                    FakeKnowledge(emptyList()),
+                    clock,
+                    dispatchers,
+                    health,
+                    IdleCatchUp,
+                )
             val states = mutableListOf<HomeUiState>()
             val job = launch { vm.uiState.collect { states += it } }
             testScheduler.advanceUntilIdle()
@@ -238,4 +251,8 @@ class HomeViewModelTest {
             freshFlow.value = false
         }
     }
+}
+
+private object IdleCatchUp : CatchUpStatus {
+    override val progress: StateFlow<CatchUpProgress> = MutableStateFlow(CatchUpProgress())
 }

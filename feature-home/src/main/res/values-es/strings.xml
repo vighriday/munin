@@ -18,6 +18,14 @@
         <item quantity="one">%1$d reel capturado hoy</item>
         <item quantity="other">%1$d reels capturados hoy</item>
     </plurals>
+    <plurals name="home_catch_up_on_phone">
+        <item quantity="one">Leyendo %1$d reel nuevo en este teléfono</item>
+        <item quantity="other">Leyendo %1$d reels nuevos en este teléfono</item>
+    </plurals>
+    <plurals name="home_catch_up">
+        <item quantity="one">Leyendo %1$d reel nuevo</item>
+        <item quantity="other">Leyendo %1$d reels nuevos</item>
+    </plurals>
     <string name="home_top_topics">Temas principales: %1$s</string>
     <plurals name="home_fresh_cards">
         <item quantity="one">%1$d ficha nueva lista en Conocimiento</item>

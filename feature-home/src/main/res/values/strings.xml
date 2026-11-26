@@ -27,6 +27,14 @@
         <item quantity="one">%1$d reel captured today</item>
         <item quantity="other">%1$d reels captured today</item>
     </plurals>
+    <plurals name="home_catch_up_on_phone">
+        <item quantity="one">Reading %1$d new reel on this phone</item>
+        <item quantity="other">Reading %1$d new reels on this phone</item>
+    </plurals>
+    <plurals name="home_catch_up">
+        <item quantity="one">Reading %1$d new reel</item>
+        <item quantity="other">Reading %1$d new reels</item>
+    </plurals>
     <string name="home_top_topics">Top topics: %1$s</string>
     <plurals name="home_fresh_cards">
         <item quantity="one">%1$d fresh card ready in Knowledge</item>

@@ -60,6 +60,10 @@ class MuninApplication : Application(), Configuration.Provider {
 
     @Inject lateinit var onDeviceBridge: OnDeviceBridge
 
+    @Inject lateinit var catchUp: app.munin.extractor.catchup.CatchUpQueue
+
+    @Inject lateinit var vaultGate: app.munin.core.crypto.VaultGate
+
     override fun onCreate() {
         super.onCreate()
         // FIRST: Munin sends no crash reports, so this local log is the only record a field crash can
@@ -79,6 +83,8 @@ class MuninApplication : Application(), Configuration.Provider {
         // Provision the tier-selected on-device models (zero-network: bundled asset / adb-staged file),
         // so the real EmbeddingGemma / Gemma engines light up once a `.task` is present. Idempotent.
         modelProvisioningScheduler.schedule()
+        // While Munin is on screen, read the reels the background left waiting, with the on-device model.
+        catchUp.start(vaultGate)
         // Follow the privacy mode: keep the AI settings from Remote Config fresh while the cloud is
         // allowed, and shut Firebase down when the user chooses Sealed. Nothing is fetched in Sealed
         // mode, in a build without a Firebase project, or offline.

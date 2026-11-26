@@ -21,4 +21,9 @@ data class CardUiState(
     val deleteFailed: Boolean = false,
     /** How many values on this memory the user has rejected. Drives the "N hidden — Restore" line. */
     val rejectedCount: Int = 0,
+    /** The caption's language when it isn't English and has no translation yet: shows Translate. */
+    val translatableLanguage: String? = null,
+    val translating: Boolean = false,
+    /** The last Translate found no engine that could translate the caption. */
+    val translationUnavailable: Boolean = false,
 )

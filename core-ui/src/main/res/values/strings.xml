@@ -12,6 +12,12 @@
     <string name="ai_source_nano">Gemini Nano · on this phone</string>
     <string name="ai_source_gemma_4">Gemma 4 · on this phone</string>
     <string name="ai_source_gemma">Gemma · on this phone</string>
+    <string name="ai_source_on_device">AI · on this phone</string>
+    <string name="card_translated_from">Translated from %1$s</string>
+    <string name="card_original_caption">Original</string>
+    <string name="card_translate">Translate</string>
+    <string name="card_translating">Translating…</string>
+    <string name="card_translate_unavailable">Translation isn\'t available right now. The original is shown.</string>
     <string name="ai_source_cloud_creator">Gemini · cloud · creator\'s caption</string>
     <string name="ai_source_cloud_totals">Gemini · cloud · totals only</string>
     <string name="ai_source_cloud_question">Gemini · cloud · your question</string>

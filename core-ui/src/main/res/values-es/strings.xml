@@ -8,6 +8,12 @@
     <string name="ai_source_nano">Gemini Nano · en este teléfono</string>
     <string name="ai_source_gemma_4">Gemma 4 · en este teléfono</string>
     <string name="ai_source_gemma">Gemma · en este teléfono</string>
+    <string name="ai_source_on_device">IA · en este teléfono</string>
+    <string name="card_translated_from">Traducido del %1$s</string>
+    <string name="card_original_caption">Original</string>
+    <string name="card_translate">Traducir</string>
+    <string name="card_translating">Traduciendo…</string>
+    <string name="card_translate_unavailable">La traducción no está disponible ahora. Se muestra el original.</string>
     <string name="ai_source_cloud_creator">Gemini · nube · texto del creador</string>
     <string name="ai_source_cloud_totals">Gemini · nube · solo totales</string>
     <string name="ai_source_cloud_question">Gemini · nube · tu pregunta</string>

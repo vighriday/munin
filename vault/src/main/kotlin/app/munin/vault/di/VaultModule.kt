@@ -11,6 +11,7 @@ import app.munin.core.ml.internal.UnavailableEmbeddingModel
 import app.munin.core.model.DeviceProfile
 import app.munin.core.routing.AiLedger
 import app.munin.vault.BackupService
+import app.munin.vault.CaptionTranslations
 import app.munin.vault.CardWriter
 import app.munin.vault.Embedder
 import app.munin.vault.GraphRepository
@@ -26,6 +27,7 @@ import app.munin.vault.VectorIndex
 import app.munin.vault.VisionVectorIndex
 import app.munin.vault.WatchSpanRepository
 import app.munin.vault.internal.AiLedgerImpl
+import app.munin.vault.internal.CaptionTranslationsImpl
 import app.munin.vault.internal.CardWriterImpl
 import app.munin.vault.internal.GemmaEmbedder
 import app.munin.vault.internal.GraphRepositoryImpl
@@ -67,6 +69,9 @@ internal abstract class VaultModule {
     @Binds
     @Singleton
     abstract fun ingestionQueue(impl: IngestionQueueImpl): IngestionQueue
+
+    @Binds
+    abstract fun captionTranslations(impl: CaptionTranslationsImpl): CaptionTranslations
 
     @Binds
     @Singleton

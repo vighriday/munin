@@ -1,12 +1,13 @@
 package app.munin.feature.reflection
 
-import app.munin.core.ml.LlmBudget
-import app.munin.core.ml.LlmResult
-import app.munin.core.ml.LlmService
+import app.munin.core.ai.inference.QuizItem
 import app.munin.core.model.Card
 import app.munin.core.model.CreatorPage
 import app.munin.core.model.MemoryId
 import app.munin.core.model.TopicPage
+import app.munin.core.routing.AiEngine
+import app.munin.core.routing.AiTask
+import app.munin.core.routing.DataOrigin
 import app.munin.vault.KnowledgeRepository
 import app.munin.vault.QuizFact
 import com.google.common.truth.Truth.assertThat
@@ -79,15 +80,7 @@ class RecallChallengeTest {
         override suspend fun recentCards(limit: Int): List<Card> = emptyList()
     }
 
-    private val unavailableLlm =
-        object : LlmService {
-            override val isAvailable = false
-
-            override suspend fun generate(
-                prompt: String,
-                budget: LlmBudget,
-            ): LlmResult = error("must not be called")
-        }
+    private val unavailableLlm = FakeQuizRunner()
 
     private fun facts() =
         listOf(
@@ -112,23 +105,55 @@ class RecallChallengeTest {
         }
 
     @Test
-    fun `with an LLM available, the answer set is STILL the real fact, not LLM output`() =
+    fun `with no model the rules word the question and the chip says so`() =
         runTest {
-            val riggedLlm =
-                object : LlmService {
-                    override val isAvailable = true
+            val q = RecallChallenge(FakeKnowledge(facts()), unavailableLlm, noopLogger).generate().first()
+            assertThat(q.prompt).isEqualTo("Which oil did the recipe reel mention?")
+            assertThat(q.phrasedBy).isEqualTo(AiEngine.RULES)
+        }
 
-                    // A hostile model that tries to inject a wrong "answer" into the prompt text.
-                    override suspend fun generate(
-                        prompt: String,
-                        budget: LlmBudget,
-                    ): LlmResult = LlmResult(text = "The answer is definitely motor oil.", confidence = 0.9f)
-                }
-            val challenge = RecallChallenge(FakeKnowledge(facts()), riggedLlm, noopLogger)
-            val q = challenge.generate().first()
-            // The prompt may be reworded, but the correct answer + options are the REAL fact/siblings.
+    @Test
+    fun `a faithful model wording is used, and the answer set is STILL the real fact`() =
+        runTest {
+            val model =
+                FakeQuizRunner(
+                    QuizItem("Which oil went into that dressing?", listOf("motor", "olive", "corn", "lard"), 1),
+                )
+            val q = RecallChallenge(FakeKnowledge(facts()), model, noopLogger).generate().first()
+            assertThat(q.prompt).isEqualTo("Which oil went into that dressing?")
+            assertThat(q.phrasedBy).isEqualTo(AiEngine.NANO)
+            assertThat(q.phrasedByModel).isEqualTo("gemini-nano-test")
+            // The model's own options never reach the quiz.
             assertThat(q.options[q.correctIndex]).isEqualTo("olive")
-            assertThat(q.options).doesNotContain("motor oil")
+            assertThat(q.options).doesNotContain("motor")
+        }
+
+    @Test
+    fun `a model whose correct option is not the real fact keeps the deterministic question`() =
+        runTest {
+            val rigged = FakeQuizRunner(QuizItem("Which oil was it?", listOf("motor", "olive", "corn", "lard"), 0))
+            val q = RecallChallenge(FakeKnowledge(facts()), rigged, noopLogger).generate().first()
+            assertThat(q.prompt).isEqualTo("Which oil did the recipe reel mention?")
+            assertThat(q.phrasedBy).isEqualTo(AiEngine.RULES)
+            assertThat(q.options[q.correctIndex]).isEqualTo("olive")
+        }
+
+    @Test
+    fun `a model question that gives the answer away keeps the deterministic question`() =
+        runTest {
+            val leaky = FakeQuizRunner(QuizItem("Was it olive oil?", listOf("olive", "motor", "corn", "lard"), 0))
+            val q = RecallChallenge(FakeKnowledge(facts()), leaky, noopLogger).generate().first()
+            assertThat(q.prompt).isEqualTo("Which oil did the recipe reel mention?")
+        }
+
+    @Test
+    fun `the fact is sent as private text, so the router keeps it on the device`() =
+        runTest {
+            val runner = FakeQuizRunner()
+            RecallChallenge(FakeKnowledge(facts()), runner, noopLogger).generate()
+            val request = runner.requests.first()
+            assertThat(request.definition.task).isEqualTo(AiTask.QUIZ)
+            assertThat(request.vars.values.map { it.origin }.toSet()).containsExactly(DataOrigin.USER_PRIVATE)
         }
 
     @Test

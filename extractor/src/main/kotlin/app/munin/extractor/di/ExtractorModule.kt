@@ -14,17 +14,23 @@ import app.munin.core.ml.provision.StagedModelSource
 import app.munin.core.model.DeviceProfile
 import app.munin.core.routing.TextSensitivity
 import app.munin.extractor.Extractor
+import app.munin.extractor.catchup.CatchUpQueue
+import app.munin.extractor.catchup.CatchUpStep
+import app.munin.extractor.catchup.UpgradeAndTranslate
 import app.munin.extractor.classify.KeywordSensitivityClassifier
 import app.munin.extractor.classify.SensitivityClassifier
 import app.munin.extractor.internal.ExtractorImpl
 import app.munin.extractor.internal.RealtimeExtractionSinkImpl
 import app.munin.extractor.stage.Stage
+import app.munin.extractor.translate.CaptionTranslator
 import app.munin.extractor.typed.ProductExtractor
 import app.munin.extractor.typed.RecipeExtractor
 import app.munin.extractor.typed.TypedExtractor
 import app.munin.extractor.work.WorkManagerExtractionScheduler
 import app.munin.recorder.ExtractionScheduler
 import app.munin.recorder.RealtimeExtractionSink
+import app.munin.vault.CardTranslator
+import app.munin.vault.CatchUpStatus
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -49,6 +55,16 @@ internal abstract class ExtractorModule {
     @Binds
     @Singleton
     abstract fun realtimeExtractionSink(impl: RealtimeExtractionSinkImpl): RealtimeExtractionSink
+
+    @Binds
+    abstract fun cardTranslator(impl: CaptionTranslator): CardTranslator
+
+    /** Home follows the foreground catch-up. */
+    @Binds
+    abstract fun catchUpStatus(impl: CatchUpQueue): CatchUpStatus
+
+    @Binds
+    abstract fun catchUpStep(impl: UpgradeAndTranslate): CatchUpStep
 
     /**
      * On-device sensitivity classifier. Bound to the interface so a model-based classifier can
@@ -77,11 +93,10 @@ internal abstract class ExtractorModule {
     /**
      * The background LLM engine, wired as the full **ladder**: the generative
      * [GemmaLlmService] (Gemma on LiteRT-LM) as the primary rung, backed by the deterministic
-     * extractive [DeterministicLlmService] fallback. Tier-2 issues one `generate` call; the ladder
-     * returns the best rung that can answer. Until a Gemma `.task` is provisioned on-device the
-     * generative rung reports unavailable and the deterministic rung answers — so this is safe to
-     * bind now, and the generative path lights up with no code change once the model lands
-     * (DEVICE-PROOF-PENDING for that path).
+     * extractive [DeterministicLlmService] fallback. No feature calls it directly: only the Gemma
+     * engine in Firebase AI Logic's on-device slot does, so every request goes through hybrid
+     * inference, its privacy router and its ledger. Until a Gemma `.task` is provisioned on-device the
+     * generative rung reports unavailable and the deterministic rung answers.
      */
     @Module
     @InstallIn(SingletonComponent::class)

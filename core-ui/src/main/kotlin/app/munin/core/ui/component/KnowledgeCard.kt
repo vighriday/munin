@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -25,9 +28,11 @@ import androidx.compose.ui.unit.dp
 import app.munin.core.model.Asserted
 import app.munin.core.model.CardField
 import app.munin.core.model.CardKind
+import app.munin.core.model.CardTranslation
 import app.munin.core.model.ConfidenceBand
 import app.munin.core.model.MemoryId
 import app.munin.core.ui.R
+import java.util.Locale
 import app.munin.core.model.Card as CardModel
 
 /**
@@ -48,6 +53,8 @@ fun KnowledgeCard(
      * are unchanged and only the screen that owns the memory offers to change it.
      */
     onRejectValue: ((fieldKey: String, value: String) -> Unit)? = null,
+    /** The Translate button, for a card whose caption isn't English and has no translation yet. */
+    translate: TranslateOffer? = null,
 ) {
     Card(modifier = modifier.fillMaxWidth()) {
         Column(
@@ -64,10 +71,77 @@ fun KnowledgeCard(
 
             card.outputSources().forEach { source -> ProvenanceChip(source) }
 
+            val translation = card.translation
+            if (translation != null) {
+                TranslationBlock(translation)
+            } else if (translate != null) {
+                TranslateAction(translate)
+            }
+
             ProvenanceLink(onClick = { onOpenSource(card.memoryId) })
         }
     }
 }
+
+/** What the card's Translate button shows and does. */
+@Immutable
+data class TranslateOffer(
+    val translating: Boolean,
+    /** The last attempt found no engine that could translate it. */
+    val unavailable: Boolean,
+    val onTranslate: () -> Unit,
+)
+
+/** The caption in English beside the creator's original words, with the engine that translated it. */
+@Composable
+private fun TranslationBlock(translation: CardTranslation) {
+    val language = remember(translation.sourceLanguage) { languageName(translation.sourceLanguage) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(R.string.card_translated_from, language),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        translation.english.value?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        Text(
+            text = stringResource(R.string.card_original_caption),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = translation.original,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ProvenanceChip(translation.english.provenance.outputSource())
+    }
+}
+
+@Composable
+private fun TranslateAction(offer: TranslateOffer) {
+    if (offer.translating) {
+        Text(
+            text = stringResource(R.string.card_translating),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextButton(onClick = offer.onTranslate) { Text(stringResource(R.string.card_translate)) }
+        if (offer.unavailable) {
+            Text(
+                text = stringResource(R.string.card_translate_unavailable),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** A BCP 47 code as a language name in the reader's own language, such as "Hindi" or "hindi". */
+private fun languageName(code: String): String =
+    Locale.forLanguageTag(code).getDisplayLanguage(Locale.getDefault()).ifBlank { code }
 
 /**
  * One field's key + its values. Values split by band: HIGH/MEDIUM render inline (MEDIUM soft +

@@ -14,12 +14,15 @@ sealed interface TypedExtraction {
         val ingredients: List<Asserted<String>>,
         val steps: List<Asserted<String>>,
         val servings: Asserted<Int>? = null,
+        /** The dish's name, which the Card shows as its title. */
+        val title: Asserted<String>? = null,
     ) : TypedExtraction
 
     data class Workout(
         val exercises: List<Asserted<String>>,
         val sets: Asserted<Int>? = null,
         val durationMin: Asserted<Int>? = null,
+        val title: Asserted<String>? = null,
     ) : TypedExtraction
 
     data class Product(
@@ -37,6 +40,7 @@ sealed interface TypedExtraction {
     data class Tutorial(
         val steps: List<Asserted<String>>,
         val toolsNeeded: List<Asserted<String>>,
+        val title: Asserted<String>? = null,
     ) : TypedExtraction
 
     data class Opinion(

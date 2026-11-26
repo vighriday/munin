@@ -48,11 +48,14 @@ class CardFieldWriter
 
             when (typed) {
                 is TypedExtraction.Recipe -> {
+                    // A title is stored as `name`, the field the Card reads its headline from.
+                    add("name", typed.title)
                     addList("ingredient", typed.ingredients)
                     addList("step", typed.steps)
                     add("servings", typed.servings)
                 }
                 is TypedExtraction.Workout -> {
+                    add("name", typed.title)
                     addList("exercise", typed.exercises)
                     add("sets", typed.sets)
                     add("durationMin", typed.durationMin)
@@ -68,6 +71,7 @@ class CardFieldWriter
                     add("geo", typed.geo)
                 }
                 is TypedExtraction.Tutorial -> {
+                    add("name", typed.title)
                     addList("step", typed.steps)
                     addList("tool", typed.toolsNeeded)
                 }

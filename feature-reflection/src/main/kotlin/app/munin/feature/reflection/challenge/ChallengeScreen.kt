@@ -22,6 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.munin.core.ui.component.AiOutputSource
+import app.munin.core.ui.component.ProvenanceChip
 import app.munin.feature.reflection.R
 
 /**
@@ -72,6 +74,8 @@ private fun ChallengeContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(q.prompt, style = MaterialTheme.typography.titleMedium)
+                    // Names what worded the question: a model on this phone, or Munin's rules.
+                    ProvenanceChip(AiOutputSource(q.phrasedBy, q.phrasedByModel, reasons = q.phrasingReasons))
                     val chosen = state.answeredCurrent
                     q.options.forEachIndexed { i, option ->
                         val revealed = chosen != null

@@ -74,9 +74,10 @@ class HybridInference
         private val dispatchers: DispatcherProvider,
         private val clock: MuninClock,
         private val logger: MuninLogger,
-    ) {
+    ) : InferenceRunner {
         /** Runs a task to completion. */
-        suspend fun <T : Any> run(request: InferenceRequest<T>): InferenceOutcome<T> = execute(request, onText = null)
+        override suspend fun <T : Any> run(request: InferenceRequest<T>): InferenceOutcome<T> =
+            execute(request, onText = null)
 
         /**
          * Like [run], for a free-text task: [onText] receives the whole answer so far each time it grows. If
@@ -88,7 +89,7 @@ class HybridInference
         ): InferenceOutcome<String> = execute(request, onText)
 
         /** Where [request] would go right now, without running it or screening it. */
-        suspend fun preview(request: InferenceRequest<*>): RouteDecision =
+        override suspend fun preview(request: InferenceRequest<*>): RouteDecision =
             PrivacyRouter.route(routeRequest(request, spec(request.definition.task)))
 
         private suspend fun spec(task: AiTask): TaskSpec = withContext(dispatchers.io) { specs.get()[task] }

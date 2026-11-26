@@ -4,15 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.munin.core.common.DispatcherProvider
 import app.munin.core.common.MuninClock
+import app.munin.vault.CatchUpStatus
 import app.munin.vault.KnowledgeRepository
 import app.munin.vault.MemoryRepository
 import app.munin.vault.VaultHealth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
@@ -32,14 +36,19 @@ class HomeViewModel
         private val clock: MuninClock,
         private val dispatchers: DispatcherProvider,
         private val vaultHealth: VaultHealth,
+        private val catchUp: CatchUpStatus,
     ) : ViewModel() {
-        // The briefing is a one-shot in the reactive graph — a cold flow that loads once (the DB reads
-        // are its own suspend calls), so the combined uiState is deterministic with no detached
-        // init-launch race. Its own flowOn keeps the DB work off Main.
+        // The briefing loads in the reactive graph (the DB reads are its own suspend calls), so the
+        // combined uiState is deterministic with no detached init-launch race. It loads again each time
+        // the foreground catch-up reads another reel, so fresh Cards fill in while Home is open. Its own
+        // flowOn keeps the DB work off Main.
         private val briefing =
-            flow {
-                emit(Briefing()) // initial so combine can emit before the load returns
-                emit(loadBriefing())
+            channelFlow {
+                send(Briefing()) // initial so combine can emit before the load returns
+                catchUp.progress
+                    .map { it.done }
+                    .distinctUntilChanged()
+                    .collectLatest { send(loadBriefing()) }
             }.flowOn(dispatchers.default)
 
         val uiState: StateFlow<HomeUiState> =
@@ -50,7 +59,8 @@ class HomeViewModel
                 memoryRepository.observeRecentNonSensitive(RECENT_LIMIT),
                 briefing,
                 vaultHealth.freshVaultStarted,
-            ) { count, recent, brief, freshVault ->
+                catchUp.progress,
+            ) { count, recent, brief, freshVault, catchUpProgress ->
                 HomeUiState(
                     memoryCount = count,
                     recent =
@@ -67,6 +77,7 @@ class HomeViewModel
                     freshCards = brief.freshCards,
                     mirrorInsight = brief.mirrorInsight,
                     freshVault = freshVault,
+                    catchUp = catchUpProgress,
                 )
             }
                 .stateIn(

@@ -1,7 +1,6 @@
 package app.munin.extractor.work
 
 import androidx.work.Constraints
-import androidx.work.NetworkType
 
 /**
  * Stable work-name + `Data`-key contract for the extraction pipeline.
@@ -12,18 +11,25 @@ import androidx.work.NetworkType
 object ExtractionWork {
     const val TIER1_UNIQUE_PREFIX = "munin.extract.tier1"
     const val TIER2_UNIQUE_PREFIX = "munin.extract.tier2"
+
+    /** The one drain that runs when the phone is next on a charger, for jobs Gemma has to do. */
+    const val TIER2_CHARGING_WORK = "munin.extract.tier2.charging"
     const val KEY_CAPTURE_EVENT_ID = "captureEventId"
 
     /**
-     * Tier-2 (night batch) constraints: charging + idle + battery-not-low + unmetered.
-     * The background graph never depends on AICore/Nano downloads (AICore is
-     * foreground-blocked); unmetered is for Gemma 4 / EmbeddingGemma weight fetches.
+     * Tier-2 constraints: battery not low. AI tasks go through the privacy router, which picks Gemma, the
+     * cloud (public text only) or defers, so on-device work no longer needs an idle phone or an unmetered
+     * network, and the router itself defers cloud work on a metered network when no model can run.
      */
     fun tier2Constraints(): Constraints =
         Constraints.Builder()
-            .setRequiresCharging(true)
-            .setRequiresDeviceIdle(true)
             .setRequiresBatteryNotLow(true)
-            .setRequiredNetworkType(NetworkType.UNMETERED)
+            .build()
+
+    /** Gemma work in the background also waits for a charger. */
+    fun gemmaConstraints(): Constraints =
+        Constraints.Builder()
+            .setRequiresBatteryNotLow(true)
+            .setRequiresCharging(true)
             .build()
 }

@@ -22,8 +22,8 @@ android {
 dependencies {
     // Features depend on subsystem DOMAIN surfaces only.
     implementation(project(":vault"))
-    // The Recall Challenge phrases questions via the on-device LLM (with a deterministic fallback).
-    implementation(project(":core-ml"))
+    // The Recall Challenge words questions through hybrid inference (with a deterministic fallback).
+    implementation(project(":core-ai"))
 
     // Compose UI tests on the JVM via Robolectric — same harness as :feature-settings and :app.
     testImplementation(platform(lib("compose-bom")))

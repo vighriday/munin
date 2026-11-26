@@ -16,11 +16,23 @@ data class CardField(
 /**
  * The UI-facing read-model of a reel's structured knowledge, assembled from persisted `card_field`
  * rows. [title] is nullable — an honest absence, never a fabricated headline. The Card links back to
- * its source [memoryId] so every claim keeps a receipt.
+ * its source [memoryId] so every claim keeps a receipt. [translation] is the caption in English, when
+ * the caption is in another language and has been translated.
  */
 data class Card(
     val memoryId: MemoryId,
     val kind: CardKind,
     val title: String?,
     val fields: List<CardField>,
+    val translation: CardTranslation? = null,
+)
+
+/**
+ * A caption's English translation, shown beside the [original] words. [english] carries the provenance
+ * of the engine that translated it; [sourceLanguage] is a BCP 47 code such as `hi`.
+ */
+data class CardTranslation(
+    val english: Asserted<String>,
+    val sourceLanguage: String,
+    val original: String,
 )

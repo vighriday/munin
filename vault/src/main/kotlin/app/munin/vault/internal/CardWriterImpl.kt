@@ -11,8 +11,8 @@ import javax.inject.Inject
 /**
  * Persists flattened [CardFieldRecord]s into `card_field` (one row per field). The vault owns DB
  * access, so the extractor hands over neutral records and this maps them to entities. Re-writing a
- * memory's fields replaces the prior set (delete-then-insert) so a re-extraction doesn't accumulate
- * stale rows.
+ * memory's fields replaces the prior set in one transaction so a re-extraction doesn't accumulate stale
+ * rows; a model's fields replace the rules' and are never replaced by them.
  */
 internal class CardWriterImpl
     @Inject
@@ -23,9 +23,9 @@ internal class CardWriterImpl
             memoryId: MemoryId,
             fields: List<CardFieldRecord>,
         ) {
-            dao.deleteByMemory(memoryId.value) // idempotent re-extraction: replace, don't accumulate
-            if (fields.isEmpty()) return
-            dao.insertAll(
+            // Idempotent re-extraction: replace, don't accumulate; never let the rules undo a model's card.
+            dao.mergeForMemory(
+                memoryId.value,
                 fields.map { r ->
                     CardFieldEntity(
                         id = UUID.randomUUID().toString(),

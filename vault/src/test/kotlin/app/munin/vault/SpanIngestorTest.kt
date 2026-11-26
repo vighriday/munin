@@ -88,6 +88,19 @@ class SpanIngestorTest {
             now: Long,
         ): AppResult<Boolean> = AppResult.Success(false)
 
+        override suspend fun defer(
+            jobId: String,
+            now: Long,
+            until: Long,
+        ): AppResult<Unit> = AppResult.Success(Unit)
+
+        override suspend fun claimForCatchUp(
+            now: Long,
+            max: Int,
+        ): List<IngestionJob> = emptyList()
+
+        override suspend fun catchUpCount(now: Long): Long = 0
+
         override fun observeRecent(limit: Int): Flow<List<IngestionJob>> = flowOf(enqueued)
 
         override suspend fun pendingCount(): Long = enqueued.size.toLong()

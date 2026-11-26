@@ -13,7 +13,9 @@ import app.munin.core.model.Provenance
 import app.munin.core.model.RunnerTier
 import app.munin.core.model.SignalState
 import app.munin.core.model.TopicPage
+import app.munin.vault.CardTranslator
 import app.munin.vault.KnowledgeRepository
+import app.munin.vault.TranslationResult
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,7 +58,7 @@ class CardViewModelTest {
                     title = "Cacio e Pepe",
                     fields = listOf(CardField("ingredient", listOf(assertedStr("pasta")))),
                 )
-            val vm = CardViewModel(FakeKnowledge(card = card), FakeRetention(), savedState("mem1"))
+            val vm = CardViewModel(FakeKnowledge(card = card), FakeRetention(), savedState("mem1"), NoTranslator)
 
             advanceUntilIdle()
 
@@ -64,12 +66,32 @@ class CardViewModelTest {
             assertThat(state.loading).isFalse()
             assertThat(state.notFound).isFalse()
             assertThat(state.card).isEqualTo(card)
+            assertThat(state.translatableLanguage).isNull()
+        }
+
+    @Test
+    fun `a non-English card offers Translate, and an unavailable translation says so`() =
+        runTest {
+            val step = CardField("step", listOf(assertedStr("x")))
+            val card = Card(MemoryId("mem1"), CardKind.RECIPE, title = null, fields = listOf(step))
+            val translator = HindiTranslator(TranslationResult.UNAVAILABLE)
+            val vm = CardViewModel(FakeKnowledge(card = card), FakeRetention(), savedState("mem1"), translator)
+            advanceUntilIdle()
+            assertThat(vm.uiState.value.translatableLanguage).isEqualTo("hi")
+
+            vm.translate()
+            advanceUntilIdle()
+
+            assertThat(translator.asked).isEqualTo(1)
+            assertThat(vm.uiState.value.translating).isFalse()
+            assertThat(vm.uiState.value.translationUnavailable).isTrue()
+            assertThat(vm.uiState.value.translatableLanguage).isEqualTo("hi")
         }
 
     @Test
     fun `a missing card resolves to notFound`() =
         runTest {
-            val vm = CardViewModel(FakeKnowledge(card = null), FakeRetention(), savedState("ghost"))
+            val vm = CardViewModel(FakeKnowledge(card = null), FakeRetention(), savedState("ghost"), NoTranslator)
 
             advanceUntilIdle()
 
@@ -85,7 +107,7 @@ class CardViewModelTest {
     fun `confirming a delete targets this memory and reports success`() =
         runTest {
             val retention = FakeRetention()
-            val vm = CardViewModel(FakeKnowledge(card = null), retention, savedState("mem1"))
+            val vm = CardViewModel(FakeKnowledge(card = null), retention, savedState("mem1"), NoTranslator)
             advanceUntilIdle()
 
             vm.confirmDelete()
@@ -100,7 +122,7 @@ class CardViewModelTest {
     fun `requesting a delete does not delete anything on its own`() =
         runTest {
             val retention = FakeRetention()
-            val vm = CardViewModel(FakeKnowledge(card = null), retention, savedState("mem1"))
+            val vm = CardViewModel(FakeKnowledge(card = null), retention, savedState("mem1"), NoTranslator)
             advanceUntilIdle()
 
             vm.requestDelete()
@@ -116,7 +138,7 @@ class CardViewModelTest {
     fun `cancelling leaves the memory alone`() =
         runTest {
             val retention = FakeRetention()
-            val vm = CardViewModel(FakeKnowledge(card = null), retention, savedState("mem1"))
+            val vm = CardViewModel(FakeKnowledge(card = null), retention, savedState("mem1"), NoTranslator)
             advanceUntilIdle()
 
             vm.requestDelete()
@@ -132,7 +154,13 @@ class CardViewModelTest {
         runTest {
             // The cascade is one transaction, so a failure means nothing was removed. Reporting
             // success here would tell a user their data is gone when it is still on the device.
-            val vm = CardViewModel(FakeKnowledge(card = null), FakeRetention(fail = true), savedState("mem1"))
+            val vm =
+                CardViewModel(
+                    FakeKnowledge(card = null),
+                    FakeRetention(fail = true),
+                    savedState("mem1"),
+                    NoTranslator,
+                )
             advanceUntilIdle()
 
             vm.confirmDelete()
@@ -148,7 +176,7 @@ class CardViewModelTest {
         runTest {
             // The nav arg can be missing. Deleting on a blank id would be a delete with no target.
             val retention = FakeRetention()
-            val vm = CardViewModel(FakeKnowledge(card = null), retention, SavedStateHandle())
+            val vm = CardViewModel(FakeKnowledge(card = null), retention, SavedStateHandle(), NoTranslator)
             advanceUntilIdle()
 
             vm.requestDelete()
@@ -249,4 +277,23 @@ class FakeRetention(
 
     override suspend fun purgeTransient(olderThanEpochMillis: Long): app.munin.core.common.AppResult<Int> =
         app.munin.core.common.AppResult.Success(0)
+}
+
+private object NoTranslator : CardTranslator {
+    override suspend fun sourceLanguage(memoryId: MemoryId): String? = null
+
+    override suspend fun translate(memoryId: MemoryId): TranslationResult = TranslationResult.NOTHING_TO_TRANSLATE
+}
+
+private class HindiTranslator(
+    private val result: TranslationResult,
+) : CardTranslator {
+    var asked = 0
+
+    override suspend fun sourceLanguage(memoryId: MemoryId): String = "hi"
+
+    override suspend fun translate(memoryId: MemoryId): TranslationResult {
+        asked++
+        return result
+    }
 }

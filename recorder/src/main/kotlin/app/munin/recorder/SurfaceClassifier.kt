@@ -129,7 +129,7 @@ object SurfaceClassifier {
     private fun looksLikeChat(value: String): Boolean {
         val v = value.trim()
         if (v.isEmpty()) return false
-        if (CHAT_VALUE_HINTS.any { v.contains(it, ignoreCase = true) }) return true
+        if (CHAT_VALUE_PATTERNS.any { it.containsMatchIn(v) }) return true
         if (isHandleColonMessage(v)) return true
         if (RELATIVE_TIME_END.containsMatchIn(v)) return true
         return false
@@ -233,6 +233,13 @@ object SurfaceClassifier {
             "active now", "seen", "delivered", "sent", "typing",
             "send message", "message…", "you sent", "replied to you",
         )
+
+    // A status word is a token, not a substring of a caption or username ("presenting", "sent_recipe").
+    // Unicode boundaries preserve the deny for punctuation-delimited status labels in every script.
+    private val CHAT_VALUE_PATTERNS =
+        CHAT_VALUE_HINTS.map { hint ->
+            Regex("(?<![\\p{L}\\p{N}_])${Regex.escape(hint)}(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE)
+        }
 
     private val STORY_VALUE_HINTS =
         listOf("'s story,", "s story,", "add to your story", "unseen.", ", unseen", "your story")

@@ -3,6 +3,7 @@ package app.munin.recorder
 import app.munin.core.model.SessionId
 import app.munin.core.model.SourceApp
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 
 /**
@@ -260,6 +261,29 @@ class SurfaceClassifierTest {
 
     /** Build a clean reel player but replace the caption free-text with the given hook caption. */
     private fun reelWithCaption(caption: String) = reelPlayerFields().filterNot { it.viewId == null } + free(caption)
+
+    @Test
+    fun `status substrings in ordinary captions do not refuse a player`() {
+        listOf(
+            "Presenting an easy pasta recipe",
+            "Essential tools for your kitchen",
+            "A previously unseen cooking technique",
+            "Follow sent_recipe for more recipes",
+        ).forEach { caption ->
+            assertWithMessage(caption)
+                .that(SurfaceClassifier.classify(snap(reelWithCaption(caption))))
+                .isEqualTo(Surface.REEL_PLAYER)
+        }
+    }
+
+    @Test
+    fun `standalone chat statuses still deny even with player proof`() {
+        listOf("Sent", "SEEN", "Delivered!", "Typing…", "Active now", "You sent a reel").forEach { status ->
+            assertWithMessage(status)
+                .that(SurfaceClassifier.classify(snap(reelWithCaption(status))))
+                .isEqualTo(Surface.DENIED_CHAT)
+        }
+    }
 
     @Test
     fun `common hook captions do NOT deny a real reel player`() {

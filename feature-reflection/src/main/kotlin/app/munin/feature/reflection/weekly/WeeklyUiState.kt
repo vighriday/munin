@@ -15,4 +15,8 @@ data class WeeklyUiState(
      * which tells the user nothing and looks like their data is missing rather than unreadable.
      */
     val failed: Boolean = false,
+    /** The change in words. Null while it is being written, or when there is nothing to compare. */
+    val story: WeeklyStory? = null,
+    /** True while the words are being written; the numbers are already on screen. */
+    val writingStory: Boolean = false,
 )

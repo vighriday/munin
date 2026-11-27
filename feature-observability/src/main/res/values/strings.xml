@@ -195,4 +195,6 @@
     <string name="consumed_dwell_ms" translatable="false">%1$dms</string>
     <string name="consumed_dwell_s" translatable="false">%1$ds</string>
     <string name="consumed_reel_title_separator" translatable="false">" · "</string>
+    <!-- Opens Replay for one session: its reels again, as a feed, with what Munin kept from each. -->
+    <string name="consumed_replay_session">Replay this session</string>
 </resources>

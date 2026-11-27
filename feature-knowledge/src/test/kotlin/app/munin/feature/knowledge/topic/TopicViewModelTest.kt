@@ -48,9 +48,8 @@ class TopicViewModelTest {
                     memoryCount = 2,
                     memories = listOf(memory("m1"), memory("m2")),
                     creators = listOf("@chef", "@nonna"),
-                    digest = emptyList(),
                 )
-            val vm = TopicViewModel(FakeKnowledge(topic = page), savedState("pasta"))
+            val vm = TopicViewModel(FakeKnowledge(topic = page), TopicDigester(rulesOnlyRunner), savedState("pasta"))
 
             advanceUntilIdle()
 

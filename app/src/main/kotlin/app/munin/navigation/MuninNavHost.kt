@@ -17,7 +17,6 @@ import app.munin.feature.home.navigation.HOME_ROUTE
 import app.munin.feature.home.navigation.homeScreen
 import app.munin.feature.knowledge.navigation.cardScreen
 import app.munin.feature.knowledge.navigation.creatorScreen
-import app.munin.feature.knowledge.navigation.entityScreen
 import app.munin.feature.knowledge.navigation.knowledgeScreen
 import app.munin.feature.knowledge.navigation.revisitScreen
 import app.munin.feature.knowledge.navigation.topicScreen
@@ -25,7 +24,9 @@ import app.munin.feature.mirror.navigation.mirrorScreen
 import app.munin.feature.observability.navigation.consumedScreen
 import app.munin.feature.observability.navigation.observabilityScreen
 import app.munin.feature.recall.navigation.recallScreen
+import app.munin.feature.reflection.navigation.WEEKLY_ROUTE
 import app.munin.feature.reflection.navigation.challengeScreen
+import app.munin.feature.reflection.navigation.replayRoute
 import app.munin.feature.reflection.navigation.replayScreen
 import app.munin.feature.reflection.navigation.weeklyScreen
 import app.munin.feature.settings.navigation.FLIGHTS_ROUTE
@@ -74,11 +75,14 @@ fun MuninNavHost(navController: NavHostController = rememberNavController()) {
                 },
             )
             observabilityScreen()
-            consumedScreen()
+            consumedScreen(onReplaySession = { navController.navigate(replayRoute(it)) })
             // Selecting a typed Recall result explicitly requests its detail card, so this
             // user-initiated path shares Recall's exception for sensitive memory text.
             recallScreen(onOpenCard = { navController.navigate("card/$it") })
-            mirrorScreen()
+            mirrorScreen(
+                onOpenWeekly = { navController.navigate(WEEKLY_ROUTE) },
+                onOpenTopic = { navController.navigate("topic/$it") },
+            )
             // Knowledge surfaces: the index tab + drill-down pages.
             knowledgeScreen(
                 onOpenCreator = { navController.navigate("creator/$it") },
@@ -88,8 +92,8 @@ fun MuninNavHost(navController: NavHostController = rememberNavController()) {
             )
             creatorScreen(onOpenCard = { navController.navigate("card/$it") })
             topicScreen(onOpenCard = { navController.navigate("card/$it") })
-            entityScreen(onOpenCard = { navController.navigate("card/$it") })
-            cardScreen(onOpenSource = { navController.navigate("card/${it.value}") })
+            // The card's source is the feed it was watched in: replay that session, opening on this reel.
+            cardScreen(onOpenSource = { navController.navigate(replayRoute(it.sessionId, it.memoryId)) })
             // Automation (T2): the auto-built Revisit queue.
             revisitScreen(onOpenCard = { navController.navigate("card/$it") })
             // Reflection surfaces: the Recall Challenge tab + Weekly + Replay drill-down.

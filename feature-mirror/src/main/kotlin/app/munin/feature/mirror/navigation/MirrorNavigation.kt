@@ -6,7 +6,13 @@ import app.munin.feature.mirror.MirrorScreen
 
 const val MIRROR_ROUTE = "mirror"
 
-/** Registers the Mirror destination. Top-level nav is the app's bottom bar, so it takes no callback. */
-fun NavGraphBuilder.mirrorScreen() {
-    composable(MIRROR_ROUTE) { MirrorScreen() }
+/**
+ * Registers the Mirror destination. [onOpenWeekly] opens What Changed and [onOpenTopic] a topic's page;
+ * the app owns those routes, so the Mirror only asks for them.
+ */
+fun NavGraphBuilder.mirrorScreen(
+    onOpenWeekly: () -> Unit,
+    onOpenTopic: (String) -> Unit,
+) {
+    composable(MIRROR_ROUTE) { MirrorScreen(onOpenWeekly = onOpenWeekly, onOpenTopic = onOpenTopic) }
 }

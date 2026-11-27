@@ -116,4 +116,5 @@
     <string name="consumed_untitled_reel">Reel sin título</string>
     <string name="consumed_reel_stats">visto %1$s · %2$s · atención %3$s</string>
     <string name="god_view_counter_description">%1$s: %2$d</string>
+    <string name="consumed_replay_session">Volver a ver esta sesión</string>
 </resources>

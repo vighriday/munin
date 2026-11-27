@@ -17,7 +17,8 @@ data class CardField(
  * The UI-facing read-model of a reel's structured knowledge, assembled from persisted `card_field`
  * rows. [title] is nullable — an honest absence, never a fabricated headline. The Card links back to
  * its source [memoryId] so every claim keeps a receipt. [translation] is the caption in English, when
- * the caption is in another language and has been translated.
+ * the caption is in another language and has been translated. [sessionId] is the viewing session the
+ * reel was watched in, when the memory records one, so the card can replay it.
  */
 data class Card(
     val memoryId: MemoryId,
@@ -25,6 +26,7 @@ data class Card(
     val title: String?,
     val fields: List<CardField>,
     val translation: CardTranslation? = null,
+    val sessionId: SessionId? = null,
 )
 
 /**

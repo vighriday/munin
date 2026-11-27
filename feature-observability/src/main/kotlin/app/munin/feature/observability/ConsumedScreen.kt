@@ -16,6 +16,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,14 +57,20 @@ import java.util.Locale
  * "what did I watch", and it is fully localized. See `res/values/strings.xml`.
  */
 @Composable
-fun ConsumedScreen(viewModel: ConsumedViewModel = hiltViewModel()) {
+fun ConsumedScreen(
+    onReplaySession: (String) -> Unit,
+    viewModel: ConsumedViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ConsumedContent(state)
+    ConsumedContent(state, onReplaySession)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ConsumedContent(state: ConsumedUiState) {
+internal fun ConsumedContent(
+    state: ConsumedUiState,
+    onReplaySession: (String) -> Unit = {},
+) {
     // The SET of session ids whose expand/collapse the user has FLIPPED from the default (newest
     // expanded, rest collapsed). rememberSaveable so the choice survives rotation +
     // process-death restore — a Set<String> is Saveable out of the box, unlike a mutableStateMapOf.
@@ -95,6 +102,15 @@ internal fun ConsumedContent(state: ConsumedUiState) {
                     }
                     if (!isCollapsed) {
                         items(session.reels, key = { it.id.value }) { reel -> ReelRow(reel, formats) }
+                        // Re-scroll this session as an annotated feed.
+                        item(key = "replay-$key") {
+                            TextButton(
+                                onClick = { onReplaySession(key) },
+                                modifier = Modifier.testTag(replayTag(key)),
+                            ) {
+                                Text(stringResource(R.string.consumed_replay_session))
+                            }
+                        }
                     }
                 }
             }
@@ -313,3 +329,5 @@ private const val MILLIS_PER_SECOND = 1_000L
 internal const val EMPTY_TAG = "consumed_empty"
 
 internal fun sessionTag(sessionId: String) = "consumed_session_$sessionId"
+
+internal fun replayTag(sessionId: String) = "consumed_replay_$sessionId"

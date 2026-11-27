@@ -24,8 +24,7 @@
     <string name="mirror_rabbit_holes_title">Rabbit holes</string>
     <string name="mirror_creators_title">Creator dominance</string>
     <string name="mirror_dwell_title">Dwell distribution</string>
-    <string name="mirror_topics_title">Topic dominance</string>
-    <string name="mirror_topics_unavailable">Topic breakdown needs on-device extraction, which isn\'t running yet. This stays blank until it does — the Mirror won\'t invent topics.</string>
+    <string name="mirror_topics_title">Topics</string>
 
     <!--
       "@handle". Not translated: the whole string is an "@" and a placeholder, so there is no word for
@@ -64,5 +63,17 @@
     <plurals name="mirror_in_a_row_spoken">
         <item quantity="one">%1$d in a row, %2$s</item>
         <item quantity="other">%1$d in a row, %2$s</item>
+    </plurals>
+    <!-- "This week": the week in words, from the totals only, with what wrote it. -->
+    <string name="mirror_this_week_title">This week</string>
+    <string name="mirror_this_week_writing">Putting your week into words…</string>
+    <string name="mirror_this_week_none">Nothing was watched in the last seven days.</string>
+    <string name="mirror_open_weekly">What changed since last week</string>
+    <!-- The deterministic week, used whenever no model writes it or a model's text adds a number. -->
+    <string name="mirror_week_rules">This week: %1$d reels over %2$d minutes, from %3$d creators. Rewatched: %4$d. After midnight: %5$d. Kept as memories: %6$d.</string>
+    <string name="mirror_topics_note">Topics Munin stored for the reels above. Tap one to see what you\'ve learned about it.</string>
+    <plurals name="mirror_topic_reels">
+        <item quantity="one">%1$d reel</item>
+        <item quantity="other">%1$d reels</item>
     </plurals>
 </resources>

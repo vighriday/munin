@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.munin.core.ui.component.ProvenanceChip
 import app.munin.feature.reflection.R
 import app.munin.feature.reflection.WeeklyComparison
 import java.util.concurrent.TimeUnit
@@ -56,11 +57,40 @@ internal fun WeeklyContent(state: WeeklyUiState) {
                 state.loading -> Hint(stringResource(R.string.weekly_loading))
                 state.failed -> Hint(stringResource(R.string.weekly_failed))
                 state.insufficientHistory -> Hint(stringResource(R.string.weekly_insufficient))
-                comparison != null -> ComparisonBody(comparison)
+                comparison != null -> {
+                    StoryCard(state)
+                    ComparisonBody(comparison)
+                }
                 // No silent blank screen. Nothing produces this today, but a `when` over four
                 // independent fields has a hole in it, and a hole here renders an empty page with no
                 // explanation of what went wrong.
                 else -> Hint(stringResource(R.string.weekly_failed))
+            }
+        }
+    }
+}
+
+/** The change in words, with what wrote them. Left out when no words could be written. */
+@Composable
+private fun StoryCard(state: WeeklyUiState) {
+    val story = state.story
+    if (story == null && !state.writingStory) return
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SectionTitle(stringResource(R.string.weekly_story_title))
+            if (story == null) {
+                Text(
+                    text = stringResource(R.string.weekly_story_writing),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text(
+                    text = story.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.testTag(WEEKLY_STORY_TAG),
+                )
+                ProvenanceChip(story.source)
             }
         }
     }
@@ -155,6 +185,7 @@ private const val HANDLE_LIMIT = 10
 
 // Test handles.
 internal const val WEEKLY_TAG = "weekly"
+internal const val WEEKLY_STORY_TAG = "weekly_story"
 internal const val WEEKLY_STATUS_TAG = "weekly_status"
 internal const val WEEKLY_NEW_CREATORS_TAG = "weekly_new_creators"
 internal const val WEEKLY_DROPPED_CREATORS_TAG = "weekly_dropped_creators"

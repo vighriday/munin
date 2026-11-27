@@ -2,15 +2,19 @@ package app.munin.feature.mirror
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.munin.core.model.DwellBucket
+import app.munin.core.routing.AiEngine
+import app.munin.core.ui.component.AiOutputSource
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -22,8 +26,8 @@ import org.robolectric.annotation.Config
  *
  * This is a table of numbers about the user's own behaviour, which makes it the screen where a
  * misread costs the most: every label and value must stay attached to each other. It is also where
- * the under-claim discipline is most visible, so the honest "topics need extraction"
- * state is pinned here too.
+ * the under-claim discipline is most visible, so it is pinned here too: topics appear only when
+ * extraction stored them, and the week's narrative says what wrote it.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -105,13 +109,37 @@ class MirrorAccessibilityTest {
     }
 
     @Test
-    fun `the topic gap is stated, never fabricated`() {
-        // Under-claim rule: topic dominance needs on-device extraction that is not
-        // running, so the Mirror says so instead of drawing a chart it cannot justify.
+    fun `no topic section is drawn when no reel has a stored topic`() {
         content(MirrorUiState.Ready(report()))
-        compose.onNodeWithTag(MIRROR_LIST_TAG).performScrollToNode(hasText("Topic dominance"))
-        compose.onNodeWithText("Topic dominance").assertExists()
-        compose.onNodeWithText("needs on-device extraction", substring = true).assertExists()
+        compose.onNodeWithText("Topics").assertDoesNotExist()
+        compose.onNodeWithText("needs on-device extraction", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `stored topics are listed with their reel counts and open the topic`() {
+        var opened: String? = null
+        compose.setContent {
+            MirrorContent(
+                MirrorUiState.Ready(report().copy(topics = listOf(TopicShare("cooking", 3)))),
+                onOpenTopic = { opened = it },
+            )
+        }
+        compose.onNodeWithTag(MIRROR_LIST_TAG).performScrollToNode(hasText("cooking"))
+        compose.onNodeWithText("3 reels").assertExists()
+        compose.onNodeWithTag(topicTag("cooking")).performClick()
+        assertThat(opened).isEqualTo("cooking")
+    }
+
+    @Test
+    fun `this week shows the narrative, says what wrote it, and leads to what changed`() {
+        var weekly = false
+        val story = WeekStory("A calm week of cooking reels.", AiOutputSource(AiEngine.RULES))
+        compose.setContent {
+            MirrorContent(MirrorUiState.Ready(report()), WeekStoryState.Ready(story), onOpenWeekly = { weekly = true })
+        }
+        compose.onNodeWithTag(MIRROR_STORY_TAG).assertTextEquals("A calm week of cooking reels.")
+        compose.onNodeWithTag(MIRROR_WEEKLY_TAG).performClick()
+        assertThat(weekly).isTrue()
     }
 
     // --- Optional sections appear only when there is something in them ---

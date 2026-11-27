@@ -119,6 +119,16 @@ class ConsumedScreenTest {
     private fun hasState(resId: Int) =
         SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, context.getString(resId))
 
+    @Test
+    fun `an open session offers to replay it, and the button replays that session`() {
+        var replayed: String? = null
+        compose.setContent { ConsumedContent(state(reels = listOf(span("a"))), onReplaySession = { replayed = it }) }
+
+        compose.onNodeWithText(context.getString(R.string.consumed_replay_session)).assertIsDisplayed()
+        compose.onNodeWithTag(replayTag(SESSION_ID)).performClick()
+        assertThat(replayed).isEqualTo(SESSION_ID)
+    }
+
     private fun state(reels: List<WatchSpan>) =
         ConsumedUiState(
             groups =

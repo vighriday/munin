@@ -4,14 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -20,7 +17,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -34,10 +30,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.munin.feature.reflection.R
 
 /**
- * Replay Mode — re-scroll a past session as a feed, now annotated. A vertical pager,
- * one reel per page, each with its knowledge overlay. **Frames are deferred (📝):** no keyframe is
- * persisted yet (that arrives with the pixel tier's on-device thumbnail retention), so each page shows
- * the text/metadata overlay with an honest placeholder where the frame will go — never a fake image.
+ * Replay Mode — re-scroll a past session as a feed, now annotated. A vertical pager, one reel per
+ * page, each with what Munin kept from it: the creator, the takeaway, the caption and how long it held
+ * you. No frame is stored, so a page shows that text and nothing pretends to be the video.
  */
 @Composable
 fun ReplayScreen(
@@ -62,7 +57,12 @@ internal fun ReplayContent(
                 state.failed -> Hint(stringResource(R.string.replay_failed))
                 state.isEmpty -> Hint(stringResource(R.string.replay_empty))
                 else -> {
-                    val pagerState = rememberPagerState(pageCount = { state.pages.size })
+                    // Opens on the reel the person came from, when they came from one.
+                    val pagerState =
+                        rememberPagerState(
+                            initialPage = state.startPage.coerceIn(0, state.pages.lastIndex),
+                            pageCount = { state.pages.size },
+                        )
                     VerticalPager(
                         state = pagerState,
                         modifier = Modifier.fillMaxSize().testTag(REPLAY_PAGER_TAG),
@@ -88,10 +88,10 @@ private fun ReplayPageView(
     onOpenSource: (String) -> Unit,
 ) {
     Column(
-        // Scrolls, because the content genuinely can be taller than the page: a 220dp frame
-        // placeholder plus a takeaway, a caption, and the Open button overflow a short window or a
-        // large font scale, and without this the button is simply unreachable with no way to get to
-        // it. Same failure the Home header had before it moved into the lazy list.
+        // Scrolls, because the content genuinely can be taller than the page: a long takeaway and
+        // caption plus the Open button overflow a short window or a large font scale, and without this
+        // the button is simply unreachable. Same failure the Home header had before it moved into the
+        // lazy list.
         modifier =
             Modifier
                 .fillMaxSize()
@@ -112,19 +112,6 @@ private fun ReplayPageView(
                     .semantics { liveRegion = LiveRegionMode.Polite },
         )
 
-        // Honest frame placeholder — the pixel tier's persisted thumbnail lights this up later (📝).
-        Card(modifier = Modifier.fillMaxWidth().height(220.dp)) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    // A resource, not a literal. This was the last hardcoded English sentence left in
-                    // a consumer surface, and the "▢" it used to carry was read aloud by a
-                    // screen reader as the name of a box-drawing character.
-                    text = stringResource(R.string.replay_frame_placeholder),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
         page.creator?.let {
             // Format resource rather than Kotlin concatenation, so RTL layouts can place the "@".
             Text(stringResource(R.string.replay_handle, it), style = MaterialTheme.typography.titleMedium)

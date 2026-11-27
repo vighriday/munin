@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Knowledge surfaces: index, card, creator, topic, entity, revisit. -->
+<!-- Knowledge surfaces: index, card, creator, topic, revisit. -->
 <resources>
     <string name="knowledge_loading">Loading…</string>
     <string name="knowledge_action_open">Open</string>
@@ -19,10 +19,7 @@
 
     <string name="topic_none_selected">No topic selected.</string>
     <string name="topic_empty">No memories on this topic yet.</string>
-    <string name="topic_primer_pending">Watch more on this and Munin will assemble a primer.</string>
 
-    <string name="entity_none_selected">No entity selected.</string>
-    <string name="entity_pending">Typed entity details are coming. Once Munin links reels to this, they\'ll appear here.</string>
 
     <string name="revisit_title">Revisit</string>
     <string name="revisit_loading">Finding reels worth a second look…</string>
@@ -60,4 +57,20 @@
         <item quantity="other">%1$d values hidden because you marked them wrong.</item>
     </plurals>
     <string name="card_restore_rejected">Show them again</string>
+    <!-- The card's source link: it replays the session the reel was watched in, opening on this reel. -->
+    <string name="card_replay_session">Replay the session you watched this in</string>
+    <!-- A topic's page. -->
+    <string name="topic_title">Topic</string>
+    <plurals name="topic_memory_count">
+        <item quantity="one">%1$d memory</item>
+        <item quantity="other">%1$d memories</item>
+    </plurals>
+    <string name="topic_learned_title">What you\'ve learned</string>
+    <string name="topic_learning">Gathering what these reels taught you…</string>
+    <!-- One learned point, then how many reels it comes from. Tapping it opens the first of them. -->
+    <string name="topic_point">• %1$s (%2$s)</string>
+    <plurals name="topic_point_sources">
+        <item quantity="one">from %1$d reel</item>
+        <item quantity="other">from %1$d reels</item>
+    </plurals>
 </resources>

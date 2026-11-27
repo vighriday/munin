@@ -10,6 +10,7 @@ import app.munin.core.model.Card
 import app.munin.core.model.CreatorPage
 import app.munin.core.model.MemoryId
 import app.munin.core.model.MemoryObject
+import app.munin.core.model.SessionId
 import app.munin.core.model.TopicPage
 import app.munin.vault.KnowledgeRepository
 import app.munin.vault.KnowledgeRepository.Companion.DEFAULT_PAGE_LIMIT
@@ -38,7 +39,10 @@ internal class KnowledgeRepositoryImpl
                 val rejected =
                     redactionDao.forMemory(memoryId.value)
                         .mapTo(mutableSetOf()) { it.memoryObjectId to (it.fieldKey to it.valueText) }
-                cardOf(memoryId, rejected)
+                cardOf(memoryId, rejected)?.let { card ->
+                    // The session it was watched in, so the card's source link can replay that feed.
+                    card.copy(sessionId = memoryDao.getById(memoryId.value)?.sessionId?.let(::SessionId))
+                }
             }
 
         /**
@@ -111,9 +115,6 @@ internal class KnowledgeRepositoryImpl
                     memoryCount = memoryDao.countByTopic(topic),
                     memories = memories,
                     creators = memories.creatorHandles(),
-                    // The "what you've learned" digest is populated by a later phase (it needs
-                    // cross-memory card-field aggregation); honest empty until then.
-                    digest = emptyList(),
                 )
             }
 

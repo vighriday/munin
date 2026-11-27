@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import app.munin.core.database.entity.MemoryFtsEntity
 import app.munin.core.database.entity.MemoryObjectEntity
+import app.munin.core.database.entity.TopicCountRow
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -192,6 +193,21 @@ interface MemoryDao {
             "ORDER BY creator_handle LIMIT :limit",
     )
     suspend fun distinctCreators(limit: Int): List<String>
+
+    /**
+     * How many of the memories [ids] carry each stored topic, most first. Sensitivity-gated like the
+     * other knowledge reads, so a gated memory's topic never reaches a summary surface.
+     */
+    @Query(
+        "SELECT topic, COUNT(*) AS memories FROM memory_object WHERE id IN (:ids) " +
+            "AND topic IS NOT NULL AND topic != '' " +
+            "AND sensitivity_category NOT IN ('HEALTH','FINANCIAL','SEXUAL','MINOR') " +
+            "GROUP BY topic ORDER BY memories DESC, topic LIMIT :limit",
+    )
+    suspend fun topicCountsFor(
+        ids: List<String>,
+        limit: Int,
+    ): List<TopicCountRow>
 
     @Query(
         "SELECT DISTINCT topic FROM memory_object WHERE topic IS NOT NULL " +

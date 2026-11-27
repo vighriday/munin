@@ -13,7 +13,7 @@ import java.time.ZonedDateTime
 
 /**
  * Proves the Mirror's descriptive aggregates are correct and honest over synthetic spans —
- * pure JVM, no DB, no Android. Also pins the no-fabrication contract: topicsAvailable stays false.
+ * pure JVM, no DB, no Android. Also pins the no-fabrication contract: the metrics never invent topics.
  */
 class MirrorMetricsTest {
     private val utc = ZoneId.of("UTC")
@@ -129,7 +129,7 @@ class MirrorMetricsTest {
     @Test
     fun `topics are never fabricated`() {
         val report = MirrorMetrics.compute(listOf(span("1", "a", 10, 100)), utc)
-        assertThat(report.topicsAvailable).isFalse()
+        assertThat(report.topics).isEmpty()
     }
 
     @Test

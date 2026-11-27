@@ -49,8 +49,11 @@
     <string name="replay_failed">Could not load this session. Your memories are safe — try again in a moment.</string>
     <!-- Position in the session. A pager conveys no position to a screen reader at all. -->
     <string name="replay_position">%1$d of %2$d</string>
-    <!-- Was a hardcoded English literal carrying a box glyph that got read aloud by name. -->
-    <string name="replay_frame_placeholder">Frame preview arrives with visual capture</string>
     <!-- "@handle" — the handle is not translated, but the format lives here so RTL layouts can adjust. -->
     <string name="replay_handle">\@%1$s</string>
+    <!-- What Changed, in words: written from the two weeks' totals, with what wrote it. -->
+    <string name="weekly_story_title">In words</string>
+    <string name="weekly_story_writing">Putting the change into words…</string>
+    <!-- The deterministic version, used whenever no model writes it or a model's text adds a number. -->
+    <string name="weekly_story_rules">This week: %1$d reels over %2$d minutes, from %3$d creators, %4$d of them new. Last week: %5$d reels over %6$d minutes, from %7$d creators.</string>
 </resources>

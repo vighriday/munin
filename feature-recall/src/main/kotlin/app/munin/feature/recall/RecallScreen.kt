@@ -29,6 +29,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.munin.core.model.SourceApp
+import app.munin.core.ui.component.SampleChip
+import app.munin.core.ui.component.sampleDescription
 
 /**
  * Recall — search over the Vault. A query box + a
@@ -111,12 +114,14 @@ private fun ResultRow(
     // One swipe stop per result, phrased as a sentence. Unmerged, each card is two stops and the
     // "·" separator between match reasons is read out as punctuation, so a list of twenty results
     // becomes forty stops of half-sentences.
-    val description =
+    val isSample = hit.memory.sourceApp == SourceApp.SAMPLE
+    val described =
         if (reasons.isEmpty()) {
             title
         } else {
             stringResource(R.string.recall_result_description, title, reasons.joinToString(", "))
         }
+    val description = if (isSample) sampleDescription(described) else described
 
     Card(
         onClick = { onOpenCard(hit.memory.id.value) },
@@ -141,6 +146,7 @@ private fun ResultRow(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (isSample) SampleChip(modifier = Modifier.testTag(RECALL_SAMPLE_CHIP_TAG))
         }
     }
 }
@@ -172,3 +178,4 @@ private fun Status(text: String) {
 internal const val RECALL_QUERY_TAG = "recall_query"
 internal const val RECALL_STATUS_TAG = "recall_status"
 internal const val RECALL_RESULTS_TAG = "recall_results"
+internal const val RECALL_SAMPLE_CHIP_TAG = "recall_sample_chip"

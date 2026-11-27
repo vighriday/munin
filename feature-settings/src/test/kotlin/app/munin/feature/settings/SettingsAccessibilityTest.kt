@@ -47,6 +47,8 @@ class SettingsAccessibilityTest {
     private var eraseRequested = 0
     private var eraseCancelled = 0
     private var eraseConfirmed = 0
+    private var samplesLoaded = 0
+    private var samplesRemoved = 0
 
     private fun content(
         state: SettingsUiState = SettingsUiState(),
@@ -54,6 +56,7 @@ class SettingsAccessibilityTest {
         erase: EraseUiState = EraseUiState(),
         onAppLockChange: (Boolean) -> Unit = {},
         onAppCaptureChange: (SourceApp, Boolean) -> Unit = { _, _ -> },
+        samples: SampleReelsUiState = SampleReelsUiState(),
     ) {
         compose.setContent {
             SettingsContent(
@@ -79,6 +82,9 @@ class SettingsAccessibilityTest {
                 onConfirmErase = { eraseConfirmed++ },
                 onInstallModel = { _, _ -> },
                 onPrivacyModeChange = {},
+                samples = samples,
+                onLoadSamples = { samplesLoaded++ },
+                onRemoveSamples = { samplesRemoved++ },
             )
         }
     }
@@ -91,6 +97,40 @@ class SettingsAccessibilityTest {
     private fun switchLabelled(label: String): SemanticsNodeInteraction {
         compose.onNodeWithTag(SETTINGS_LIST_TAG).performScrollToNode(hasContentDescription(label))
         return compose.onNodeWithContentDescription(label)
+    }
+
+    // --- Sample reels ---
+
+    @Test
+    fun `sample reels can be loaded from Settings`() {
+        content()
+        compose.onNodeWithTag(SETTINGS_LIST_TAG).performScrollToNode(hasTestTag(SAMPLES_LOAD_TAG))
+        compose.onNodeWithText("No sample reels are loaded.").assertExists()
+        // Nothing to remove yet, so no removal is offered.
+        compose.onNodeWithTag(SAMPLES_REMOVE_TAG).assertDoesNotExist()
+
+        compose.onNodeWithTag(SAMPLES_LOAD_TAG).performClick()
+
+        assertThat(samplesLoaded).isEqualTo(1)
+    }
+
+    @Test
+    fun `loaded sample reels are counted and can be removed`() {
+        content(samples = SampleReelsUiState(count = 43, outcome = SampleOutcome.Loaded(43)))
+        compose.onNodeWithTag(SETTINGS_LIST_TAG).performScrollToNode(hasTestTag(SAMPLES_REMOVE_TAG))
+        compose.onNodeWithText("43 sample reels are in your vault.").assertExists()
+        compose.onNodeWithText("Added 43 sample reels. Their cards fill in while Munin is open.").assertExists()
+
+        compose.onNodeWithTag(SAMPLES_REMOVE_TAG).performClick()
+
+        assertThat(samplesRemoved).isEqualTo(1)
+    }
+
+    @Test
+    fun `a failed sample load says so`() {
+        content(samples = SampleReelsUiState(outcome = SampleOutcome.LoadFailed))
+        compose.onNodeWithTag(SETTINGS_LIST_TAG).performScrollToNode(hasTestTag(SAMPLES_OUTCOME_TAG))
+        compose.onNodeWithText("Couldn't load the sample reels. Try again.").assertExists()
     }
 
     // --- Retention policy ---

@@ -46,6 +46,8 @@
     <string name="onboarding_ready_granted">Open Instagram Reels or YouTube Shorts and watch as usual. Press Start on the home screen to begin capturing.</string>
     <string name="onboarding_ready_not_granted">Accessibility isn\'t granted yet, so nothing will be captured. You can grant it any time from the home screen — until then Munin stays idle.</string>
     <string name="onboarding_ready_where">Your memories appear in Consumed, and you can search them in Recall.</string>
+    <string name="onboarding_samples_title">Try it with sample reels</string>
+    <string name="onboarding_samples_body">No Instagram or YouTube on this phone? Load about 40 sample reels written for Munin and try every feature now. Each is marked Sample, and Settings removes them.</string>
 
 
     <!--

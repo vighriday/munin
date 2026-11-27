@@ -30,6 +30,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.munin.core.model.MemoryId
 import app.munin.core.ui.component.KnowledgeCard
+import app.munin.core.ui.component.SampleChip
 import app.munin.core.ui.component.TranslateOffer
 import app.munin.feature.knowledge.R
 
@@ -83,6 +84,9 @@ internal fun CardContent(
                     .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // A sample reel says so first, so nobody takes it for something they watched.
+            if (state.isSample && !state.deleted) SampleChip(modifier = Modifier.testTag(CARD_SAMPLE_TAG))
+
             when {
                 // Deletion is terminal for this screen, so it is checked first: there is no card left
                 // to render, and re-showing one would be a lie about what just happened.
@@ -210,3 +214,4 @@ internal const val CARD_DELETED_TAG = "card_deleted"
 internal const val CARD_DELETE_ERROR_TAG = "card_delete_error"
 internal const val CARD_REJECTED_COUNT_TAG = "card_rejected_count"
 internal const val CARD_RESTORE_TAG = "card_restore"
+internal const val CARD_SAMPLE_TAG = "card_sample"

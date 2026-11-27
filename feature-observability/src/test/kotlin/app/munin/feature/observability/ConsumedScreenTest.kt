@@ -65,6 +65,16 @@ class ConsumedScreenTest {
         compose.onNodeWithText(header).assertIsDisplayed()
     }
 
+    @Test
+    fun `a sample reel carries the Sample chip and a captured one does not`() {
+        val sample = span("a", app = SourceApp.SAMPLE)
+        val captured = span("b")
+        compose.setContent { ConsumedContent(state(reels = listOf(sample, captured))) }
+
+        compose.onNodeWithTag(sampleChipTag(sample.id.value), useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag(sampleChipTag(captured.id.value), useUnmergedTree = true).assertDoesNotExist()
+    }
+
     // --- The toggle ---
 
     @Test
@@ -143,22 +153,24 @@ class ConsumedScreenTest {
             reelCount = 1,
         )
 
-    private fun span(suffix: String) =
-        WatchSpan(
-            id = WatchSpanId("0198aaa$suffix-0000-7000-8000-000000000000"),
-            sessionId = SessionId(SESSION_ID),
-            sourceApp = SourceApp.INSTAGRAM_REELS,
-            enterAt = Instant.ofEpochMilli(1_700_000_010_000),
-            exitAt = Instant.ofEpochMilli(1_700_000_011_000),
-            dwellMs = 1_000,
-            loopCount = 0,
-            wasReplayed = false,
-            interacted = false,
-            interactions = emptySet(),
-            exitVelocity = 0f,
-            contentHash = "h",
-            attention = AttentionSignals(DwellBucket.BRIEF, false, false, 0.5f, 0f, 0.3f),
-        )
+    private fun span(
+        suffix: String,
+        app: SourceApp = SourceApp.INSTAGRAM_REELS,
+    ) = WatchSpan(
+        id = WatchSpanId("0198aaa$suffix-0000-7000-8000-000000000000"),
+        sessionId = SessionId(SESSION_ID),
+        sourceApp = app,
+        enterAt = Instant.ofEpochMilli(1_700_000_010_000),
+        exitAt = Instant.ofEpochMilli(1_700_000_011_000),
+        dwellMs = 1_000,
+        loopCount = 0,
+        wasReplayed = false,
+        interacted = false,
+        interactions = emptySet(),
+        exitVelocity = 0f,
+        contentHash = "h",
+        attention = AttentionSignals(DwellBucket.BRIEF, false, false, 0.5f, 0f, 0.3f),
+    )
 
     private companion object {
         const val SESSION_ID = "01980001-0000-7000-8000-000000000000"

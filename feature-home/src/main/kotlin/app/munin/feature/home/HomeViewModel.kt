@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.munin.core.common.DispatcherProvider
 import app.munin.core.common.MuninClock
+import app.munin.core.model.SourceApp
 import app.munin.vault.CatchUpStatus
 import app.munin.vault.KnowledgeRepository
 import app.munin.vault.MemoryRepository
@@ -69,6 +70,7 @@ class HomeViewModel
                                 id = memory.id.value,
                                 title = memory.summary?.value ?: memory.topic?.value ?: "(awaiting extraction)",
                                 sourceApp = memory.sourceApp.name,
+                                isSample = memory.sourceApp == SourceApp.SAMPLE,
                             )
                         },
                     loading = false,

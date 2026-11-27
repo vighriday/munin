@@ -29,6 +29,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.munin.core.ui.component.SampleChip
+import app.munin.core.ui.component.sampleDescription
 import app.munin.vault.CatchUpProgress
 
 @Composable
@@ -227,7 +229,12 @@ private fun MemoryRow(
 ) {
     // One stop per memory, phrased as a sentence. Unmerged, every memory is two swipe stops and the
     // second one is a bare app name with nothing tying it to the title above it.
-    val description = stringResource(R.string.home_memory_description, memory.title, memory.sourceApp)
+    val description =
+        if (memory.isSample) {
+            sampleDescription(memory.title)
+        } else {
+            stringResource(R.string.home_memory_description, memory.title, memory.sourceApp)
+        }
     Card(
         onClick = { onOpenCard(memory.id) },
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = description },
@@ -239,10 +246,14 @@ private fun MemoryRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = memory.sourceApp,
-                style = MaterialTheme.typography.labelSmall,
-            )
+            if (memory.isSample) {
+                SampleChip(modifier = Modifier.padding(top = 4.dp).testTag(HOME_SAMPLE_CHIP_TAG))
+            } else {
+                Text(
+                    text = memory.sourceApp,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
         }
     }
 }
@@ -252,3 +263,4 @@ internal const val HOME_LIST_TAG = "home_list"
 internal const val HOME_BRIEFING_TAG = "home_briefing"
 internal const val HOME_RECENT_LABEL_TAG = "home_recent_label"
 internal const val HOME_FRESH_VAULT_BANNER = "home_fresh_vault_banner"
+internal const val HOME_SAMPLE_CHIP_TAG = "home_sample_chip"

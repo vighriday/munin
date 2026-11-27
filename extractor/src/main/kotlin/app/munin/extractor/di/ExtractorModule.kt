@@ -21,6 +21,9 @@ import app.munin.extractor.classify.KeywordSensitivityClassifier
 import app.munin.extractor.classify.SensitivityClassifier
 import app.munin.extractor.internal.ExtractorImpl
 import app.munin.extractor.internal.RealtimeExtractionSinkImpl
+import app.munin.extractor.sample.SampleMemoryAsset
+import app.munin.extractor.sample.SampleMemorySource
+import app.munin.extractor.sample.SampleReelLoader
 import app.munin.extractor.stage.Stage
 import app.munin.extractor.translate.CaptionTranslator
 import app.munin.extractor.typed.ProductExtractor
@@ -31,6 +34,7 @@ import app.munin.recorder.ExtractionScheduler
 import app.munin.recorder.RealtimeExtractionSink
 import app.munin.vault.CardTranslator
 import app.munin.vault.CatchUpStatus
+import app.munin.vault.SampleReels
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -65,6 +69,13 @@ internal abstract class ExtractorModule {
 
     @Binds
     abstract fun catchUpStep(impl: UpgradeAndTranslate): CatchUpStep
+
+    /** Onboarding and Settings load and remove the sample reels through the capture spine's pipeline. */
+    @Binds
+    abstract fun sampleReels(impl: SampleReelLoader): SampleReels
+
+    @Binds
+    abstract fun sampleMemorySource(impl: SampleMemoryAsset): SampleMemorySource
 
     /**
      * On-device sensitivity classifier. Bound to the interface so a model-based classifier can

@@ -366,6 +366,27 @@ interface MemoryDao {
         return ids.size
     }
 
+    // --- One source app's memories (the sample reels) ---
+
+    /** Ids of every memory whose source app is [sourceApp] (an enum name). */
+    @Query("SELECT id FROM memory_object WHERE source_app = :sourceApp")
+    suspend fun idsFromSource(sourceApp: String): List<String>
+
+    /** Live count of the memories whose source app is [sourceApp]. */
+    @Query("SELECT COUNT(*) FROM memory_object WHERE source_app = :sourceApp")
+    fun observeCountFromSource(sourceApp: String): Flow<Int>
+
+    /**
+     * Delete every memory from [sourceApp], each through [deleteWithDependents]: the cascade a user's own
+     * delete takes, so no dependent row is left behind. Returns how many went.
+     */
+    @Transaction
+    suspend fun deleteFromSource(sourceApp: String): Int {
+        val ids = idsFromSource(sourceApp)
+        ids.forEach { deleteWithDependents(it) }
+        return ids.size
+    }
+
     // --- Erase everything ---
     // The user's right to walk away with nothing left behind. Deliberately whole-table statements
     // rather than a loop over `deleteWithDependents`: a per-row loop over a large corpus is slow,

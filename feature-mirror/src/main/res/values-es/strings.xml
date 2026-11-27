@@ -33,6 +33,7 @@
     <string name="mirror_dwell_deep">En profundidad</string>
 
     <string name="mirror_app_other">Otras</string>
+    <string name="mirror_app_sample">Reels de muestra</string>
     <string name="mirror_stat_description">%1$s: %2$s</string>
     <plurals name="mirror_watch_count_spoken">
         <item quantity="one">%1$d visualización, %2$s</item>

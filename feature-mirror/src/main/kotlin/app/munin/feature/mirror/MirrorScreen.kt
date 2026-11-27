@@ -247,6 +247,7 @@ private fun app.munin.core.model.SourceApp.label(): String =
         app.munin.core.model.SourceApp.FACEBOOK_REELS -> "Facebook Reels"
         app.munin.core.model.SourceApp.GENERIC, app.munin.core.model.SourceApp.UNKNOWN ->
             stringResource(R.string.mirror_app_other)
+        app.munin.core.model.SourceApp.SAMPLE -> stringResource(R.string.mirror_app_sample)
     }
 
 /** A 0..1 rate as a whole-number percentage. The `%` glyph placement is itself locale-dependent. */

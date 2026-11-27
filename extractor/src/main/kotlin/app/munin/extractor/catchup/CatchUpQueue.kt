@@ -22,6 +22,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -89,14 +90,28 @@ class CatchUpQueue
         private val state = MutableStateFlow(CatchUpProgress())
         override val progress: StateFlow<CatchUpProgress> = state.asStateFlow()
 
+        /** Bumped by [wake]. A StateFlow, so every foreground start reads once and each bump reads again. */
+        private val wakes = MutableStateFlow(0L)
+
         /** Follows the app's foreground from now on. Call once, when the app starts. */
         fun start(
             vaultGate: VaultGate,
             lifecycle: Lifecycle = ProcessLifecycleOwner.get().lifecycle,
         ) {
             lifecycle.coroutineScope.launch {
-                lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { drain(vaultGate::isOpenable) }
+                lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    wakes.collect { drain(vaultGate::isOpenable) }
+                }
             }
+        }
+
+        /**
+         * Reads the waiting jobs again while Munin is on screen, for work queued while it already was: the
+         * sample reels a person just loaded fill in their cards as they watch. In the background this
+         * does nothing until the app returns, when the catch-up runs anyway.
+         */
+        fun wake() {
+            wakes.update { it + 1 }
         }
 
         /** Reads waiting jobs until none are left, one must keep waiting, or the caller is cancelled. */

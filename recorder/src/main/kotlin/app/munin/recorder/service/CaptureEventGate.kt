@@ -5,11 +5,14 @@ import app.munin.recorder.CaptureAppPolicy
 
 /** The checks an accessibility event must pass before any node tree is walked. */
 internal object CaptureEventGate {
-    /** Only an allowlisted app the user has left on may be read at all. */
+    /**
+     * Only an allowlisted app the user has left on may be read at all. A sample reel is never captured:
+     * it only enters the vault when the person asks for the sample reels.
+     */
     fun mayRead(
         app: SourceApp,
         policy: CaptureAppPolicy,
-    ): Boolean = app != SourceApp.UNKNOWN && policy.isEnabled(app)
+    ): Boolean = app != SourceApp.UNKNOWN && app != SourceApp.SAMPLE && policy.isEnabled(app)
 
     /**
      * The tree to walk for an event from [eventPackage], or null when none can be trusted.

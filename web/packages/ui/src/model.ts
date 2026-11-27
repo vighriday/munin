@@ -19,6 +19,7 @@ import {
 } from "@munin/ai";
 import {
     acceptQuiz,
+    answerGrounded,
     buildMirror,
     cardFor,
     cardText,
@@ -408,8 +409,10 @@ export class AppModel {
                 plan,
             };
         }
-        // An answer that cites a source it wasn't given can't be trusted, so the plain list of matches replaces it.
-        const cited = citationsValid(outcome.value, Math.min(hits.length, PROMPT_SOURCES));
+        // An answer that cites a source it wasn't given, or says what its sources don't, can't be trusted, so the plain
+        // list of matches replaces it. The sources are the same text the model was shown.
+        const sources = hits.slice(0, PROMPT_SOURCES).map(({ reel }) => `${reel.creator}: ${reel.caption}`);
+        const cited = citationsValid(outcome.value, sources.length) && answerGrounded(outcome.value, sources);
         return {
             question,
             status: "answered",

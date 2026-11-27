@@ -350,7 +350,7 @@ The workspace lives in `web/`; npm workspaces, TypeScript, Vite, Preact.
 | Package | Contents |
 | --- | --- |
 | `@munin/router` | TypeScript port of the privacy router; passes the same `shared/routing-vectors.json` as the Kotlin router |
-| `@munin/ai` | Firebase init, App Check (reCAPTCHA v3 on the hosted site, debug token in the extension), Remote Config, the four model handles, the `LanguageModel` bridge, prompts and schemas, structured-output parsing with validation |
+| `@munin/ai` | Firebase init, App Check (Fraud Defense, formerly reCAPTCHA Enterprise, on the hosted site; debug token in the extension), Remote Config, the four model handles, the `LanguageModel` bridge, prompts and schemas, structured-output parsing with validation |
 | `@munin/memory` | IndexedDB store encrypted with a non-extractable WebCrypto AES-GCM key, search, cards, ledger |
 | `@munin/ui` | Screens: Home, Ask Munin, Cards, Card, Mirror, Challenge, Privacy (modes, Flights, engines), Import |
 | `apps/site` | Firebase Hosting. Loads a sample memory of original, synthetic reels (`shared/sample-memory.json`; English, Hindi, Hinglish and Spanish captions). Imports a phone backup. Renders shared cards at `/c/{id}`. |
@@ -374,7 +374,7 @@ The workspace lives in `web/`; npm workspaces, TypeScript, Vite, Preact.
 | Product | Use |
 | --- | --- |
 | AI Logic | Every generative call, all four inference modes, structured output, streaming |
-| App Check | Debug provider (debug and judge builds), Play Integrity (release), reCAPTCHA v3 (hosted web), debug token (extension) |
+| App Check | Debug provider (debug and judge builds), Play Integrity (release), Fraud Defense, formerly reCAPTCHA Enterprise (hosted web; reCAPTCHA Classic is retired), debug token (extension) |
 | Remote Config | Model names, budgets, kill switch, prompt set |
 | Firestore | Shared cards only |
 | Authentication | Anonymous, only to own shared cards |
@@ -499,7 +499,7 @@ Every user-facing claim of "no internet" or "nothing leaves your phone" is rewri
   - Submission on 2026-11-29; 2026-11-30 is buffer.
   - The video goes to YouTube by 2026-11-28 so processing finishes in time.
 - **The user's steps:**
-  - Create the Firebase project: Spark plan, Gemini Developer API, App Check, anonymous Auth, Firestore with the TTL policy, Hosting, and a reCAPTCHA v3 site key. Exact steps will be supplied when the cloud work starts.
+  - Create the Firebase project: Spark plan, Gemini Developer API, App Check, anonymous Auth, Firestore with the TTL policy, Hosting, and a Fraud Defense (reCAPTCHA Enterprise) site key. Done on 2026-11-26 as project `munin-01`, without Firestore and Auth.
   - Shoot the demo clips on a test channel.
   - Run the Nord test.
   - Upload the video.

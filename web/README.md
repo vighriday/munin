@@ -60,7 +60,7 @@ Without a project, everything runs on the device or with the deterministic rules
 | `VITE_FIREBASE_API_KEY`              | The web app's API key                                                        |
 | `VITE_FIREBASE_APP_ID`               | The web app's ID                                                             |
 | `VITE_FIREBASE_PROJECT_ID`           | The project ID                                                               |
-| `VITE_FIREBASE_RECAPTCHA_SITE_KEY`   | The reCAPTCHA v3 site key registered in App Check                            |
+| `VITE_FIREBASE_RECAPTCHA_SITE_KEY`   | The Fraud Defense (reCAPTCHA Enterprise) site key registered in App Check    |
 | `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN` | Local runs only: a registered debug token. Never set it for a public deploy. |
 
 ## The Chrome extension

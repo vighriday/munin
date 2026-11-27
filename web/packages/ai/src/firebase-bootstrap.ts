@@ -110,7 +110,7 @@ export class FirebaseBootstrap {
 /** The real App Check and Remote Config, loaded only when the cloud is actually about to be used. */
 export const sdkCloudStartup: CloudStartup = {
     async activateAppCheck(app, config) {
-        const { CustomProvider, initializeAppCheck, ReCaptchaV3Provider } = await import("firebase/app-check");
+        const { CustomProvider, initializeAppCheck, ReCaptchaEnterpriseProvider } = await import("firebase/app-check");
         if (config.kind === "debug") {
             (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string }).FIREBASE_APPCHECK_DEBUG_TOKEN =
                 config.token;
@@ -121,8 +121,9 @@ export const sdkCloudStartup: CloudStartup = {
             initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: false });
             return;
         }
+        // reCAPTCHA Classic is retired; the hosted site attests with Fraud Defense (reCAPTCHA Enterprise).
         initializeAppCheck(app, {
-            provider: new ReCaptchaV3Provider(config.siteKey),
+            provider: new ReCaptchaEnterpriseProvider(config.siteKey),
             isTokenAutoRefreshEnabled: false,
         });
     },

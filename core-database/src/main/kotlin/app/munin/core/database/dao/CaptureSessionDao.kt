@@ -34,6 +34,22 @@ interface CaptureSessionDao {
     @Query("UPDATE capture_session SET reel_count = reel_count + 1 WHERE id = :id")
     suspend fun incrementReelCount(id: String): Int
 
+    /**
+     * Ends every session still marked open, except [keepId], at its last saved reel's exit, or at its
+     * start when it saved none. Returns how many sessions it closed.
+     */
+    @Query(
+        """
+        UPDATE capture_session
+        SET ended_at = COALESCE(
+            (SELECT MAX(exit_at) FROM watch_span WHERE watch_span.session_id = capture_session.id),
+            started_at
+        )
+        WHERE ended_at IS NULL AND (:keepId IS NULL OR id != :keepId)
+        """,
+    )
+    suspend fun closeStale(keepId: String?): Int
+
     @Query("SELECT COUNT(*) FROM capture_session")
     suspend fun count(): Long
 }

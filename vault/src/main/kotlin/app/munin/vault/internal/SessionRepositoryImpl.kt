@@ -46,6 +46,12 @@ internal class SessionRepositoryImpl
                 onFailure = { AppResult.Failure(MuninError.Storage("failed to bump reel count", it)) },
             )
 
+        override suspend fun closeStale(keepOpen: SessionId?): AppResult<Int> =
+            runCatching { dao.closeStale(keepOpen?.value) }.fold(
+                onSuccess = { closed -> closed.asSuccess() },
+                onFailure = { AppResult.Failure(MuninError.Storage("failed to close stale sessions", it)) },
+            )
+
         override fun observeRecent(limit: Int): Flow<List<CaptureSession>> =
             dao.observeRecent(limit).map { rows -> rows.map { it.toDomain() } }
 

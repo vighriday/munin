@@ -23,6 +23,13 @@ interface SessionRepository {
     /** Increment a session's denormalized reel tally (called per ingested WatchSpan). */
     suspend fun incrementReelCount(id: SessionId): AppResult<Unit>
 
+    /**
+     * End every session still marked open except [keepOpen], at its last saved reel's exit, or at its
+     * start when it saved none. A process death leaves the sitting it interrupted open, and without this
+     * it would show as in progress forever. Returns how many sessions were closed.
+     */
+    suspend fun closeStale(keepOpen: SessionId?): AppResult<Int>
+
     /** Newest-first sessions for the panel (grouped by app in the UI). */
     fun observeRecent(limit: Int = DEFAULT_LIMIT): Flow<List<CaptureSession>>
 

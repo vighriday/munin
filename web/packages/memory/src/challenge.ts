@@ -4,7 +4,7 @@
 import { CardKind, type QuizItem } from "@munin/ai/outputs";
 import { cardFor } from "./cards.ts";
 import { isSensitive } from "./sample.ts";
-import { foldText, words } from "./text.ts";
+import { foldText } from "./text.ts";
 import type { CardValue, Reel } from "./types.ts";
 
 const OPTION_COUNT = 4;
@@ -173,19 +173,18 @@ export function ruleQuestion(fact: QuizFact, allFacts: readonly QuizFact[], seed
 }
 
 /**
- * Accepts a model's question only if its marked option is the real fact, so a hallucinated answer can never score a
- * point. Returns null otherwise and the rules' question is used.
+ * Accepts a model's question only if its marked option reproduces the stored answer. Word overlap cannot establish
+ * that quantities, units or names are unchanged. Returns null otherwise and the rules' question is used.
  */
 export function acceptQuiz(item: QuizItem, fact: QuizFact): ChallengeQuestion | null {
     const marked = item.options[item.answerIndex];
     if (marked === undefined) return null;
-    const expected = new Set(words(fact.answer));
-    const chosen = words(marked);
-    if (chosen.length === 0) return null;
-    const shared = chosen.filter((word) => expected.has(word)).length;
-    const foldedFact = foldText(fact.fact);
-    const grounded = foldedFact.includes(foldText(marked).trim()) || shared / chosen.length >= 0.6;
-    return grounded && shared > 0 ? { ...item, fact } : null;
+    const normalize = (value: string): string => value.normalize("NFC").trim().replace(/\s+/gu, " ");
+    const expected = normalize(fact.answer);
+    if (expected === "" || normalize(marked) !== expected) return null;
+    // Two copies of the right answer make the round ambiguous, even if the marked one is correct.
+    if (item.options.filter((option) => normalize(option) === expected).length !== 1) return null;
+    return { ...item, fact };
 }
 
 /** Picks a round's facts: varied kinds, in a stable order for a given seed. */

@@ -2,6 +2,9 @@ package app.munin.recorder.service
 
 import android.accessibilityservice.AccessibilityService
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -14,33 +17,23 @@ import app.munin.observability.DeviceInfo
 import app.munin.observability.TelemetryBus
 import app.munin.observability.action.ActionInventoryHolder
 import app.munin.observability.action.NodeAction
-import app.munin.observability.heartbeat
 import app.munin.observability.lifecycle
 import app.munin.observability.model.ComponentType
 import app.munin.observability.model.HealthState
 import app.munin.observability.reportIdentity
 import app.munin.recorder.A11yEventType
-import app.munin.recorder.AdapterRegistry
 import app.munin.recorder.CaptureAppPolicy
 import app.munin.recorder.CaptureSnapshot
 import app.munin.recorder.NodeField
 import app.munin.recorder.RecorderRepository
 import app.munin.recorder.SourceAppResolver
-import app.munin.recorder.Surface
 import app.munin.recorder.SurfaceClassifier
-import app.munin.recorder.action.ActionInventoryProbe
 import app.munin.recorder.action.ProbedNode
 import app.munin.recorder.diagnostic.DiagnosticController
 import app.munin.recorder.diagnostic.DiagnosticDump
 import app.munin.recorder.diagnostic.DiagnosticSink
 import app.munin.recorder.diagnostic.RedactedNode
 import app.munin.recorder.diagnostic.Redaction
-import app.munin.recorder.internal.ObservationToRawEvent
-import app.munin.recorder.internal.SensitiveSurfaceGuard
-import app.munin.recorder.internal.SessionTracker
-import app.munin.segmenter.Segmenter
-import app.munin.vault.CaptureSession
-import app.munin.vault.SessionRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -48,10 +41,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.withLock
-import java.time.Instant
 import javax.inject.Inject
 
 /**
@@ -61,21 +54,17 @@ import javax.inject.Inject
  *
  * Threading discipline: `onAccessibilityEvent` runs on the main thread, so it copies the node
  * tree into an immutable [CaptureSnapshot] and hands it to a bounded [Channel] (DROP_OLDEST) —
- * a fast, non-blocking harvest. A single-consumer coroutine drains the channel off the main
- * thread and does the real work (session tracking, sensitive-surface guard, adapter dispatch,
- * the observation→RawEvent bridge, the Segmenter, and the Vault handoff) with no locks.
+ * a fast, non-blocking harvest. While a sitting is open, a presence tick on the main thread also
+ * queues the package of the window in front every [PRESENCE_TICK_MS], so time spent in another app is
+ * never counted as watching. A single-consumer coroutine drains the channel off the main thread and
+ * hands each input to [CapturePipeline], which does the real work (session tracking, the gates, adapter
+ * dispatch, the observation→RawEvent bridge, the Segmenter, and the Vault handoff).
  */
 @AndroidEntryPoint
 class MuninAccessibilityService : AccessibilityService() {
-    @Inject lateinit var registry: AdapterRegistry
-
     @Inject lateinit var recorder: RecorderRepository
 
-    @Inject lateinit var segmenter: Segmenter
-
-    @Inject lateinit var spanPipeline: SpanPipeline
-
-    @Inject lateinit var sessionRepository: SessionRepository
+    @Inject lateinit var pipeline: CapturePipeline
 
     @Inject lateinit var telemetry: TelemetryBus
 
@@ -95,32 +84,38 @@ class MuninAccessibilityService : AccessibilityService() {
 
     @Inject lateinit var settings: SettingsDataStore
 
-    private val sessions = SessionTracker()
-    private val bridge = ObservationToRawEvent()
-    private var lastBoundaryKey: String? = null
-    private var lastForegroundPackage: String? = null
-    private var eventCount = 0L
-    private var deniedCount = 0L
-    private var lastHarvestAtMs = 0L
+    private val throttle = HarvestThrottle()
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    /** The app whose dropped content change the trailing harvest reads again. Main thread only. */
+    private var trailingPackage: String? = null
+
+    private val trailingHarvest =
+        Runnable {
+            val packageName = trailingPackage ?: return@Runnable
+            if (throttle.trailingFired(SystemClock.uptimeMillis())) {
+                harvestAndQueue(packageName, A11yEventType.WINDOW_CONTENT)
+            }
+        }
 
     /**
-     * A fixed seed session id stamped on the snapshot by the MAIN thread. [SessionTracker] is touched
-     * ONLY by the consumer coroutine (single-thread confinement — no data race); the consumer assigns
-     * the real session id before the adapter/segmenter see it, so this seed is never persisted.
+     * A fixed seed session id stamped on the snapshot by the MAIN thread. Sessions are owned ONLY by
+     * [CapturePipeline] on the consumer coroutine; it assigns the real session id before the adapter or
+     * the segmenter see the snapshot, so this seed is never persisted.
      */
     private val placeholderSessionId = SessionId.new()
 
     private lateinit var scope: CoroutineScope
     private val channel =
-        Channel<CaptureSnapshot>(
+        Channel<CaptureInput>(
             capacity = CHANNEL_CAPACITY,
             onBufferOverflow = BufferOverflow.DROP_OLDEST,
         )
 
     /**
-     * "Finalize the open session now" signal (Stop / screen-off). Drained by the SAME consumer that
-     * owns [SessionTracker], so the force-close runs single-threaded with the per-snapshot pipeline —
-     * no data race on session state. Conflated: coalescing bursts to one finalize is fine.
+     * "Finalize the open session now" signal (Stop / screen-off). [CapturePipeline] serializes the
+     * force-close with the per-snapshot work, so there is no data race on session state. Conflated:
+     * coalescing bursts to one finalize is fine.
      *
      * CONFLATED already means "keep only the latest" (capacity 1, drop-oldest), and passing an explicit
      * `onBufferOverflow` alongside it throws IllegalArgumentException at construction — that crashed the
@@ -142,7 +137,18 @@ class MuninAccessibilityService : AccessibilityService() {
         // Emit device facts + grant state ONCE at connect, so the God View shows the real device /
         // Android / adapter rows immediately — not blank until the user happens to scroll a reel.
         reportDeviceIdentity()
-        scope.launch { consume() }
+        // A process death leaves the sitting it interrupted open. Close such sessions at their last reel
+        // before taking any new input, so none shows as in progress forever.
+        scope.launch {
+            pipeline.recoverStaleSessions()
+            consume()
+        }
+        // While a sitting is open, check every couple of seconds which app holds the screen, so time in
+        // another app, the notification shade or a call is never counted as watching. Main thread, like
+        // every other read of the window.
+        scope.launch(dispatchers.main) {
+            pipeline.sittingOpen.collectLatest { open -> if (open) tickWhileOpen() }
+        }
         // Force-close the open session when capture stops: without this, tapping Stop
         // early-returns onAccessibilityEvent so the open reel's span is never flushed — the last reel is
         // silently lost, or (if the user resumes 40 min later) the stale session closes with the new
@@ -215,7 +221,7 @@ class MuninAccessibilityService : AccessibilityService() {
         recorder.setAccessibilityConnected(false)
         actionInventory.clear()
         unregisterScreenOffQuietly()
-        if (::scope.isInitialized) scope.cancel()
+        stopConsumerAndFlush()
         super.onDestroy()
     }
 
@@ -230,8 +236,28 @@ class MuninAccessibilityService : AccessibilityService() {
         )
         actionInventory.clear()
         unregisterScreenOffQuietly()
-        if (::scope.isInitialized) scope.cancel()
+        stopConsumerAndFlush()
         return super.onUnbind(intent)
+    }
+
+    /**
+     * Stop the consumer, then save what it held: the open reel and its session are flushed on a scope of
+     * their own, because the service scope is cancelled here. Without this a disconnect lost the last reel
+     * and left its session open. Safe to run twice; the second flush finds nothing open.
+     */
+    private fun stopConsumerAndFlush() {
+        mainHandler.removeCallbacks(trailingHarvest)
+        if (!::scope.isInitialized) return
+        scope.cancel()
+        CoroutineScope(dispatchers.io).launch {
+            try {
+                pipeline.flush()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.e(TAG, "final flush on disconnect failed", e)
+            }
+        }
     }
 
     private fun unregisterScreenOffQuietly() {
@@ -261,17 +287,36 @@ class MuninAccessibilityService : AccessibilityService() {
         if (!recorder.isCapturing.value) return
 
         // Perf: TYPE_WINDOW_CONTENT_CHANGED fires many times/sec on a reel player (video progress,
-        // like-count ticks) — none move a reel boundary, but each would trigger a full main-thread
-        // tree walk (the "scrolling felt heavy" report). Throttle content-changed harvests; always
-        // let SCROLLED / WINDOW_STATE_CHANGED through (those are actual boundaries).
-        //
-        // event.eventTime is SystemClock.uptimeMillis() (monotonic ms-since-boot) — CORRECT for this
-        // relative throttle delta, but it is NOT an epoch value and must NEVER be persisted as one
-        // the snapshot's absolute timestampMs below is stamped from the real clock.
-        val monotonicMs = event.eventTime.takeIf { it > 0 } ?: android.os.SystemClock.uptimeMillis()
+        // like-count ticks), and each would trigger a full main-thread tree walk (the "scrolling felt
+        // heavy" report). Throttle content-changed harvests; always let SCROLLED / WINDOW_STATE_CHANGED
+        // through. A dropped event schedules one trailing harvest, so the screen a burst settles on is
+        // still read when no further event arrives. Uptime is only for this delta; the snapshot's
+        // persisted timestampMs is stamped from the real clock.
         val eventType = mapEventType(event.eventType)
-        if (eventType == A11yEventType.WINDOW_CONTENT && monotonicMs - lastHarvestAtMs < HARVEST_THROTTLE_MS) return
-        lastHarvestAtMs = monotonicMs
+        if (!throttle.admit(eventType, SystemClock.uptimeMillis())) {
+            scheduleTrailingHarvest(packageName)
+            return
+        }
+        harvestAndQueue(packageName, eventType)
+    }
+
+    /** MAIN THREAD: after a dropped content change, read the settled screen once [HarvestThrottle] says so. */
+    private fun scheduleTrailingHarvest(packageName: String) {
+        val dueMs = throttle.trailingDueMs ?: return
+        trailingPackage = packageName
+        mainHandler.removeCallbacks(trailingHarvest)
+        mainHandler.postAtTime(trailingHarvest, dueMs)
+    }
+
+    /** MAIN THREAD: harvest the active window of [packageName] into a snapshot and queue it. */
+    private fun harvestAndQueue(
+        packageName: String,
+        eventType: A11yEventType,
+    ) {
+        // A trailing harvest runs after its event, so the capture switch and the per-app switch are
+        // checked again here: the user may have stopped capture or turned this app off since.
+        val sourceApp = SourceAppResolver.fromPackage(packageName)
+        if (!recorder.isCapturing.value || !CaptureEventGate.mayRead(sourceApp, appPolicy)) return
 
         // Harvest the WHOLE active-window tree, not just event.source's changed subtree: the surface
         // gate needs the full tree to see any chat/comment/story marker (a partial subtree could hide
@@ -298,36 +343,58 @@ class MuninAccessibilityService : AccessibilityService() {
                 // Absolute wall-clock epoch: this value is persisted as session/span
                 // start/end and fed to Instant.ofEpochMilli, so it MUST be real epoch time, never
                 // event.eventTime (uptime-since-boot, which dated every memory to 1970 and broke Recall
-                // date grouping + the Attention Mirror). The monotonic value above is only for throttling.
+                // date grouping + the Attention Mirror). Uptime is only ever used for throttling.
                 timestampMs = clock.now().toEpochMilli(),
                 // Seed only — the consumer (single owner of SessionTracker) assigns the real id.
                 sessionId = placeholderSessionId,
                 controls = harvested.controls,
             )
-        channel.trySend(snapshot)
+        channel.trySend(CaptureInput.Snapshot(snapshot, pipeline.generation))
     }
 
     override fun onInterrupt() {
         logger.d(TAG, "accessibility interrupted")
     }
 
-    /**
-     * Serializes the per-snapshot pipeline AND the finalize-session path so both touch [SessionTracker]
-     * one-at-a-time (it is not thread-safe). The snapshot loop and the finalize collector run on the
-     * same scope but different coroutines, so a mutex is the single-writer guarantee.
-     */
-    private val sessionMutex = kotlinx.coroutines.sync.Mutex()
+    /** MAIN THREAD, while a sitting is open: queue a presence tick every [PRESENCE_TICK_MS]. */
+    private suspend fun tickWhileOpen() {
+        while (true) {
+            delay(PRESENCE_TICK_MS)
+            if (recorder.isCapturing.value) {
+                val tick =
+                    CaptureInput.PresenceTick(
+                        clock.now().toEpochMilli(),
+                        foregroundPackage(),
+                        pipeline.generation,
+                    )
+                channel.trySend(tick)
+            }
+        }
+    }
 
-    /** OFF MAIN THREAD: drain the channel, one snapshot at a time; a mutex serializes with finalize. */
+    /** The package of the window in front, read without walking it; null when no window can be read. */
+    private fun foregroundPackage(): String? {
+        val root = rootInActiveWindow ?: return null
+        return try {
+            root.packageName?.toString()
+        } finally {
+            recycleQuietly(root)
+        }
+    }
+
+    /**
+     * OFF MAIN THREAD: drain the channel, one input at a time. [CapturePipeline] serializes each input
+     * with the finalize path, so the two never touch session state at once.
+     */
     private suspend fun consume() {
-        // Drain finalize signals concurrently; the mutex keeps them serialized with snapshot processing.
+        // Drain finalize signals concurrently; the pipeline's lock keeps them serialized with snapshots.
         scope.launch {
             // The value is never read: this is a Channel<Unit> where the ARRIVAL is the message.
             // Left as a `for` rather than `consumeEach`, which would additionally cancel the channel.
             @Suppress("UnusedPrivateProperty")
             for (signal in finalizeSignal) {
                 try {
-                    sessionMutex.withLock { finalizeActiveSession() }
+                    pipeline.flush()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -335,9 +402,9 @@ class MuninAccessibilityService : AccessibilityService() {
                 }
             }
         }
-        for (snapshot in channel) {
+        for (input in channel) {
             try {
-                sessionMutex.withLock { processSnapshot(snapshot) }
+                pipeline.accept(input)
             } catch (e: CancellationException) {
                 throw e // cooperative cancellation must propagate, not be swallowed
             } catch (e: Throwable) {
@@ -356,158 +423,6 @@ class MuninAccessibilityService : AccessibilityService() {
                 )
             }
         }
-    }
-
-    /**
-     * Force-close the open session (Stop / screen-off) using the REAL current epoch time.
-     * Flushes the open reel's span through the Segmenter and marks the session ended, so the last reel
-     * is persisted and no stale session is left open to be closed later with a wrong (future) timestamp.
-     * Runs under [sessionMutex] so it never races the snapshot pipeline on [SessionTracker].
-     */
-    private suspend fun finalizeActiveSession() {
-        val ended = sessions.end() ?: return
-        val nowMs = clock.now().toEpochMilli()
-        segmenter.endSession(ended.id, Instant.ofEpochMilli(nowMs))?.let { ingestAndSchedule(it) }
-        sessionRepository.end(ended.id, nowMs)
-        lastBoundaryKey = null
-        logger.i(TAG, "session force-closed (stop/screen-off) session=${ended.id.value}")
-    }
-
-    /** The per-snapshot pipeline: session → sensitive guard → adapter → bridge → Segmenter → Vault. */
-    private suspend fun processSnapshot(snapshot: CaptureSnapshot) {
-        eventCount++
-        reportIdentityIfChanged(snapshot)
-
-        // Fail-closed gate 1 (PRIMARY): must be an unambiguous Reel/Short PLAYER.
-        // Any chat/comment/story/feed marker — or a player tree that ALSO carries a chat marker —
-        // is denied here, before a single field is read for content. This is the leak-killer.
-        val surface = SurfaceClassifier.classify(snapshot)
-        // Verdict-only diagnostic: logs the STRUCTURAL decision (package + surface enum + node count),
-        // never any captured text — safe by the same rule as the redacted diagnostic mode. Lets an
-        // on-device acceptance run see the gate working instead of guessing from an encrypted DB.
-        logger.d(
-            TAG,
-            "gate ${snapshot.packageName} -> ${surface.name} (n=${snapshot.fields.size}, ${snapshot.eventType})",
-        )
-        if (surface != Surface.REEL_PLAYER) {
-            reportDeniedSurface(surface)
-            return
-        }
-        // Fail-closed gate 2 (SECONDARY): even on a player, a password/OTP/keyboard field ⇒ deny.
-        if (SensitiveSurfaceGuard.isSensitive(snapshot)) {
-            logger.d(TAG, "gate ${snapshot.packageName} -> REEL_PLAYER but SENSITIVE field ⇒ denied")
-            return
-        }
-
-        // Read-only action inventory for the God View: what this reel ADVERTISES it can do. Published
-        // only here, downstream of BOTH gates, so it can never describe a surface capture itself
-        // refused — a denied snapshot returns above and its controls are discarded unread. The probe
-        // re-checks the surface too; that is defense in depth for any future caller reaching it by a
-        // different path, not duplication of this gate.
-        actionInventory.publish(
-            ActionInventoryProbe.inventory(
-                sourceApp = snapshot.sourceApp,
-                surface = surface,
-                nodes = snapshot.controls,
-                atMs = snapshot.timestampMs,
-            ),
-        )
-
-        val tick = sessions.onEvent(snapshot.sourceApp, snapshot.timestampMs)
-        tick.previousEnded?.let { ended ->
-            // Close the previous session's open reel + mark the session ended.
-            segmenter.endSession(ended.id, Instant.ofEpochMilli(snapshot.timestampMs))?.let { ingestAndSchedule(it) }
-            sessionRepository.end(ended.id, snapshot.timestampMs)
-            lastBoundaryKey = null
-        }
-        if (tick.started) {
-            logger.i(TAG, "session start ${tick.session.id.value} app=${snapshot.sourceApp.name}")
-            sessionRepository.start(
-                CaptureSession(
-                    id = tick.session.id,
-                    sourceApp = snapshot.sourceApp,
-                    packageName = snapshot.packageName,
-                    startedAtMs = snapshot.timestampMs,
-                    endedAtMs = null,
-                    reelCount = 0,
-                ),
-            )
-        }
-
-        val adapter = registry.adapterFor(snapshot.sourceApp)
-        if (adapter == null) {
-            logger.d(TAG, "no adapter for ${snapshot.sourceApp.name}")
-            return
-        }
-        val observation = adapter.observe(snapshot.copy(sessionId = tick.session.id))
-        if (observation == null) {
-            logger.d(TAG, "adapter returned null (not a recognized reel) for ${snapshot.packageName}")
-            return
-        }
-        if (observation.isSensitive) {
-            logger.d(TAG, "observation flagged sensitive ⇒ dropped")
-            return
-        }
-
-        val events = bridge.toEvents(observation, snapshot.eventType, lastBoundaryKey)
-        lastBoundaryKey = bridge.nextBoundaryKey(observation, lastBoundaryKey)
-        events.forEach { raw ->
-            segmenter.onEvent(tick.session.id, raw)?.let {
-                logger.i(TAG, "span closed ⇒ ingest (session=${tick.session.id.value})")
-                ingestAndSchedule(it)
-            }
-        }
-
-        maybeHeartbeat(snapshot.sourceApp.name)
-    }
-
-    /**
-     * Persist a closed reel to the Vault, run realtime extraction so a Memory Object actually
-     * exists, then schedule the deferred ML upgrade. All three are best-effort and must not throw
-     * (each collaborator swallows its own errors) so a single failure never stalls the consumer.
-     */
-    private suspend fun ingestAndSchedule(span: app.munin.core.model.WatchSpan) {
-        spanPipeline.process(span)
-    }
-
-    /** Honest telemetry that the fail-closed gate refused a surface (throttled). The God View shows
-     *  "denied N (last: DM)" so the user can see the gate working, not just silence. */
-    private fun reportDeniedSurface(surface: Surface) {
-        if (surface == Surface.REEL_PLAYER) return
-        deniedCount++
-        if (deniedCount % HEARTBEAT_EVERY != 0L) return
-        telemetry.heartbeat(
-            ComponentType.ACCESSIBILITY_SERVICE,
-            "a11y",
-            clock.now(),
-            mapOf("deniedSurfaces" to deniedCount.toString(), "lastDenied" to surface.name),
-        )
-    }
-
-    private fun maybeHeartbeat(appName: String) {
-        if (eventCount % HEARTBEAT_EVERY != 0L) return
-        telemetry.heartbeat(
-            ComponentType.ACCESSIBILITY_SERVICE,
-            "a11y",
-            clock.now(),
-            mapOf("events" to eventCount.toString(), "app" to appName),
-        )
-    }
-
-    private fun reportIdentityIfChanged(snapshot: CaptureSnapshot) {
-        if (snapshot.packageName == lastForegroundPackage) return
-        lastForegroundPackage = snapshot.packageName
-        val adapter = registry.adapterFor(snapshot.sourceApp)
-        telemetry.reportIdentity(
-            DeviceInfo(
-                sessionId = sessions.current?.id?.value,
-                foregroundApp = snapshot.sourceApp.name,
-                foregroundPackage = snapshot.packageName,
-                activeAdapter = adapter?.manifest?.id,
-                adapterVersion = adapter?.manifest?.version?.toString(),
-            ),
-            clock.now(),
-        )
     }
 
     /** Both products of one traversal. See [harvest] for why they are collected together. */
@@ -723,7 +638,8 @@ class MuninAccessibilityService : AccessibilityService() {
             )
         const val MAX_DIAGNOSTIC_NODES = 2_000 // diagnostics want the whole structure, not just text nodes
         const val CHANNEL_CAPACITY = 64
-        const val HEARTBEAT_EVERY = 25L
-        const val HARVEST_THROTTLE_MS = 300L
+
+        /** How often an open sitting checks which app holds the screen. */
+        const val PRESENCE_TICK_MS = 2_000L
     }
 }

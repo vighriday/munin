@@ -22,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,8 +35,8 @@ import app.munin.feature.knowledge.R
 
 /**
  * Card — a single reel's typed knowledge rendered via the shared [KnowledgeCard] (under-claim
- * discipline lives in that component). Honest states: loading, not-found (no persisted fields yet),
- * and the Card itself. Tapping a provenance link calls [onOpenSource] with the source memory id.
+ * discipline lives in that component). Honest states: loading, load failure, not-found (no persisted
+ * fields yet), and the Card itself. Tapping a provenance link calls [onOpenSource] with the source memory id.
  *
  * This is also where a memory can be deleted.
  */
@@ -52,6 +55,7 @@ fun CardScreen(
         onCancelDelete = viewModel::cancelDelete,
         onConfirmDelete = viewModel::confirmDelete,
         onTranslate = viewModel::translate,
+        onRetryLoad = viewModel::retryLoad,
     )
 }
 
@@ -67,6 +71,7 @@ internal fun CardContent(
     onCancelDelete: () -> Unit = {},
     onConfirmDelete: () -> Unit = {},
     onTranslate: () -> Unit = {},
+    onRetryLoad: () -> Unit = {},
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.card_title)) }) }) { padding ->
         Column(
@@ -83,6 +88,21 @@ internal fun CardContent(
                 // to render, and re-showing one would be a lie about what just happened.
                 state.deleted -> Hint(stringResource(R.string.card_deleted), CARD_DELETED_TAG)
                 state.loading -> Hint(stringResource(R.string.knowledge_loading))
+                state.loadFailed ->
+                    Column(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                        Text(
+                            text = stringResource(R.string.card_load_failed),
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag(CARD_LOAD_ERROR_TAG),
+                        )
+                        TextButton(
+                            onClick = onRetryLoad,
+                            enabled = !state.deleting,
+                            modifier = Modifier.testTag(CARD_LOAD_RETRY_TAG),
+                        ) {
+                            Text(stringResource(R.string.card_load_retry))
+                        }
+                    }
                 state.card != null ->
                     KnowledgeCard(
                         card = state.card,
@@ -180,6 +200,8 @@ private fun Hint(
 }
 
 // Test handles.
+internal const val CARD_LOAD_ERROR_TAG = "card_load_error"
+internal const val CARD_LOAD_RETRY_TAG = "card_load_retry"
 internal const val CARD_DELETE_TAG = "card_delete"
 internal const val CARD_DELETE_DIALOG_TAG = "card_delete_dialog"
 internal const val CARD_DELETE_CONFIRM_TAG = "card_delete_confirm"

@@ -306,6 +306,22 @@ describe("grounding", () => {
         expect(translationKeepsNumbers("1 कप दाल, 3 सीटी", "A cup of dal, 3 whistles")).toBe(false);
     });
 
+    test("a translation cannot add, repeat or swap quantities", () => {
+        expect(translationKeepsNumbers("Use 1 cup dal.", "Use 1 cup dal and 900 g salt.")).toBe(false);
+        expect(translationKeepsNumbers("Salt to taste.", "Use 900 g salt.")).toBe(false);
+        expect(translationKeepsNumbers("1 cup dal", "1 cup dal, 1 cup salt")).toBe(false);
+        expect(translationKeepsNumbers("1 cup dal, 3 whistles", "3 cups dal, 1 whistle")).toBe(false);
+        expect(translationKeepsNumbers("1 cup dal, 1 cup rice", "1 cup dal and rice")).toBe(false);
+    });
+
+    test("a translation preserves signs, decimals and fractions", () => {
+        expect(translationKeepsNumbers("Keep at −5 degrees", "Keep at -5 degrees")).toBe(true);
+        expect(translationKeepsNumbers("Keep at -5 degrees", "Keep at 5 degrees")).toBe(false);
+        expect(translationKeepsNumbers("Use .5 cup", "Use 5 cups")).toBe(false);
+        expect(translationKeepsNumbers("Use 1/2 cup", "Use 1 cup, then 2 cups")).toBe(false);
+        expect(translationKeepsNumbers("Use 1 / 2 cup", "Use 1/2 cup")).toBe(true);
+    });
+
     test("an answer may cite only the sources it was given", () => {
         expect(citationsValid("Use toor dal [1], then ghee [2].", 2)).toBe(true);
         expect(citationsValid("I don't have that.", 2)).toBe(true);
@@ -516,6 +532,56 @@ describe("the Recall Challenge", () => {
         const fact = facts.find((candidate) => candidate.kind === CardKind.PLACE)!;
         const options = [fact.answer, "Somewhere else", "Another town", "A third place"];
         expect(acceptQuiz({ question: "Where?", options, answerIndex: 2 }, fact)).toBeNull();
+    });
+
+    test("word overlap cannot replace the actual quiz answer", () => {
+        const fact = { ...facts[0]!, answer: "200 g tofu", fact: "Ingredients: 200 g tofu and 900 g carrots." };
+        for (const wrong of ["900 g tofu", "g tofu", "200 kg tofu", "200 g tofu and salt"]) {
+            expect(
+                acceptQuiz(
+                    { question: "Which ingredient?", options: [wrong, "rice", "beans", "peas"], answerIndex: 0 },
+                    fact,
+                ),
+            ).toBeNull();
+        }
+        expect(
+            acceptQuiz(
+                { question: "Which ingredient?", options: [" 200  g tofu ", "rice", "beans", "peas"], answerIndex: 0 },
+                fact,
+            ),
+        ).not.toBeNull();
+    });
+
+    test("quiz answer matching preserves signs, currencies and decimal points", () => {
+        for (const [answer, wrong] of [
+            ["-5 degrees", "5 degrees"],
+            ["₹499", "$499"],
+            ["1.5 cups", "15 cups"],
+            ["5 mW", "5 MW"],
+            ["un año", "un ano"],
+        ]) {
+            const fact = { ...facts[0]!, answer: answer!, fact: answer! };
+            expect(
+                acceptQuiz(
+                    { question: "Which?", options: [wrong!, "other", "another", "elsewhere"], answerIndex: 0 },
+                    fact,
+                ),
+            ).toBeNull();
+        }
+    });
+
+    test("a quiz cannot offer the same right answer twice", () => {
+        const fact = facts[0]!;
+        expect(
+            acceptQuiz(
+                {
+                    question: "Which?",
+                    options: [fact.answer, ` ${fact.answer} `, "rice", "peas"],
+                    answerIndex: 0,
+                },
+                fact,
+            ),
+        ).toBeNull();
     });
 });
 

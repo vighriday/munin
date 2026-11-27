@@ -52,8 +52,9 @@ function replyFor(request: string): string {
     if (request.includes("translate a short video")) {
         return JSON.stringify({
             sourceLanguage: "hi",
-            englishText:
-                "Easy dal tadka: 1 cup dal, 2 tomatoes, 1 spoon cumin, 4 garlic cloves, 2 spoons ghee, salt, 3 whistles.",
+            englishText: request.includes("मधुमेह")
+                ? "Breakfast with diabetes. After your morning medication, have moong dal pancakes, sprout salad or porridge. Avoid sweet fruit and white bread, and ask your doctor for advice."
+                : "Easy dal tadka\nIngredients: 1 cup dal, 2 tomatoes, 1 spoon cumin, 4 garlic cloves, 2 spoons ghee, salt.\nMethod:\n1. Cook the dal with turmeric and salt for 3 whistles.\n2. Fry cumin and garlic in ghee until golden.\n3. Add the tomatoes, soften them and mix the tempering into the dal.",
             notes: null,
         });
     }
@@ -86,17 +87,16 @@ function installOnDeviceModel(): { prompts: string[] } {
         availability: () => Promise.resolve("available"),
         create: (options = {}) => {
             const system = JSON.stringify(options.initialPrompts ?? []);
-            const reply = replyFor(system);
             return Promise.resolve({
                 prompt: (input) => {
                     log.prompts.push(JSON.stringify(input));
-                    return Promise.resolve(reply);
+                    return Promise.resolve(replyFor(`${system}\n${JSON.stringify(input)}`));
                 },
                 promptStreaming: (input) => {
                     log.prompts.push(JSON.stringify(input));
                     return new ReadableStream<string>({
                         start(controller) {
-                            controller.enqueue(reply);
+                            controller.enqueue(replyFor(`${system}\n${JSON.stringify(input)}`));
                             controller.close();
                         },
                     });
@@ -400,6 +400,18 @@ describe("translation", () => {
         network.mockImplementation(() =>
             Promise.resolve(
                 geminiResponse(JSON.stringify({ sourceLanguage: "hi", englishText: "Easy dal.", notes: null })),
+            ),
+        );
+        const model = await appWith();
+        expect(await model.translate("sample-01")).toBe("unavailable");
+        expect(model.store.reel("sample-01")?.ai.translation).toBeUndefined();
+    });
+
+    test("a translation that invents a quantity isn't kept", async () => {
+        const draft = JSON.parse(replyFor("translate a short video")) as { englishText: string };
+        network.mockImplementation(() =>
+            Promise.resolve(
+                geminiResponse(JSON.stringify({ ...draft, englishText: `${draft.englishText}\nAdd 900 g salt.` })),
             ),
         );
         const model = await appWith();

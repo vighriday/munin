@@ -3,9 +3,9 @@ package app.munin.feature.knowledge.card
 import app.munin.core.model.Card
 
 /**
- * Card screen state. Starts [loading]; resolves to either a present [card] or an honest [notFound]
- * (the memory had no persisted `card_field` rows). notFound is a first-class state, never faked as an
- * empty Card.
+ * Card screen state. Starts [loading]; resolves to a present [card], an honest [notFound]
+ * (the memory had no persisted `card_field` rows), or [loadFailed] when the snapshot could not be read.
+ * A read failure is never presented as an empty Card.
  *
  * The deletion fields back the user's only route to removing a memory. [deleted] is
  * kept as its own state rather than navigating away on success, so the user is told the thing they
@@ -15,6 +15,7 @@ data class CardUiState(
     val loading: Boolean = true,
     val card: Card? = null,
     val notFound: Boolean = false,
+    val loadFailed: Boolean = false,
     val confirmingDelete: Boolean = false,
     val deleting: Boolean = false,
     val deleted: Boolean = false,

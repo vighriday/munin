@@ -10,6 +10,8 @@
     <string name="knowledge_index_empty">Nothing yet — as you watch, creators and topics will collect here.</string>
 
     <string name="card_title">Card</string>
+    <string name="card_load_failed">Could not load this card. Try again.</string>
+    <string name="card_load_retry">Try again</string>
     <string name="card_empty">Nothing structured here yet — Munin builds a card as it learns from a reel.</string>
 
     <string name="creator_none_selected">No creator selected.</string>

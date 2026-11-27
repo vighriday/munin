@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import { RUNTIME_CACHE, RUNTIME_PATH } from "../../packages/ai/src/bridge/runtime-files.ts";
+import { fontLicenses } from "../extension/tools/font-licenses.ts";
 
 function serviceWorkerSource(shell: string, precache: readonly string[]): string {
     return `// Generated at build time. Keeps the app and the Gemma runtime available offline.
@@ -111,7 +112,7 @@ const hosting = JSON.parse(readFileSync(new URL("firebase.json", import.meta.url
 const securityHeaders = Object.fromEntries(hosting.hosting.headers[0]?.headers.map((h) => [h.key, h.value]) ?? []);
 
 export default defineConfig({
-    plugins: [serviceWorker()],
+    plugins: [serviceWorker(), fontLicenses(import.meta.url)],
     oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
     build: { target: "es2022", assetsInlineLimit: 0 },
     preview: { headers: securityHeaders },

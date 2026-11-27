@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import app.munin.core.database.entity.AiEventEntity
+import app.munin.core.database.entity.AiFlightFact
 import app.munin.core.database.entity.AiFlightTotal
 import kotlinx.coroutines.flow.Flow
 
@@ -43,6 +44,19 @@ interface AiEventDao {
     /** Everything that left the phone, newest first. */
     @Query("SELECT * FROM ai_event WHERE left_device = 1 ORDER BY seq DESC LIMIT :limit")
     fun observeFlights(limit: Int): Flow<List<AiEventEntity>>
+
+    /** AI calls an on-device engine or the rules answered, which sent nothing, newest first. */
+    @Query(
+        "SELECT * FROM ai_event WHERE left_device = 0 AND kind = 'AI_CALL' ORDER BY seq DESC LIMIT :limit",
+    )
+    fun observeStayedOnDevice(limit: Int): Flow<List<AiEventEntity>>
+
+    /** Every request that left the phone, without the text it carried: what the Flights totals add up. */
+    @Query(
+        "SELECT occurred_at, kind, task, data_origin, reason_codes, payload_bytes FROM ai_event " +
+            "WHERE left_device = 1",
+    )
+    fun observeFlightFacts(): Flow<List<AiFlightFact>>
 
     /** Requests and bytes that left the phone since [sinceMs], per kind of data. */
     @Query(

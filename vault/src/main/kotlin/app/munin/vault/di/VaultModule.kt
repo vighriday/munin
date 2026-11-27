@@ -15,6 +15,7 @@ import app.munin.vault.CaptionTranslations
 import app.munin.vault.CardWriter
 import app.munin.vault.Embedder
 import app.munin.vault.ExcludedContentScrubber
+import app.munin.vault.FlightLog
 import app.munin.vault.GraphRepository
 import app.munin.vault.IngestionQueue
 import app.munin.vault.KnowledgeRepository
@@ -31,6 +32,7 @@ import app.munin.vault.internal.AiLedgerImpl
 import app.munin.vault.internal.CaptionTranslationsImpl
 import app.munin.vault.internal.CardWriterImpl
 import app.munin.vault.internal.ExcludedContentScrubberImpl
+import app.munin.vault.internal.FlightLogImpl
 import app.munin.vault.internal.GemmaEmbedder
 import app.munin.vault.internal.GraphRepositoryImpl
 import app.munin.vault.internal.IngestionQueueImpl
@@ -99,6 +101,11 @@ internal abstract class VaultModule {
     @Binds
     @Singleton
     abstract fun aiLedger(impl: AiLedgerImpl): AiLedger
+
+    /** Reads that record back for the Flights screen. */
+    @Binds
+    @Singleton
+    abstract fun flightLog(impl: FlightLogImpl): FlightLog
 
     /** Encrypted export/restore of the memory corpus. */
     @Binds

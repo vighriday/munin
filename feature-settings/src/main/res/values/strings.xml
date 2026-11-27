@@ -128,4 +128,79 @@
         <item quantity="other">Delete memories older than %1$d days</item>
     </plurals>
     <string name="retention_active_warning">Deletion runs in the background and cannot be undone. Back up first if you want a copy of what is about to expire.</string>
+    <!-- Flights: what left the phone, read from the AI ledger. -->
+    <string name="flights_title">Flights</string>
+    <string name="flights_open_from_settings">See what left your phone</string>
+    <string name="flights_open_from_settings_body">Flights lists every request that left this phone, with exactly what it carried, and the AI work that stayed here.</string>
+    <string name="flights_intro">Every request that left this phone, with exactly what it carried. Munin records each one before sending it and does not send what it cannot record.</string>
+    <string name="flights_loading">Reading the ledger…</string>
+    <string name="flights_failed">The ledger could not be read just now, so no totals are shown. Unlock your phone and open this screen again.</string>
+    <string name="flights_total_history">%1$s of your history sent</string>
+    <plurals name="flights_total_images">
+        <item quantity="one">%1$d image sent</item>
+        <item quantity="other">%1$d images sent</item>
+    </plurals>
+    <plurals name="flights_total_captions">
+        <item quantity="one">%1$d caption sent this week</item>
+        <item quantity="other">%1$d captions sent this week</item>
+    </plurals>
+    <plurals name="flights_total_minimized">
+        <item quantity="one">%1$d reduced request in Boost: totals or your typed question only</item>
+        <item quantity="other">%1$d reduced requests in Boost: totals or your typed question only</item>
+    </plurals>
+    <plurals name="flights_total_requests">
+        <item quantity="one">%1$d request left this phone in all</item>
+        <item quantity="other">%1$d requests left this phone in all</item>
+    </plurals>
+    <string name="flights_left_heading">Left your phone</string>
+    <string name="flights_none_left">Nothing has left your phone.</string>
+    <string name="flights_stayed_heading">Stayed on your phone</string>
+    <string name="flights_stayed_intro">AI work an on-device model or Munin\'s rules handled. None of it was sent anywhere.</string>
+    <string name="flights_none_stayed">No AI work has been recorded on this phone yet.</string>
+    <string name="flights_time">When: %1$s</string>
+    <string name="flights_destination">Sent to: %1$s</string>
+    <string name="flights_engine">Engine: %1$s</string>
+    <string name="flights_model">Model: %1$s</string>
+    <string name="flights_mode">Mode: %1$s</string>
+    <string name="flights_outcome">Result: %1$s</string>
+    <string name="flights_reason">Why: %1$s</string>
+    <string name="flights_not_reported">not reported</string>
+    <string name="flights_open">Show what was sent</string>
+    <string name="flights_close">Close</string>
+    <string name="flights_payload_label">This is the prompt Munin handed to Firebase AI Logic: the task\'s instructions, a blank line, then the request. It is not the raw HTTP body, which the SDK builds around this text.</string>
+    <string name="flights_payload_none">This request carried nothing from your memories. It asked for a public file or for Munin\'s AI settings.</string>
+    <plurals name="flights_payload_bytes">
+        <item quantity="one">%1$d byte (UTF-8)</item>
+        <item quantity="other">%1$d bytes (UTF-8)</item>
+    </plurals>
+    <string name="flights_payload_sha">SHA-256: %1$s</string>
+    <string name="flights_kind_model_download">Model download</string>
+    <string name="flights_kind_config_fetch">AI settings fetch</string>
+    <string name="flights_kind_card_share">Card you shared</string>
+    <string name="flights_task_unknown">AI request</string>
+    <string name="flights_task_card_extract">Card from a reel</string>
+    <string name="flights_task_reel_summary">Reel summary</string>
+    <string name="flights_task_translate">Caption translation</string>
+    <string name="flights_task_sensitivity_screen">Sensitivity check</string>
+    <string name="flights_task_card_chat">Question about a card</string>
+    <string name="flights_task_query_plan">Search plan</string>
+    <string name="flights_task_answer">Answer from your memories</string>
+    <string name="flights_task_quiz">Quiz question wording</string>
+    <string name="flights_task_topic_digest">What you\'ve learned about a topic</string>
+    <string name="flights_task_mirror_narrative">Your week, in words</string>
+    <string name="flights_task_weekly_narrative">What changed, in words</string>
+    <string name="flights_task_frame_describe">Frame description</string>
+    <string name="flights_engine_nano">Gemini Nano on this phone</string>
+    <string name="flights_engine_gemma">Gemma on this phone</string>
+    <string name="flights_engine_cloud">Gemini in the cloud</string>
+    <string name="flights_engine_rules">Munin\'s rules, no model</string>
+    <string name="flights_mode_only_on_device">On this phone only</string>
+    <string name="flights_mode_prefer_on_device">This phone first, cloud if it can\'t</string>
+    <string name="flights_mode_prefer_in_cloud">Cloud first, this phone if it can\'t</string>
+    <string name="flights_mode_only_in_cloud">Cloud only</string>
+    <string name="flights_outcome_requested">Sent; no answer was recorded</string>
+    <string name="flights_outcome_served">Answered</string>
+    <string name="flights_outcome_failed">Failed or not used</string>
+    <string name="flights_outcome_deferred">Waiting for the app to be open</string>
+    <string name="flights_outcome_refused">Refused: excluded content</string>
 </resources>

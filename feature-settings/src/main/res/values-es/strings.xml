@@ -107,4 +107,79 @@
         <item quantity="other">Eliminar los recuerdos de más de %1$d días</item>
     </plurals>
     <string name="retention_active_warning">La eliminación se ejecuta en segundo plano y no se puede deshacer. Haz una copia de seguridad primero si quieres conservar lo que está a punto de caducar.</string>
+    <!-- Flights: lo que salió del teléfono, leído del registro de IA. -->
+    <string name="flights_title">Vuelos</string>
+    <string name="flights_open_from_settings">Ver qué salió de tu teléfono</string>
+    <string name="flights_open_from_settings_body">Vuelos muestra cada solicitud que salió de este teléfono, con exactamente lo que llevaba, y el trabajo de IA que se quedó aquí.</string>
+    <string name="flights_intro">Cada solicitud que salió de este teléfono, con exactamente lo que llevaba. Munin registra cada una antes de enviarla y no envía lo que no puede registrar.</string>
+    <string name="flights_loading">Leyendo el registro…</string>
+    <string name="flights_failed">Ahora no se pudo leer el registro, así que no se muestran totales. Desbloquea el teléfono y vuelve a abrir esta pantalla.</string>
+    <string name="flights_total_history">%1$s de tu historial enviados</string>
+    <plurals name="flights_total_images">
+        <item quantity="one">%1$d imagen enviada</item>
+        <item quantity="other">%1$d imágenes enviadas</item>
+    </plurals>
+    <plurals name="flights_total_captions">
+        <item quantity="one">%1$d texto de reel enviado esta semana</item>
+        <item quantity="other">%1$d textos de reels enviados esta semana</item>
+    </plurals>
+    <plurals name="flights_total_minimized">
+        <item quantity="one">%1$d solicitud reducida en Impulso: solo totales o tu pregunta escrita</item>
+        <item quantity="other">%1$d solicitudes reducidas en Impulso: solo totales o tu pregunta escrita</item>
+    </plurals>
+    <plurals name="flights_total_requests">
+        <item quantity="one">%1$d solicitud salió de este teléfono en total</item>
+        <item quantity="other">%1$d solicitudes salieron de este teléfono en total</item>
+    </plurals>
+    <string name="flights_left_heading">Salió de tu teléfono</string>
+    <string name="flights_none_left">Nada ha salido de tu teléfono.</string>
+    <string name="flights_stayed_heading">Se quedó en tu teléfono</string>
+    <string name="flights_stayed_intro">Trabajo de IA que hizo un modelo en el dispositivo o las reglas de Munin. Nada de esto se envió a ningún sitio.</string>
+    <string name="flights_none_stayed">Todavía no hay trabajo de IA registrado en este teléfono.</string>
+    <string name="flights_time">Cuándo: %1$s</string>
+    <string name="flights_destination">Enviado a: %1$s</string>
+    <string name="flights_engine">Motor: %1$s</string>
+    <string name="flights_model">Modelo: %1$s</string>
+    <string name="flights_mode">Modo: %1$s</string>
+    <string name="flights_outcome">Resultado: %1$s</string>
+    <string name="flights_reason">Por qué: %1$s</string>
+    <string name="flights_not_reported">no indicado</string>
+    <string name="flights_open">Mostrar lo que se envió</string>
+    <string name="flights_close">Cerrar</string>
+    <string name="flights_payload_label">Este es el prompt que Munin entregó a Firebase AI Logic: las instrucciones de la tarea, una línea en blanco y luego la solicitud. No es el cuerpo HTTP sin procesar, que el SDK construye alrededor de este texto.</string>
+    <string name="flights_payload_none">Esta solicitud no llevaba nada de tus recuerdos. Pedía un archivo público o los ajustes de IA de Munin.</string>
+    <plurals name="flights_payload_bytes">
+        <item quantity="one">%1$d byte (UTF-8)</item>
+        <item quantity="other">%1$d bytes (UTF-8)</item>
+    </plurals>
+    <string name="flights_payload_sha">SHA-256: %1$s</string>
+    <string name="flights_kind_model_download">Descarga de modelo</string>
+    <string name="flights_kind_config_fetch">Consulta de ajustes de IA</string>
+    <string name="flights_kind_card_share">Tarjeta que compartiste</string>
+    <string name="flights_task_unknown">Solicitud de IA</string>
+    <string name="flights_task_card_extract">Tarjeta de un reel</string>
+    <string name="flights_task_reel_summary">Resumen de un reel</string>
+    <string name="flights_task_translate">Traducción del texto</string>
+    <string name="flights_task_sensitivity_screen">Revisión de sensibilidad</string>
+    <string name="flights_task_card_chat">Pregunta sobre una tarjeta</string>
+    <string name="flights_task_query_plan">Plan de búsqueda</string>
+    <string name="flights_task_answer">Respuesta desde tus recuerdos</string>
+    <string name="flights_task_quiz">Redacción de una pregunta del reto</string>
+    <string name="flights_task_topic_digest">Lo que has aprendido sobre un tema</string>
+    <string name="flights_task_mirror_narrative">Tu semana, en palabras</string>
+    <string name="flights_task_weekly_narrative">Qué cambió, en palabras</string>
+    <string name="flights_task_frame_describe">Descripción de un fotograma</string>
+    <string name="flights_engine_nano">Gemini Nano en este teléfono</string>
+    <string name="flights_engine_gemma">Gemma en este teléfono</string>
+    <string name="flights_engine_cloud">Gemini en la nube</string>
+    <string name="flights_engine_rules">Reglas de Munin, sin modelo</string>
+    <string name="flights_mode_only_on_device">Solo en este teléfono</string>
+    <string name="flights_mode_prefer_on_device">Primero este teléfono; la nube si no puede</string>
+    <string name="flights_mode_prefer_in_cloud">Primero la nube; este teléfono si no puede</string>
+    <string name="flights_mode_only_in_cloud">Solo en la nube</string>
+    <string name="flights_outcome_requested">Enviada; no se registró respuesta</string>
+    <string name="flights_outcome_served">Respondida</string>
+    <string name="flights_outcome_failed">Falló o no se usó</string>
+    <string name="flights_outcome_deferred">Esperando a que la app esté abierta</string>
+    <string name="flights_outcome_refused">Rechazada: contenido excluido</string>
 </resources>

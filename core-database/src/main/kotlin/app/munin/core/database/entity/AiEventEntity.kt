@@ -47,3 +47,13 @@ data class AiFlightTotal(
     @ColumnInfo(name = "calls") val calls: Int,
     @ColumnInfo(name = "bytes") val bytes: Long,
 )
+
+/** One request that left the phone, without its text: enough to add up what was sent. */
+data class AiFlightFact(
+    @ColumnInfo(name = "occurred_at") val occurredAt: Long,
+    @ColumnInfo(name = "kind") val kind: String,
+    @ColumnInfo(name = "task") val task: String?,
+    @ColumnInfo(name = "data_origin") val dataOrigin: String?,
+    @ColumnInfo(name = "reason_codes") val reasonCodes: String,
+    @ColumnInfo(name = "payload_bytes") val payloadBytes: Long,
+)

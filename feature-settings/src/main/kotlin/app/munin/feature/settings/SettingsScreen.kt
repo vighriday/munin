@@ -44,6 +44,7 @@ import app.munin.core.routing.PrivacyMode
 @Composable
 fun SettingsScreen(
     appLockSupported: Boolean,
+    onOpenFlights: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -85,6 +86,7 @@ fun SettingsScreen(
         onConfirmErase = viewModel::confirmErase,
         onInstallModel = viewModel::installModel,
         onPrivacyModeChange = viewModel::setPrivacyMode,
+        onOpenFlights = onOpenFlights,
     )
 }
 
@@ -118,6 +120,7 @@ internal fun SettingsContent(
     onCancelGemma: () -> Unit = {},
     onGemmaMobileData: (Boolean) -> Unit = {},
     onScreenCaptureChange: (Boolean) -> Unit = {},
+    onOpenFlights: (() -> Unit)? = null,
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.settings_title)) }) }) { padding ->
         LazyColumn(
@@ -138,6 +141,7 @@ internal fun SettingsContent(
                     mode = state.privacyMode,
                     cloudStatus = state.cloudStatus,
                     onSelect = onPrivacyModeChange,
+                    onOpenFlights = onOpenFlights,
                 )
             }
 

@@ -255,12 +255,15 @@ internal fun SetupConsoleContent(
                     TextButton(onClick = onStopCapture) {
                         Text(stringResource(R.string.setup_action_stop_capture))
                     }
-                    // Offered whenever capture runs, not only when a projection is confirmed live.
-                    // PixelCaptureService can be started and then fail to obtain a usable projection,
-                    // which left a foreground service running with no control to stop it. Stopping is
-                    // idempotent, so offering it when nothing is running costs nothing.
-                    TextButton(onClick = onStopVisual) {
-                        Text(stringResource(R.string.setup_action_stop_visual))
+                    // Offered whenever capture runs while screen reading is offered, not only when a
+                    // projection is confirmed live. PixelCaptureService can be started and then fail to
+                    // obtain a usable projection, which left a foreground service running with no
+                    // control to stop it. Stopping is idempotent, so offering it costs nothing. While
+                    // the console does not offer screen reading at all, there is nothing to stop.
+                    if (plan.steps.any { it.stage == SetupStage.VISUAL_CAPTURE }) {
+                        TextButton(onClick = onStopVisual) {
+                            Text(stringResource(R.string.setup_action_stop_visual))
+                        }
                     }
                 }
             }

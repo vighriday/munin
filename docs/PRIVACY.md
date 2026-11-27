@@ -68,15 +68,15 @@ plus timing: when the reel appeared and left, whether you replayed it, and how f
 - Feeds, search and browse screens, and profiles
 - Regular YouTube videos, as opposed to Shorts
 - Any other app
-- Audio, and, unless you turn on screen reading, images. The accessibility service sees text, not pixels.
+- Audio and images. The accessibility service sees text, not pixels.
 
 ### Optional: screen reading
 
-A second capture source can read text that appears inside the video itself. It is off by default, has its own switch, and asks for Android's screen-capture consent every session; declining leaves it off, and a notification is shown while it runs.
+A second capture source, built to read text that appears inside the video itself, is in the code but not offered in the app. The setup console shows no switch, consent row or stop button for it, because it can't read anything yet. When it is offered, it will be off by default, have its own switch, and ask for Android's screen-capture consent every session; declining will leave it off, and a notification will show while it runs.
 
 Each frame first passes the same screen and sensitive-field checks. Blanked, DRM-protected surfaces are skipped. Frames are processed in memory and discarded, and only derived data (recognized text lines and a 512-dimension vector) is ever stored. No image is saved.
 
-**Status:** OCR is still a placeholder that returns no text, the vision model has no install path, and this tier hasn't run on a phone. In practice it stores nothing yet.
+**Status:** OCR is still a placeholder that returns no text, the vision model has no install path, and this tier hasn't run on a phone. It stores nothing, and the app doesn't offer to turn it on.
 
 ## It never acts
 
@@ -118,6 +118,7 @@ Accessibility access is a separate grant that you give in system settings.
   - In **Balanced** or **Boost**, a build that carries a Firebase project fetches its AI settings from Firebase Remote Config (which cloud model to use, whether cloud and on-device AI are on, and the daily and input budgets), at most every 12 hours while online. Before the first fetch, Firebase registers an installation ID, a random identifier for this install of the app. These requests carry that ID, the app's package name, version and signing-certificate fingerprint, the store it was installed from, the Firebase library versions, and the phone's brand, model, Android version, language, region and time zone. They carry nothing from your memories.
 - **Model downloads.** Outside Sealed mode, you can download Gemma 4 from Settings. The request goes to Hugging Face for a public file at a pinned revision and carries nothing from your memories. It waits for Wi-Fi unless you allow mobile data. On phones that support Gemini Nano, the system's AICore downloads it when you ask.
 - **A ledger of what left.** Munin records each of these requests in its encrypted database before making it, and doesn't make a request it can't record. Deleting a memory clears any text it sent from that record, and erasing the vault removes the record.
+- **Flights.** Settings → Privacy mode → "See what left your phone" opens Flights, which reads that ledger. At the top it adds up, from the recorded rows, how many bytes of your history were sent whole (0 by design), how many images were sent (0 by design) and how many requests carried captions this week. Below is every request that left the phone, with its time, task, engine, model, Firebase AI Logic mode and the reasons it ran there. Tapping one shows the exact text recorded for it, with its UTF-8 byte count and SHA-256 digest. That text is the prompt Munin handed to Firebase AI Logic (the task's instructions, a blank line, then the request), not the HTTP body the SDK builds around it. AI work that stayed on the phone is listed separately.
 - The telemetry transport components that the bundled ML libraries inject are removed.
 - Cleartext traffic is disabled.
 - There is no account, no server of Munin's own, no analytics library and no crash reporter. Crashes go to a local log.
@@ -195,8 +196,8 @@ Recall and Consumed show your complete record because you asked for it directly.
 | --- | --- | --- |
 | Start or stop capture | Setup console on Home | Nothing is read until you start; after you stop, every event is ignored |
 | Per-app capture | Settings | Switch Instagram Reels or YouTube Shorts off; that app is then never read |
-| Screen reading | Setup console on Home | Off by default; asks for system consent each session |
 | Screen capture of Munin | Settings → Security | Off by default; on allows screenshots and screen recording of Munin's screens |
+| Flights | Settings → Privacy mode | Lists every request that left the phone, with the exact prompt text, its size and SHA-256 |
 | App lock | Settings | Require a biometric or your screen lock to open Munin |
 | Retention | Settings | Keep everything (the default), or delete memories older than 30, 90 or 365 days |
 | Delete a memory | The memory's card | Removes the memory and its dependent data, after you confirm |

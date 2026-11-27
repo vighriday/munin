@@ -4,6 +4,7 @@ import app.munin.core.common.MuninClock
 import app.munin.core.common.MuninLogger
 import app.munin.core.database.dao.AiEventDao
 import app.munin.core.database.entity.AiEventEntity
+import app.munin.core.database.entity.AiFlightFact
 import app.munin.core.database.entity.AiFlightTotal
 import app.munin.core.routing.AiEngine
 import app.munin.core.routing.AiTask
@@ -66,6 +67,10 @@ class AiLedgerImplTest {
         }
 
         override fun observeFlights(limit: Int): Flow<List<AiEventEntity>> = flowOf(rows)
+
+        override fun observeStayedOnDevice(limit: Int): Flow<List<AiEventEntity>> = flowOf(emptyList())
+
+        override fun observeFlightFacts(): Flow<List<AiFlightFact>> = flowOf(emptyList())
 
         override fun observeFlightTotals(sinceMs: Long): Flow<List<AiFlightTotal>> = flowOf(emptyList())
 

@@ -174,9 +174,12 @@ data class SetupPlan(
  *  - An install in flight marks only the AI row [StageState.IN_PROGRESS]. It must not disable the
  *    rest of the console: a user whose capture stopped mid-install still needs to restart it.
  */
-fun setupPlan(signals: SetupSignals): SetupPlan =
+fun setupPlan(
+    signals: SetupSignals,
+    offerScreenReading: Boolean = SCREEN_READING_OFFERED,
+): SetupPlan =
     SetupPlan(
-        listOf(
+        listOfNotNull(
             SetupStep(
                 stage = SetupStage.ACCESSIBILITY,
                 state = if (signals.accessibilityGranted) StageState.DONE else StageState.ACTION_NEEDED,
@@ -219,6 +222,14 @@ fun setupPlan(signals: SetupSignals): SetupPlan =
                         else -> StageState.ACTION_NEEDED
                     },
                 essential = false,
-            ),
+            ).takeIf { offerScreenReading },
         ),
     )
+
+/**
+ * Whether the console offers screen reading at all. It does not yet: on-screen text recognition returns
+ * no text and the frame pipeline has no production caller, so the switch would ask for screen-capture
+ * consent and then store nothing. The pixel tier's code stays in place; only the offer is withheld, so
+ * no consent row, switch or "stop" button promises a feature that does not work.
+ */
+const val SCREEN_READING_OFFERED = false

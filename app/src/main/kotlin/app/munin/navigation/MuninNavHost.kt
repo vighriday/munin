@@ -28,7 +28,9 @@ import app.munin.feature.recall.navigation.recallScreen
 import app.munin.feature.reflection.navigation.challengeScreen
 import app.munin.feature.reflection.navigation.replayScreen
 import app.munin.feature.reflection.navigation.weeklyScreen
+import app.munin.feature.settings.navigation.FLIGHTS_ROUTE
 import app.munin.feature.settings.navigation.SETTINGS_ROUTE
+import app.munin.feature.settings.navigation.flightsScreen
 import app.munin.feature.settings.navigation.settingsScreen
 import app.munin.security.isAppLockSupported
 import app.munin.selfcheck.SelfCheckBar
@@ -95,7 +97,12 @@ fun MuninNavHost(navController: NavHostController = rememberNavController()) {
             weeklyScreen()
             replayScreen(onOpenSource = { navController.navigate("card/$it") })
             // Settings / Privacy Center — the only surface that can arm the app lock.
-            settingsScreen(appLockSupported = appLockSupported)
+            settingsScreen(
+                appLockSupported = appLockSupported,
+                onOpenFlights = { navController.navigate(FLIGHTS_ROUTE) },
+            )
+            // Flights: every request that left the phone, reached from Settings' privacy section.
+            flightsScreen()
         }
     }
 }

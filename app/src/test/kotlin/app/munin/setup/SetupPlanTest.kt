@@ -12,6 +12,23 @@ import org.junit.Test
  * thing, which is why several cases below assert REACHABILITY rather than just ordering.
  */
 class SetupPlanTest {
+    /**
+     * The rules below are the ones the console applies once screen reading is offered again, so they are
+     * asserted with the offer on. What the console shows today, with it off, is asserted separately.
+     */
+    private fun setupPlan(signals: SetupSignals): SetupPlan =
+        app.munin.setup.setupPlan(signals, offerScreenReading = true)
+
+    @Test
+    fun `screen reading is not offered while it cannot read anything`() {
+        val signals = capturingWithModelsMissing(required = 2, ready = 2)
+        val plan = app.munin.setup.setupPlan(signals)
+
+        assertThat(plan.steps.map { it.stage }).doesNotContain(SetupStage.VISUAL_CAPTURE)
+        assertThat(plan.actionable).doesNotContain(SetupStage.VISUAL_CAPTURE)
+        assertThat(plan.next).isNotEqualTo(SetupStage.VISUAL_CAPTURE)
+    }
+
     private fun stateOf(
         plan: SetupPlan,
         stage: SetupStage,

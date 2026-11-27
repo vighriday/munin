@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +32,8 @@ internal fun PrivacyModeCard(
     mode: PrivacyMode,
     cloudStatus: CloudStatus,
     onSelect: (PrivacyMode) -> Unit,
+    /** Opens Flights, the record of what left the phone. Null hides the link. */
+    onOpenFlights: (() -> Unit)? = null,
 ) {
     SettingsCard(stringResource(R.string.privacy_mode_title)) {
         Column(modifier = Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -44,6 +47,12 @@ internal fun PrivacyModeCard(
             modifier = Modifier.testTag(CLOUD_STATUS_TAG),
         )
         Body(stringResource(R.string.privacy_mode_terms))
+        if (onOpenFlights != null) {
+            Body(stringResource(R.string.flights_open_from_settings_body))
+            OutlinedButton(onClick = onOpenFlights, modifier = Modifier.testTag(OPEN_FLIGHTS_TAG)) {
+                Text(stringResource(R.string.flights_open_from_settings))
+            }
+        }
     }
 }
 
@@ -94,6 +103,9 @@ private fun PrivacyMode.bodyRes(): Int =
         PrivacyMode.BALANCED -> R.string.privacy_mode_balanced_body
         PrivacyMode.BOOST -> R.string.privacy_mode_boost_body
     }
+
+/** Test handle for the link to Flights. */
+internal const val OPEN_FLIGHTS_TAG = "open_flights"
 
 /** Test handle for the cloud status line. */
 internal const val CLOUD_STATUS_TAG = "cloud_status"

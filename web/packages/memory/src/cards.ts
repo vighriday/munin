@@ -2,7 +2,7 @@
 // model at all. An AI draft replaces them only where its values are grounded in the caption's own words.
 
 import { CardKind, type CardDraft } from "@munin/ai/outputs";
-import { foldText, keywords, words } from "./text.ts";
+import { expansions, foldText, keywords, words } from "./text.ts";
 import type { CardContent, CardFieldKey, CardValue, Provenance, Reel } from "./types.ts";
 
 /** The Android app's confidence ladder. */
@@ -158,6 +158,31 @@ export function citationsValid(answer: string, sources: number): boolean {
     return Array.from(answer.matchAll(/\[(\d+)\]/g)).every((match) => {
         const cited = Number(match[1]);
         return cited >= 1 && cited <= sources;
+    });
+}
+
+/**
+ * Whether an answer says only what its sources say, sentence by sentence. A valid `[n]` alone proves nothing, so a
+ * sentence that cites sources must share a meaningful word with them, in any of Munin's languages ("dal" matches
+ * "दाल"), and every number it states must appear in them. A sentence that cites nothing may state only numbers found
+ * in some source. When in doubt, not grounded: the caller then shows the plain list of matches instead.
+ */
+export function answerGrounded(answer: string, sources: readonly string[]): boolean {
+    const folded = sources.map((source) => foldText(source));
+    const sentences = answer.split(/(?<=[.!?।])\s+|\n+/u).filter((sentence) => sentence.trim() !== "");
+    return sentences.every((sentence) => {
+        const cited = Array.from(sentence.matchAll(/\[(\d+)\]/gu), (match) => Number(match[1]));
+        const evidence = (cited.length > 0 ? cited.map((index) => folded[index - 1] ?? "") : folded).join("\n");
+        const claim = foldText(sentence.replace(/\[\d+\]/gu, " "));
+        const evidenceNumbers = new Set(numbersIn(evidence));
+        if (numbersIn(claim).some((number) => !evidenceNumbers.has(number))) return false;
+        if (cited.length === 0) return true;
+        const content = keywords(claim);
+        const evidenceWords = new Set(words(evidence));
+        const supported = (word: string): boolean =>
+            evidenceWords.has(word) ||
+            expansions(word).some((term) => (term.includes(" ") ? evidence.includes(term) : evidenceWords.has(term)));
+        return content.length === 0 || content.some(supported);
     });
 }
 

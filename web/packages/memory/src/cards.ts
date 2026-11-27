@@ -137,10 +137,20 @@ export function groundSummary(summary: string, caption: string, language: string
     return shared / content.length >= MIN_SUMMARY_OVERLAP;
 }
 
-/** Whether a translation kept every number of the original. */
+/**
+ * Whether a translation kept the same numeric tokens in order, including signs, fractions and repeated values.
+ * An extra quantity is as untrustworthy as a missing one. This guard does not establish semantic equivalence.
+ */
 export function translationKeepsNumbers(source: string, translated: string): boolean {
-    const kept = new Set(numbersIn(translated));
-    return numbersIn(source).every((number) => kept.has(number));
+    const sequence = (text: string): string[] =>
+        (
+            latinDigits(text)
+                .replace(/−/gu, "-")
+                .match(/[+-]?(?:\p{N}+(?:[.,]\p{N}+)?(?:\s*\/\s*\p{N}+)?|[.,]\p{N}+)/gu) ?? []
+        ).map((number) => number.replace(/\s+/gu, ""));
+    const original = sequence(source);
+    const result = sequence(translated);
+    return original.length === result.length && original.every((number, index) => number === result[index]);
 }
 
 /** Whether every `[n]` an answer cites is one of the `sources` it was given. */

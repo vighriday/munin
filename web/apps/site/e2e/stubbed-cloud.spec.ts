@@ -4,6 +4,8 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { askMunin, expectAccessible, failOnPageErrors, goTo, installFakeOnDeviceModel, startApp } from "./helpers.ts";
 
 const AI_HOST = "firebasevertexai.googleapis.com";
+const DAL_TRANSLATION =
+    "An easy way to make dal tadka.\nIngredients: 1 cup dal, 2 tomatoes, 1 spoon cumin, 4 garlic cloves, 2 spoons ghee, salt.\nMethod:\n1. Cook the dal with turmeric and salt for 3 whistles.\n2. Fry cumin and garlic in ghee until golden.\n3. Add the tomatoes, soften them and mix the tempering into the dal.";
 
 interface CloudLog {
     /** The body of every request to the AI endpoint. */
@@ -22,8 +24,7 @@ function replyFor(body: string): string {
     if (body.includes("translate a short video")) {
         return JSON.stringify({
             sourceLanguage: "hi",
-            englishText:
-                "An easy way to make dal tadka. 1 cup dal, 2 tomatoes, 1 spoon cumin, 4 garlic cloves, 2 spoons ghee, 3 whistles.",
+            englishText: DAL_TRANSLATION,
             notes: null,
         });
     }
@@ -463,7 +464,7 @@ test("the raven takes off while a request is in the air", async ({ page }) => {
             body: geminiBody(
                 JSON.stringify({
                     sourceLanguage: "hi",
-                    englishText: "Done: 1 cup, 2 tomatoes, 1 spoon, 4 cloves, 2 spoons, 3 whistles.",
+                    englishText: `Done: ${DAL_TRANSLATION}`,
                     notes: null,
                 }),
             ),

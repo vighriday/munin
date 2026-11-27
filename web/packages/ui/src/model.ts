@@ -553,7 +553,7 @@ export class AppModel {
             storedSensitivity: sensitivityLevel(reel.sensitivity),
             fallback: () => ({ sourceLanguage: reel.language, englishText: "", notes: null }),
         });
-        // A translation that lost a number would misreport the recipe, so it isn't kept.
+        // Added, missing or changed numeric tokens can misreport the caption, so that draft isn't kept.
         if (outcome.status !== "model" || !translationKeepsNumbers(reel.caption, outcome.value.englishText)) {
             this.notify();
             return "unavailable";

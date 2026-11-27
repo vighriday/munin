@@ -17,7 +17,7 @@ import javax.inject.Inject
  *  1. **Semantic** — vector kNN over embeddings (live; ranks by lexical overlap until EmbeddingGemma
  *     is provisioned on-device, then by meaning — same code).
  *  2. **Lexical** — FTS4 MATCH over the indexed text (live).
- *  3. **Behavioral** — the memories the user engaged with most (attention-ranked; live, query-agnostic).
+ *  3. **Behavioral** — attention-ranked boosts for memories already matched by the query.
  *  4. **Graph** — memories one hop from the top text hits in the Memory Graph. The graph has no edges
  *     until the graph builder runs, so this leg contributes NOTHING today — honestly empty,
  *     not stubbed — and lights up automatically once edges exist.
@@ -43,7 +43,9 @@ class RecallSearch
 
             val semantic = semanticLeg(trimmed, k)
             val lexical = lexicalLeg(trimmed, k)
-            val behavioral = behavioralLeg(k)
+            val queryMatches = (semantic + lexical).toSet()
+            // Attention can boost a match, but cannot make an unrelated memory match an unknown query.
+            val behavioral = behavioralLeg(k).filter { it in queryMatches }
             val graphLeg = graphLeg(semantic + lexical, k)
 
             val fused =
@@ -82,7 +84,8 @@ class RecallSearch
             k: Int,
         ): List<MemoryId> =
             when (val r = vectorIndex.query(query, k)) {
-                is AppResult.Success -> r.data.map { it.id }
+                is AppResult.Success ->
+                    r.data.filter { it.similarity.isFinite() && it.similarity > 0f }.map { it.id }
                 is AppResult.Failure -> emptyList()
             }
 

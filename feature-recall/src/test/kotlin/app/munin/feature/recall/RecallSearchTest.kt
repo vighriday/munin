@@ -259,6 +259,39 @@ class RecallSearchTest {
         }
 
     @Test
+    fun `zero-similarity and attention alone cannot fill an unmatched search`() =
+        runTest {
+            memoriesById["m1"] = memory("m1", "alice")
+            neighbors = listOf(Neighbor(MemoryId("m1"), 0f))
+            behavioralHits = listOf("m1")
+
+            assertThat(search.search("quantum chromodynamics")).isEmpty()
+        }
+
+    @Test
+    fun `attention boosts matched memories without introducing unrelated ones`() =
+        runTest {
+            memoriesById["m1"] = memory("m1", "alice")
+            memoriesById["m2"] = memory("m2", "bob")
+            lexicalHits = listOf("m1")
+            behavioralHits = listOf("m2", "m1")
+
+            val results = search.search("pasta")
+
+            assertThat(results.map { it.memory.id.value }).containsExactly("m1")
+            assertThat(results.single().why.any { it.contains("behavioral") }).isTrue()
+        }
+
+    @Test
+    fun `negative and non-finite semantic similarities are not matches`() =
+        runTest {
+            memoriesById["m1"] = memory("m1", "alice")
+            neighbors = listOf(-0.2f, Float.NaN, Float.POSITIVE_INFINITY).map { Neighbor(MemoryId("m1"), it) }
+
+            assertThat(search.search("pasta")).isEmpty()
+        }
+
+    @Test
     fun `a semantic-index failure degrades to the other legs, never throws`() =
         runTest {
             queryFails = true

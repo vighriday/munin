@@ -156,7 +156,7 @@ How the keys are handled:
 - **The master key** is generated inside the Android Keystore and never leaves it. Munin asks for StrongBox where the phone has it and falls back to the TEE. On a phone without hardware-backed key storage, the key can end up protected only by software. The key works only while the phone is unlocked.
 - **The database key** exists in plaintext only in memory while the database is open, and copies are zeroed after use. When the screen turns off, Munin zeroes its session copy at once. The database connection closes after 15 seconds without a query, which drops decrypted pages from memory. Until then, those pages and SQLCipher's native copy of the key stay in memory. The 15 seconds are counted while the phone is awake, so if it goes to sleep first, they can stay until shortly after it next wakes. Once closed, the connection can't reopen until the phone is unlocked. When you leave the app with capture off, the session copy is zeroed and the connection closes the same way. While capture is running, the connection stays open for as long as queries keep arriving. The database layer keeps one copy of the key so it can reopen the connection on demand.
 - **Copies of the app's files are useless elsewhere.** Android app-data backup is disabled (`allowBackup="false"`). Even if the files were copied to another phone, the database couldn't be opened there, because the key that unwraps it stays in the original phone's Keystore.
-- **Munin's own screens can't be captured.** The app window sets `FLAG_SECURE`, so screenshots, screen recordings and the Recents thumbnail of Munin come out blank.
+- **Munin's own screens can't be captured, unless you allow it.** The app window sets `FLAG_SECURE`, so screenshots, screen recordings and the Recents thumbnail of Munin come out blank. Settings → Security → "Allow screenshots and screen recording" lifts this, for example to film the app. It is off by default, takes effect at once without a restart, and turning it off puts the protection back immediately.
 - **App lock (optional).** You can require a biometric or your screen-lock credential before Munin opens. The unlock is tied to a Keystore key that needs user authentication, and until it succeeds the database key can't be unwrapped. After a lock (screen off, or leaving the app while capture is off) you are asked again.
 
 ## Sensitivity
@@ -196,6 +196,7 @@ Recall and Consumed show your complete record because you asked for it directly.
 | Start or stop capture | Setup console on Home | Nothing is read until you start; after you stop, every event is ignored |
 | Per-app capture | Settings | Switch Instagram Reels or YouTube Shorts off; that app is then never read |
 | Screen reading | Setup console on Home | Off by default; asks for system consent each session |
+| Screen capture of Munin | Settings → Security | Off by default; on allows screenshots and screen recording of Munin's screens |
 | App lock | Settings | Require a biometric or your screen lock to open Munin |
 | Retention | Settings | Keep everything (the default), or delete memories older than 30, 90 or 365 days |
 | Delete a memory | The memory's card | Removes the memory and its dependent data, after you confirm |

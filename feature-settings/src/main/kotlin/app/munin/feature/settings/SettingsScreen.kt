@@ -71,6 +71,7 @@ fun SettingsScreen(
         onGemmaMobileData = viewModel::setGemmaMobileData,
         appLockSupported = appLockSupported,
         onAppLockChange = viewModel::setAppLockEnabled,
+        onScreenCaptureChange = viewModel::setScreenCaptureAllowed,
         onPersonalContextChange = viewModel::setPersonalContextEnabled,
         onAppCaptureChange = viewModel::setAppCaptureEnabled,
         onExport = viewModel::export,
@@ -116,6 +117,7 @@ internal fun SettingsContent(
     onDownloadGemma: () -> Unit = {},
     onCancelGemma: () -> Unit = {},
     onGemmaMobileData: (Boolean) -> Unit = {},
+    onScreenCaptureChange: (Boolean) -> Unit = {},
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.settings_title)) }) }) { padding ->
         LazyColumn(
@@ -209,6 +211,12 @@ internal fun SettingsContent(
                         checked = state.appLockEnabled,
                         enabled = appLockSupported,
                         onCheckedChange = onAppLockChange,
+                    )
+                    SettingRow(
+                        title = stringResource(R.string.settings_screen_capture_title),
+                        description = stringResource(R.string.settings_screen_capture_description),
+                        checked = state.screenCaptureAllowed,
+                        onCheckedChange = onScreenCaptureChange,
                     )
                 }
             }

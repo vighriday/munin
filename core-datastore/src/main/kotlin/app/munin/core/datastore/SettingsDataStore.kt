@@ -43,6 +43,13 @@ class SettingsDataStore
         val appLockEnabled: Flow<Boolean> = dataStore.data.map { it[APP_LOCK_ENABLED] ?: false }
 
         /**
+         * Whether Munin's window may be captured by screenshots and screen recording. **Off by default**:
+         * every screen shows vault content, so the window stays `FLAG_SECURE` unless the user turns this on,
+         * for example to film a demo. A missing value never allows capture.
+         */
+        val screenCaptureAllowed: Flow<Boolean> = dataStore.data.map { it[SCREEN_CAPTURE_ALLOWED] ?: false }
+
+        /**
          * Consent for the on-device PersonalContextApi: whether another on-device surface may
          * query the user's derived-only context. Off by default — the API returns nothing until the
          * user explicitly opts in. Even when on, only derived facts are ever exposed, never raw content.
@@ -100,6 +107,10 @@ class SettingsDataStore
 
         suspend fun setAppLockEnabled(enabled: Boolean) {
             dataStore.edit { it[APP_LOCK_ENABLED] = enabled }
+        }
+
+        suspend fun setScreenCaptureAllowed(allowed: Boolean) {
+            dataStore.edit { it[SCREEN_CAPTURE_ALLOWED] = allowed }
         }
 
         /** Set the retention window in days, or null to keep everything. */
@@ -163,6 +174,7 @@ class SettingsDataStore
             val ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
             val DISABLED_SOURCE_APPS = stringSetPreferencesKey("disabled_source_apps")
             val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
+            val SCREEN_CAPTURE_ALLOWED = booleanPreferencesKey("screen_capture_allowed")
             val PERSONAL_CONTEXT_EXPORT_ENABLED = booleanPreferencesKey("personal_context_export_enabled")
             val RETENTION_DAYS = intPreferencesKey("retention_days")
             val PRIVACY_MODE = stringPreferencesKey("privacy_mode")

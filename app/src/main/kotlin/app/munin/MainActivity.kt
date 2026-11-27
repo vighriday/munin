@@ -21,6 +21,7 @@ import app.munin.core.common.MuninLogger
 import app.munin.core.crypto.AppLockController
 import app.munin.core.crypto.AppLockState
 import app.munin.core.crypto.VaultRecovery
+import app.munin.core.datastore.SettingsDataStore
 import app.munin.core.ui.theme.MuninTheme
 import app.munin.core.ui.window.LocalWindowSize
 import app.munin.core.ui.window.currentWindowSize
@@ -33,6 +34,7 @@ import app.munin.security.LockedScreen
 import app.munin.vault.VaultCheck
 import app.munin.vault.VaultHealth
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -52,6 +54,8 @@ class MainActivity : FragmentActivity() {
 
     @Inject lateinit var vaultRecovery: VaultRecovery
 
+    @Inject lateinit var settings: SettingsDataStore
+
     private val biometricGate by lazy { BiometricGate(appLockState, logger) }
 
     // Drives the lock gate in Compose. True = vault content may render. Reset on resume so returning
@@ -69,13 +73,15 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // Every screen in this single-activity app renders vault content (memories, reels,
-        // attention signals), so the window is FLAG_SECURE for its whole lifetime: no
-        // screenshots, no screen-recording, and a blank Recents thumbnail. This is the
-        // control against over-the-shoulder + screen-capture exfiltration.
+        // attention signals), so the window starts FLAG_SECURE: no screenshots, no
+        // screen-recording, and a blank Recents thumbnail. This is the control against
+        // over-the-shoulder + screen-capture exfiltration. It is set before anything is drawn, so
+        // the first frame is protected even before the setting below has been read.
         window.setFlags(
             WindowManager.LayoutParams.FLAG_SECURE,
             WindowManager.LayoutParams.FLAG_SECURE,
         )
+        followScreenCaptureSetting()
         ensureNotificationPermission()
         setContent {
             MuninTheme {
@@ -128,6 +134,26 @@ class MainActivity : FragmentActivity() {
         } else {
             unlocked = true
             checkVault()
+        }
+    }
+
+    /**
+     * Lifts FLAG_SECURE only while the user's "Allow screenshots and screen recording" setting is on,
+     * and puts it back the moment it is turned off. Applied live to the open window, so the change
+     * needs no restart.
+     */
+    private fun followScreenCaptureSetting() {
+        lifecycleScope.launch {
+            settings.screenCaptureAllowed.distinctUntilChanged().collect { allowed ->
+                if (allowed) {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.setFlags(
+                        WindowManager.LayoutParams.FLAG_SECURE,
+                        WindowManager.LayoutParams.FLAG_SECURE,
+                    )
+                }
+            }
         }
     }
 

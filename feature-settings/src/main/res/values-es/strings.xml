@@ -26,6 +26,8 @@
     <string name="settings_app_lock_title">Requerir desbloqueo para abrir Munin</string>
     <string name="settings_app_lock_available">Se necesita tu huella, tu cara o el PIN del dispositivo antes de poder descifrar tus recuerdos. La clave permanece bloqueada hasta que te autentiques.</string>
     <string name="settings_app_lock_unavailable">No disponible: este dispositivo no tiene huella, desbloqueo facial ni bloqueo de pantalla configurado. Añade un bloqueo de pantalla en los ajustes del sistema para usar esta opción.</string>
+    <string name="settings_screen_capture_title">Permitir capturas y grabación de pantalla</string>
+    <string name="settings_screen_capture_description">Desactivado de forma predeterminada, así nada puede capturar las pantallas de Munin y Recientes muestra una vista previa en blanco. Actívalo solo mientras necesites grabar o capturar la app y luego vuelve a desactivarlo. El cambio es inmediato.</string>
 
     <string name="settings_sharing_title">Compartir con otras aplicaciones de este teléfono</string>
     <string name="settings_personal_context_title">Permitir que otras aplicaciones del dispositivo consulten tu contexto</string>

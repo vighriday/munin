@@ -28,6 +28,8 @@
     <string name="settings_app_lock_title">Require unlock to open Munin</string>
     <string name="settings_app_lock_available">Your fingerprint, face, or device PIN is needed before your memories can be decrypted. The key stays locked until you authenticate.</string>
     <string name="settings_app_lock_unavailable">Unavailable — this device has no fingerprint, face unlock, or screen lock set up. Add a screen lock in system settings to use this.</string>
+    <string name="settings_screen_capture_title">Allow screenshots and screen recording</string>
+    <string name="settings_screen_capture_description">Off by default, so nothing can capture Munin\'s screens and Recents shows a blank preview. Turn it on only while you need to film or capture the app, then turn it off again. It takes effect immediately.</string>
 
     <!-- On-device sharing -->
     <string name="settings_sharing_title">Sharing with other apps on this phone</string>

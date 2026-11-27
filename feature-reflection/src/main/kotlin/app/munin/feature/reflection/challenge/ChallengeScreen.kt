@@ -1,5 +1,24 @@
 package app.munin.feature.reflection.challenge
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.BorderStroke
+import app.munin.core.ui.theme.MuninShape
+import app.munin.core.ui.component.Panel
+import app.munin.core.ui.component.MuninTopBar
+import app.munin.core.ui.component.SecondaryButton
+import app.munin.core.ui.component.PrimaryButton
+import app.munin.core.ui.component.QuietButton
+import app.munin.core.ui.theme.MuninTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,17 +59,21 @@ fun ChallengeScreen(
     ChallengeContent(state, viewModel::onAnswer, viewModel::next, onOpenSource)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ChallengeContent(
+internal fun ChallengeContent(
     state: ChallengeUiState,
     onAnswer: (Int) -> Unit,
     onNext: () -> Unit,
     onOpenSource: (String) -> Unit,
 ) {
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.challenge_title)) }) }) { padding ->
+    Scaffold(topBar = { MuninTopBar(stringResource(R.string.challenge_title)) }) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when {
@@ -60,10 +83,11 @@ private fun ChallengeContent(
                 state.finished ->
                     Text(
                         stringResource(R.string.challenge_score, state.score, state.questions.size),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.displaySmall,
                     )
                 else -> {
                     val q = state.current!!
+                    Progress(state.currentIndex, state.questions.size)
                     Text(
                         stringResource(
                             R.string.challenge_question_progress,
@@ -71,27 +95,29 @@ private fun ChallengeContent(
                             state.questions.size,
                         ),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MuninTheme.colors.inkFaint,
                     )
-                    Text(q.prompt, style = MaterialTheme.typography.titleMedium)
+                    Text(q.prompt, style = MaterialTheme.typography.headlineMedium)
                     // Names what worded the question: a model on this phone, or Munin's rules.
                     ProvenanceChip(AiOutputSource(q.phrasedBy, q.phrasedByModel, reasons = q.phrasingReasons))
                     val chosen = state.answeredCurrent
                     q.options.forEachIndexed { i, option ->
                         val revealed = chosen != null
-                        OutlinedButton(
-                            onClick = { onAnswer(i) },
-                            enabled = !revealed,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
+                        val outcome =
+                            when {
+                                !revealed -> Outcome.OPEN
+                                i == q.correctIndex -> Outcome.RIGHT
+                                i == chosen -> Outcome.WRONG
+                                else -> Outcome.OTHER
+                            }
+                        OptionRow(onClick = { onAnswer(i) }, outcome = outcome) {
                             val marker =
-                                when {
-                                    !revealed -> ""
-                                    i == q.correctIndex -> "  ✓"
-                                    i == chosen -> "  ✗"
+                                when (outcome) {
+                                    Outcome.RIGHT -> "  ✓"
+                                    Outcome.WRONG -> "  ✗"
                                     else -> ""
                                 }
-                            Text(option + marker)
+                            Text(option + marker, style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                     if (chosen != null) {
@@ -104,14 +130,14 @@ private fun ChallengeContent(
                             } else {
                                 stringResource(R.string.challenge_incorrect, q.options[q.correctIndex])
                             },
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (correct) MuninTheme.colors.ink else MuninTheme.colors.danger,
                         )
-                        TextButton(
+                        QuietButton(
                             onClick = { onOpenSource(q.sourceMemoryId.value) },
                         ) { Text(stringResource(R.string.challenge_see_source)) }
                         if (state.currentIndex < state.questions.lastIndex) {
-                            Button(onClick = onNext) { Text(stringResource(R.string.challenge_next)) }
+                            PrimaryButton(onClick = onNext) { Text(stringResource(R.string.challenge_next)) }
                         }
                     }
                 }
@@ -122,12 +148,65 @@ private fun ChallengeContent(
 
 @Composable
 private fun Hint(text: String) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Panel {
         Text(
             text = text,
-            modifier = Modifier.padding(16.dp),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MuninTheme.colors.inkSoft,
         )
+    }
+}
+
+/** Where an option stands once the question is answered. */
+private enum class Outcome { OPEN, RIGHT, WRONG, OTHER }
+
+/**
+ * One answer, a framed row. Before an answer every row is a button; after, the right one is inked
+ * in and a wrong pick is marked in the danger color, and none can be pressed again.
+ */
+@Composable
+private fun OptionRow(
+    onClick: () -> Unit,
+    outcome: Outcome,
+    content: @Composable () -> Unit,
+) {
+    val colors = MuninTheme.colors
+    val (fill, frame, width) =
+        when (outcome) {
+            Outcome.OPEN -> Triple(colors.surface, colors.lineStrong, 1.dp)
+            Outcome.RIGHT -> Triple(colors.well, colors.ink, 2.dp)
+            Outcome.WRONG -> Triple(colors.dangerWash, colors.danger, 1.dp)
+            Outcome.OTHER -> Triple(colors.surface, colors.line, 1.dp)
+        }
+    Surface(
+        onClick = onClick,
+        enabled = outcome == Outcome.OPEN,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics { role = Role.Button },
+        shape = MuninShape.control,
+        color = fill,
+        contentColor = if (outcome == Outcome.WRONG) colors.danger else colors.ink,
+        border = BorderStroke(width, frame),
+    ) {
+        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) { content() }
+    }
+}
+
+/** Steps through the challenge: answered in ink, the current one faint, the rest a hairline. */
+@Composable
+private fun Progress(
+    current: Int,
+    total: Int,
+) {
+    val colors = MuninTheme.colors
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+        repeat(total) { i ->
+            val tone =
+                when {
+                    i < current -> colors.ink
+                    i == current -> colors.inkFaint
+                    else -> colors.line
+                }
+            Box(Modifier.weight(1f).height(3.dp).background(tone))
+        }
     }
 }

@@ -1,5 +1,10 @@
 package app.munin.feature.knowledge.revisit
 
+import app.munin.core.ui.component.Hairline
+import app.munin.core.ui.component.MuninTopBar
+import app.munin.core.ui.component.SecondaryButton
+import app.munin.core.ui.component.QuietButton
+import app.munin.core.ui.theme.MuninTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,7 +57,6 @@ fun RevisitScreen(
 }
 
 /** State-hoisted body. `internal` so the accessibility tests can drive it without a ViewModel. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RevisitContent(
     state: RevisitUiState,
@@ -60,16 +64,13 @@ internal fun RevisitContent(
     onReviewed: (MemoryId) -> Unit,
     onDismiss: (MemoryId) -> Unit,
 ) {
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.revisit_title)) }) }) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+    Scaffold(topBar = { MuninTopBar(stringResource(R.string.revisit_title)) }) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(start = 20.dp, end = 20.dp, top = 8.dp)) {
             when {
                 state.loading -> Hint(stringResource(R.string.revisit_loading))
                 state.isEmpty -> Hint(stringResource(R.string.revisit_empty))
                 else ->
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.testTag(REVISIT_LIST_TAG),
-                    ) {
+                    LazyColumn(modifier = Modifier.testTag(REVISIT_LIST_TAG)) {
                         items(state.items, key = { it.memoryId.value }) { item ->
                             RevisitRow(
                                 item = item,
@@ -91,23 +92,23 @@ private fun RevisitRow(
     onReviewed: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(top = 14.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(item.title, style = MaterialTheme.typography.titleMedium)
             item.creator?.let {
                 // Format resource rather than Kotlin concatenation, so RTL layouts can place the "@".
                 Text(
                     text = stringResource(R.string.knowledge_handle, it),
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MuninTheme.colors.inkFaint,
                 )
             }
             Text(
                 item.reason,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MuninTheme.colors.inkSoft,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
                 // Every button names the item it acts on.
                 //
                 // Three identically-labelled buttons per row means a screen reader recites "Open,
@@ -133,6 +134,7 @@ private fun RevisitRow(
                 )
             }
         }
+        Hairline()
     }
 }
 
@@ -146,9 +148,9 @@ private fun ActionButton(
 ) {
     val modifier = Modifier.semantics { contentDescription = spoken }
     if (outlined) {
-        OutlinedButton(onClick = onClick, modifier = modifier) { Text(label) }
+        SecondaryButton(onClick = onClick, modifier = modifier) { Text(label) }
     } else {
-        TextButton(onClick = onClick, modifier = modifier) { Text(label) }
+        QuietButton(onClick = onClick, modifier = modifier) { Text(label) }
     }
 }
 
@@ -157,7 +159,7 @@ private fun Hint(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MuninTheme.colors.inkSoft,
         modifier = Modifier.testTag(REVISIT_STATUS_TAG),
     )
 }

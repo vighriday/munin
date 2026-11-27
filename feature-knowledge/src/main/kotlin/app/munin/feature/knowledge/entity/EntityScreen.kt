@@ -1,5 +1,7 @@
 package app.munin.feature.knowledge.entity
 
+import app.munin.core.ui.component.MuninTopBar
+import app.munin.core.ui.theme.MuninTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,17 +41,16 @@ fun EntityScreen(
     EntityContent(state, onOpenCard)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EntityContent(
     state: EntityUiState,
     onOpenCard: (String) -> Unit,
 ) {
     val title = state.page?.label?.takeIf { it.isNotBlank() } ?: "Entity"
-    Scaffold(topBar = { TopAppBar(title = { Text(title) }) }) { padding ->
+    Scaffold(topBar = { MuninTopBar(title) }) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).padding(start = 20.dp, end = 20.dp, top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             when {
                 state.loading -> Hint(stringResource(R.string.knowledge_loading))
@@ -67,14 +68,13 @@ private fun EntityBody(
 ) {
     Text(
         text = page.label.takeIf { it.isNotBlank() } ?: "Entity",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
+        style = MaterialTheme.typography.headlineMedium,
     )
     if (page.memories.isEmpty()) {
         // Honest deferral (📝): typed entity fields land with a real entity table in a later phase.
         Hint(stringResource(R.string.entity_pending))
     } else {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn {
             items(page.memories, key = { it.id.value }) { memory ->
                 MemoryRow(memory = memory, onClick = { onOpenCard(memory.id.value) })
             }
@@ -86,8 +86,8 @@ private fun EntityBody(
 private fun Hint(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MuninTheme.colors.inkSoft,
         modifier = Modifier.fillMaxWidth(),
     )
 }

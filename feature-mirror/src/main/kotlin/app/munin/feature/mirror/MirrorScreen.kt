@@ -1,5 +1,10 @@
 package app.munin.feature.mirror
 
+import androidx.compose.ui.Alignment
+import app.munin.core.ui.component.Hairline
+import androidx.compose.foundation.layout.PaddingValues
+import app.munin.core.ui.component.MuninTopBar
+import app.munin.core.ui.theme.MuninTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,11 +48,10 @@ fun MirrorScreen(viewModel: MirrorViewModel = hiltViewModel()) {
 }
 
 /** State-hoisted body. `internal` so the accessibility tests can drive every state. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MirrorContent(state: MirrorUiState) {
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.mirror_title)) }) }) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+    Scaffold(topBar = { MuninTopBar(stringResource(R.string.mirror_title)) }) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(start = 20.dp, end = 20.dp, top = 8.dp)) {
             when (state) {
                 MirrorUiState.Loading -> Hint(stringResource(R.string.mirror_loading))
                 MirrorUiState.Empty -> Hint(stringResource(R.string.mirror_empty))
@@ -60,7 +64,8 @@ internal fun MirrorContent(state: MirrorUiState) {
 @Composable
 private fun ReportBody(report: MirrorReport) {
     LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(28.dp),
+        contentPadding = PaddingValues(bottom = 40.dp),
         // Lets the accessibility tests reach a metric card the way a user would; a lazy list does
         // not compose what is off screen, so the later cards cannot otherwise be asserted at all.
         modifier = Modifier.testTag(MIRROR_LIST_TAG),
@@ -153,8 +158,8 @@ private fun ReportBody(report: MirrorReport) {
                 // (not yet running). Shown truthfully rather than faked.
                 Text(
                     text = stringResource(R.string.mirror_topics_unavailable),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MuninTheme.colors.inkFaint,
                 )
             }
         }
@@ -166,21 +171,17 @@ private fun MetricCard(
     title: String,
     content: @Composable () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                // A real heading, so a screen reader can jump between metric groups instead of
-                // wading through every stat in order.
-                modifier = Modifier.semantics { heading() },
-            )
-            content()
-        }
+    // A ruled section rather than a card: the numbers carry the page, the frame would only compete.
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Hairline()
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            // A real heading, so a screen reader can jump between metric groups instead of
+            // wading through every stat in order.
+            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp).semantics { heading() },
+        )
+        content()
     }
 }
 
@@ -209,10 +210,20 @@ private fun Stat(
             Modifier
                 .fillMaxWidth()
                 .semantics(mergeDescendants = true) { contentDescription = spoken },
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+        Text(
+            label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MuninTheme.colors.inkSoft,
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+            color = MuninTheme.colors.ink,
+        )
     }
 }
 
@@ -220,8 +231,8 @@ private fun Stat(
 private fun Hint(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MuninTheme.colors.inkSoft,
     )
 }
 

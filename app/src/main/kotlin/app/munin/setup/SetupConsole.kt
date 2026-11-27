@@ -1,5 +1,10 @@
 package app.munin.setup
 
+import app.munin.core.ui.component.Hairline
+import app.munin.core.ui.component.Panel
+import app.munin.core.ui.component.PrimaryButton
+import app.munin.core.ui.component.QuietButton
+import app.munin.core.ui.theme.MuninTheme
 import android.content.Intent
 import android.provider.Settings
 import android.text.format.DateFormat
@@ -190,85 +195,80 @@ internal fun SetupConsoleContent(
     onStopVisual: () -> Unit,
     onDismissOutcome: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Headline(plan)
+    Panel(modifier = Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Headline(plan)
 
-            // The scope promise, carried over from the capture bar this console replaced. It is
-            // shown unconditionally and never behind a tap: it is the claim the whole privacy model
-            // rests on, and a user should meet it on the same screen that turns capture on.
+        // The scope promise, carried over from the capture bar this console replaced. It is
+        // shown unconditionally and never behind a tap: it is the claim the whole privacy model
+        // rests on, and a user should meet it on the same screen that turns capture on.
+        Text(
+            text = stringResource(R.string.setup_scope_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MuninTheme.colors.inkSoft,
+        )
+
+        // What screen reading actually does, shown while it is offered rather than after —
+        // consent to read pixels should be informed before the system dialog appears.
+        if (SetupStage.VISUAL_CAPTURE in plan.actionable) {
             Text(
-                text = stringResource(R.string.setup_scope_note),
+                text = stringResource(R.string.setup_visual_note),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MuninTheme.colors.inkSoft,
             )
-
-            // What screen reading actually does, shown while it is offered rather than after —
-            // consent to read pixels should be informed before the system dialog appears.
-            if (SetupStage.VISUAL_CAPTURE in plan.actionable) {
-                Text(
-                    text = stringResource(R.string.setup_visual_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            // The recommended next action. An install in flight does NOT suppress this: the busy
-            // stage is already excluded from `next`, and blanking the whole console mid-install
-            // stranded a user whose capture had stopped with no way to restart it.
-            plan.next?.let { stage ->
-                Button(onClick = { onAction(stage) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(stage.actionRes()))
-                }
-            }
-
-            outcomeMessage?.let {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // Weighted: without it a long outcome sentence takes the whole row under
-                    // SpaceBetween and squeezes Dismiss to nothing.
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = onDismissOutcome) {
-                        Text(stringResource(R.string.setup_action_dismiss))
-                    }
-                }
-            }
-
-            HorizontalDivider()
-
-            plan.steps.forEach { StepRow(step = it, onAction = onAction) }
-
-            if (plan.isCapturing) {
-                // A Column, not a Row: the Spanish labels ("Detener la lectura de pantalla") overflow
-                // a phone card side by side.
-                Column {
-                    TextButton(onClick = onStopCapture) {
-                        Text(stringResource(R.string.setup_action_stop_capture))
-                    }
-                    // Offered whenever capture runs, not only when a projection is confirmed live.
-                    // PixelCaptureService can be started and then fail to obtain a usable projection,
-                    // which left a foreground service running with no control to stop it. Stopping is
-                    // idempotent, so offering it when nothing is running costs nothing.
-                    TextButton(onClick = onStopVisual) {
-                        Text(stringResource(R.string.setup_action_stop_visual))
-                    }
-                }
-            }
-
-            HorizontalDivider()
-
-            ActivityLog(activity)
         }
+
+        // The recommended next action. An install in flight does NOT suppress this: the busy
+        // stage is already excluded from `next`, and blanking the whole console mid-install
+        // stranded a user whose capture had stopped with no way to restart it.
+        plan.next?.let { stage ->
+            PrimaryButton(onClick = { onAction(stage) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(stage.actionRes()))
+            }
+        }
+
+        outcomeMessage?.let {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Weighted: without it a long outcome sentence takes the whole row under
+                // SpaceBetween and squeezes Dismiss to nothing.
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                QuietButton(onClick = onDismissOutcome) {
+                    Text(stringResource(R.string.setup_action_dismiss))
+                }
+            }
+        }
+
+        Hairline()
+
+        plan.steps.forEach { StepRow(step = it, onAction = onAction) }
+
+        if (plan.isCapturing) {
+            // A Column, not a Row: the Spanish labels ("Detener la lectura de pantalla") overflow
+            // a phone card side by side.
+            Column {
+                QuietButton(onClick = onStopCapture) {
+                    Text(stringResource(R.string.setup_action_stop_capture))
+                }
+                // Offered whenever capture runs, not only when a projection is confirmed live.
+                // PixelCaptureService can be started and then fail to obtain a usable projection,
+                // which left a foreground service running with no control to stop it. Stopping is
+                // idempotent, so offering it when nothing is running costs nothing.
+                QuietButton(onClick = onStopVisual) {
+                    Text(stringResource(R.string.setup_action_stop_visual))
+                }
+            }
+        }
+
+        Hairline()
+
+        ActivityLog(activity)
     }
 }
 
@@ -285,8 +285,7 @@ private fun Headline(plan: SetupPlan) {
                         else -> R.string.setup_headline_capturing
                     },
                 ),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() },
         )
         val remaining = plan.optionalRemaining
@@ -300,6 +299,7 @@ private fun Headline(plan: SetupPlan) {
                     else -> stringResource(R.string.setup_subtitle_everything_on)
                 },
             style = MaterialTheme.typography.bodyMedium,
+            color = MuninTheme.colors.inkSoft,
         )
     }
 }
@@ -331,7 +331,7 @@ private fun StepRow(
                     },
                 )
                 .semantics(mergeDescendants = true) { stateDescription = stateLabel }
-                .padding(vertical = 4.dp),
+                .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -340,29 +340,33 @@ private fun StepRow(
             style = MaterialTheme.typography.bodyMedium,
             color =
                 when (step.state) {
-                    StageState.DONE -> MaterialTheme.colorScheme.primary
-                    StageState.ACTION_NEEDED -> MaterialTheme.colorScheme.onSurface
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    StageState.DONE -> MuninTheme.colors.ink
+                    StageState.ACTION_NEEDED -> MuninTheme.colors.ink
+                    else -> MuninTheme.colors.inkFaint
                 },
             // Decorative: the state it stands for is already announced as the row's
             // stateDescription, so leaving it in the tree makes TalkBack read a bullet character.
             modifier = Modifier.clearAndSetSemantics { },
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text = title, style = MaterialTheme.typography.bodyMedium)
+            Text(text = title, style = MaterialTheme.typography.titleSmall)
             Text(
                 text = stateLabel,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MuninTheme.colors.inkSoft,
             )
         }
         if (step.state == StageState.IN_PROGRESS) {
-            LinearProgressIndicator(modifier = Modifier.weight(1f))
+            LinearProgressIndicator(
+                modifier = Modifier.weight(1f).padding(top = 10.dp),
+                color = MuninTheme.colors.ink,
+                trackColor = MuninTheme.colors.line,
+            )
         } else if (step.isActionable) {
             Text(
                 text = stringResource(R.string.setup_row_action),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                color = MuninTheme.colors.ink,
             )
         }
     }
@@ -377,14 +381,14 @@ private fun ActivityLog(activity: List<AuditRecord>) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = stringResource(R.string.setup_activity_title),
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.semantics { heading() },
         )
         if (activity.isEmpty()) {
             Text(
                 text = stringResource(R.string.setup_activity_empty),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MuninTheme.colors.inkSoft,
             )
             return@Column
         }
@@ -411,9 +415,9 @@ private fun ActivityLog(activity: List<AuditRecord>) {
                 style = MaterialTheme.typography.bodySmall,
                 color =
                     if (isProblem) {
-                        MaterialTheme.colorScheme.error
+                        MuninTheme.colors.danger
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                        MuninTheme.colors.inkSoft
                     },
             )
         }

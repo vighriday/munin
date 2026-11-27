@@ -1,5 +1,6 @@
 package app.munin.feature.observability
 
+import app.munin.core.ui.component.Panel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -37,57 +38,52 @@ import app.munin.observability.action.DiscoveredControl
  */
 @Composable
 internal fun ActionInventoryCard(inventory: ActionInventory) {
-    Card(shape = RoundedCornerShape(10.dp), modifier = Modifier.testTag(ACTIONS_TAG)) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.god_view_actions_disclaimer),
-                style = MaterialTheme.typography.bodySmall,
-            )
+    Panel(modifier = Modifier.testTag(ACTIONS_TAG), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = stringResource(R.string.god_view_actions_disclaimer),
+            style = MaterialTheme.typography.bodySmall,
+        )
 
-            // A local val, so the null check smart-casts: `deniedReason` lives in :observability, and
-            // Kotlin will not smart-cast a public property declared in another module.
-            val denied = inventory.deniedReason
-            when {
-                // Three distinct empty states, because they are three different facts and a panel that
-                // rendered them identically would be lying about at least two of them.
-                inventory.neverObserved ->
-                    Body(stringResource(R.string.god_view_actions_never_observed))
+        // A local val, so the null check smart-casts: `deniedReason` lives in :observability, and
+        // Kotlin will not smart-cast a public property declared in another module.
+        val denied = inventory.deniedReason
+        when {
+            // Three distinct empty states, because they are three different facts and a panel that
+            // rendered them identically would be lying about at least two of them.
+            inventory.neverObserved ->
+                Body(stringResource(R.string.god_view_actions_never_observed))
 
-                denied != null ->
-                    Body(stringResource(R.string.god_view_actions_denied, denied))
+            denied != null ->
+                Body(stringResource(R.string.god_view_actions_denied, denied))
 
-                inventory.isEmpty ->
-                    Body(stringResource(R.string.god_view_actions_none_found))
+            inventory.isEmpty ->
+                Body(stringResource(R.string.god_view_actions_none_found))
 
-                else -> inventory.controls.forEach { ControlRow(it) }
-            }
+            else -> inventory.controls.forEach { ControlRow(it) }
+        }
 
-            // The scan count is what stops a short list reading as a failed walk.
+        // The scan count is what stops a short list reading as a failed walk.
+        Text(
+            text =
+                pluralStringResource(
+                    R.plurals.god_view_actions_scanned,
+                    inventory.nodesScanned,
+                    inventory.nodesScanned,
+                ),
+            style = MaterialTheme.typography.labelSmall,
+        )
+        if (inventory.unaddressable > 0) {
+            // Never silently truncated: dropping these would turn "11 actionable nodes, 3 you can
+            // aim at" into "Instagram exposes 3 things", which is a different and wrong claim.
             Text(
                 text =
                     pluralStringResource(
-                        R.plurals.god_view_actions_scanned,
-                        inventory.nodesScanned,
-                        inventory.nodesScanned,
+                        R.plurals.god_view_actions_unaddressable,
+                        inventory.unaddressable,
+                        inventory.unaddressable,
                     ),
                 style = MaterialTheme.typography.labelSmall,
             )
-            if (inventory.unaddressable > 0) {
-                // Never silently truncated: dropping these would turn "11 actionable nodes, 3 you can
-                // aim at" into "Instagram exposes 3 things", which is a different and wrong claim.
-                Text(
-                    text =
-                        pluralStringResource(
-                            R.plurals.god_view_actions_unaddressable,
-                            inventory.unaddressable,
-                            inventory.unaddressable,
-                        ),
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
         }
     }
 }
@@ -110,7 +106,6 @@ private fun ControlRow(control: DiscoveredControl) {
             // The durable, non-personal handle. Untranslated like every other machine token here.
             text = control.viewId ?: stringResource(R.string.god_view_actions_no_id),
             style = MaterialTheme.typography.labelSmall,
-            fontFamily = FontFamily.Monospace,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -129,7 +124,6 @@ private fun ControlRow(control: DiscoveredControl) {
                 Text(
                     text = action.name,
                     style = MaterialTheme.typography.labelSmall,
-                    fontFamily = FontFamily.Monospace,
                 )
             }
         }

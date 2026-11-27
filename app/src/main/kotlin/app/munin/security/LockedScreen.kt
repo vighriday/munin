@@ -1,5 +1,7 @@
 package app.munin.security
 
+import app.munin.core.ui.component.PrimaryButton
+import app.munin.core.ui.theme.MuninTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,7 +34,7 @@ fun LockedScreen(
     ) {
         Text(
             text = stringResource(R.string.lock_title),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center,
         )
         Text(
@@ -41,12 +43,12 @@ fun LockedScreen(
                     if (canAuthenticate) R.string.lock_body_can_unlock else R.string.lock_body_no_credential,
                 ),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MuninTheme.colors.inkSoft,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 12.dp, bottom = 24.dp),
         )
         if (canAuthenticate) {
-            Button(onClick = onUnlockClick) { Text(stringResource(R.string.lock_action_unlock)) }
+            PrimaryButton(onClick = onUnlockClick) { Text(stringResource(R.string.lock_action_unlock)) }
         }
     }
 }

@@ -1,5 +1,10 @@
 package app.munin.feature.settings
 
+import app.munin.core.ui.component.muninFieldColors
+import app.munin.core.ui.theme.MuninShape
+import app.munin.core.ui.component.SecondaryButton
+import app.munin.core.ui.component.PrimaryButton
+import app.munin.core.ui.theme.MuninTheme
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -89,16 +94,18 @@ internal fun BackupCard(
             supportingText = { Text(stringResource(R.string.backup_passphrase_hint, MIN_PASSPHRASE)) },
             enabled = !state.busy,
             modifier = Modifier.fillMaxWidth(),
+            shape = MuninShape.control,
+            colors = muninFieldColors(),
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
+            PrimaryButton(
                 onClick = { createFile.launch(DEFAULT_FILE_NAME) },
                 enabled = !state.busy && passphrase.length >= MIN_PASSPHRASE,
             ) {
                 Text(stringResource(R.string.backup_action_export))
             }
-            OutlinedButton(
+            SecondaryButton(
                 onClick = { openFile.launch(arrayOf("*/*")) },
                 enabled = !state.busy && passphrase.isNotEmpty(),
             ) {
@@ -109,7 +116,11 @@ internal fun BackupCard(
         Body(stringResource(R.string.backup_merge_note))
 
         if (state.busy) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = MuninTheme.colors.ink,
+                trackColor = MuninTheme.colors.line,
+            )
             Body(stringResource(R.string.backup_working))
         }
 
@@ -119,9 +130,9 @@ internal fun BackupCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color =
                     if (state.isError) {
-                        MaterialTheme.colorScheme.error
+                        MuninTheme.colors.danger
                     } else {
-                        MaterialTheme.colorScheme.onSurface
+                        MuninTheme.colors.ink
                     },
             )
         }

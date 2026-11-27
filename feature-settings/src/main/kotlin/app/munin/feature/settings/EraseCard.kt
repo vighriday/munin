@@ -1,5 +1,9 @@
 package app.munin.feature.settings
 
+import app.munin.core.ui.component.DangerButton
+import app.munin.core.ui.component.SecondaryButton
+import app.munin.core.ui.component.QuietButton
+import app.munin.core.ui.theme.MuninTheme
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
@@ -32,7 +36,7 @@ internal fun EraseCard(
     SettingsCard(stringResource(R.string.erase_title)) {
         Body(stringResource(R.string.erase_body))
 
-        OutlinedButton(
+        DangerButton(
             onClick = onRequest,
             enabled = !state.busy,
             modifier = Modifier.testTag(ERASE_ACTION_TAG),
@@ -41,7 +45,11 @@ internal fun EraseCard(
         }
 
         if (state.busy) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = MuninTheme.colors.ink,
+                trackColor = MuninTheme.colors.line,
+            )
             Body(stringResource(R.string.erase_working))
         }
 
@@ -57,7 +65,7 @@ internal fun EraseCard(
             Text(
                 text = stringResource(R.string.erase_failed),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
+                color = MuninTheme.colors.danger,
                 modifier = Modifier.testTag(ERASE_ERROR_TAG),
             )
         }
@@ -84,12 +92,12 @@ internal fun EraseConfirmationDialog(
         title = { Text(stringResource(R.string.erase_confirm_title)) },
         text = { Text(stringResource(R.string.erase_confirm_body)) },
         confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.testTag(ERASE_CONFIRM_TAG)) {
+            DangerButton(onClick = onConfirm, modifier = Modifier.testTag(ERASE_CONFIRM_TAG)) {
                 Text(stringResource(R.string.erase_confirm_action))
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancel, modifier = Modifier.testTag(ERASE_CANCEL_TAG)) {
+            QuietButton(onClick = onCancel, modifier = Modifier.testTag(ERASE_CANCEL_TAG)) {
                 Text(stringResource(R.string.erase_cancel))
             }
         },

@@ -1,5 +1,10 @@
 package app.munin.feature.recall
 
+import app.munin.core.ui.component.muninFieldColors
+import app.munin.core.ui.theme.MuninShape
+import app.munin.core.ui.component.ListRow
+import app.munin.core.ui.component.MuninTopBar
+import app.munin.core.ui.theme.MuninTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,17 +50,16 @@ fun RecallScreen(
 }
 
 /** State-hoisted body. `internal` so the accessibility tests can drive every status. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RecallContent(
     state: RecallUiState,
     onQueryChange: (String) -> Unit,
     onOpenCard: (String) -> Unit = {},
 ) {
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.recall_title)) }) }) { padding ->
+    Scaffold(topBar = { MuninTopBar(stringResource(R.string.recall_title)) }) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).padding(start = 20.dp, end = 20.dp, top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             OutlinedTextField(
                 value = state.query,
@@ -63,6 +67,9 @@ internal fun RecallContent(
                 modifier = Modifier.fillMaxWidth().testTag(RECALL_QUERY_TAG),
                 label = { Text(stringResource(R.string.recall_search_label)) },
                 singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge,
+                shape = MuninShape.control,
+                colors = muninFieldColors(),
             )
 
             // ONE status line for every state, including success.
@@ -90,10 +97,7 @@ internal fun RecallContent(
             )
 
             if (state.status == RecallUiState.Status.Results) {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.testTag(RECALL_RESULTS_TAG),
-                ) {
+                LazyColumn(modifier = Modifier.testTag(RECALL_RESULTS_TAG)) {
                     items(state.results, key = { it.memory.id.value }) { ResultRow(it, onOpenCard) }
                 }
             }
@@ -118,30 +122,21 @@ private fun ResultRow(
             stringResource(R.string.recall_result_description, title, reasons.joinToString(", "))
         }
 
-    Card(
+    ListRow(
         onClick = { onOpenCard(hit.memory.id.value) },
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .semantics(mergeDescendants = true) { contentDescription = description },
+        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description },
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = reasons.joinToString(" · "),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = reasons.joinToString(" · "),
+            style = MaterialTheme.typography.labelMedium,
+            color = MuninTheme.colors.inkFaint,
+        )
     }
 }
 
@@ -159,8 +154,8 @@ private fun titleOf(hit: RankedMemory): String? {
 private fun Status(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MuninTheme.colors.inkSoft,
         modifier =
             Modifier
                 .testTag(RECALL_STATUS_TAG)

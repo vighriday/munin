@@ -1,5 +1,9 @@
 package app.munin.diagnostic
 
+import app.munin.core.ui.component.Panel
+import app.munin.core.ui.component.PanelTone
+import app.munin.core.ui.component.SecondaryButton
+import app.munin.core.ui.component.QuietButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,34 +31,24 @@ fun DiagnosticBar(viewModel: DiagnosticControlViewModel = hiltViewModel()) {
     if (!viewModel.isAvailable) return
     val remaining by viewModel.armedRemaining.collectAsStateWithLifecycle()
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors =
-            if (remaining > 0) {
-                CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
-            } else {
-                CardDefaults.cardColors()
-            },
+    Panel(
+        tone = if (remaining > 0) PanelTone.DANGER else PanelTone.PLAIN,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            if (remaining > 0) {
-                Text("DIAGNOSTIC — structure only, no text", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "Dumping the next $remaining screens' view-ids. Open the surfaces you want proven.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                TextButton(onClick = viewModel::disarm) { Text("Stop") }
-            } else {
-                Text("Diagnostic capture (debug)", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "Dump the redacted structure of the next 10 screens to prove the surface gate.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                OutlinedButton(onClick = viewModel::arm) { Text("Arm") }
-            }
+        if (remaining > 0) {
+            Text("DIAGNOSTIC — structure only, no text", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Dumping the next $remaining screens' view-ids. Open the surfaces you want proven.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            QuietButton(onClick = viewModel::disarm) { Text("Stop") }
+        } else {
+            Text("Diagnostic capture (debug)", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Dump the redacted structure of the next 10 screens to prove the surface gate.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            SecondaryButton(onClick = viewModel::arm) { Text("Arm") }
         }
     }
 }

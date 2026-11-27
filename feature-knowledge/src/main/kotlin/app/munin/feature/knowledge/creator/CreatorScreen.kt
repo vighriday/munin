@@ -1,5 +1,7 @@
 package app.munin.feature.knowledge.creator
 
+import app.munin.core.ui.component.MuninTopBar
+import app.munin.core.ui.theme.MuninTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,17 +41,16 @@ fun CreatorScreen(
     CreatorContent(state, onOpenCard)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CreatorContent(
     state: CreatorUiState,
     onOpenCard: (String) -> Unit,
 ) {
     val title = state.page?.displayName ?: state.page?.handle ?: "Creator"
-    Scaffold(topBar = { TopAppBar(title = { Text(title) }) }) { padding ->
+    Scaffold(topBar = { MuninTopBar(title) }) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).padding(start = 20.dp, end = 20.dp, top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             when {
                 state.loading -> Hint(stringResource(R.string.knowledge_loading))
@@ -69,7 +70,7 @@ private fun CreatorBody(
     if (page.memories.isEmpty()) {
         Hint(stringResource(R.string.creator_empty))
     } else {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn {
             items(page.memories, key = { it.id.value }) { memory ->
                 MemoryRow(memory = memory, onClick = { onOpenCard(memory.id.value) })
             }
@@ -82,13 +83,12 @@ private fun CreatorHeader(page: CreatorPage) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = page.handle,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.headlineMedium,
         )
         Text(
             text = "${page.memoryCount} memories",
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MuninTheme.colors.inkFaint,
         )
         if (page.topics.isNotEmpty()) {
             LabelChips(labels = page.topics, modifier = Modifier.fillMaxWidth())
@@ -100,7 +100,7 @@ private fun CreatorHeader(page: CreatorPage) {
 private fun Hint(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MuninTheme.colors.inkSoft,
     )
 }

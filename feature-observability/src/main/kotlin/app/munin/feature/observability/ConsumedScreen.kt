@@ -1,5 +1,11 @@
 package app.munin.feature.observability
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.Surface
+import app.munin.core.ui.theme.MuninShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
+import app.munin.core.ui.component.MuninTopBar
 import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,7 +67,6 @@ fun ConsumedScreen(viewModel: ConsumedViewModel = hiltViewModel()) {
     ConsumedContent(state)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ConsumedContent(state: ConsumedUiState) {
     // The SET of session ids whose expand/collapse the user has FLIPPED from the default (newest
@@ -70,13 +75,14 @@ internal fun ConsumedContent(state: ConsumedUiState) {
     var flipped by rememberSaveable { mutableStateOf(emptySet<String>()) }
     val formats = rememberConsumedFormats()
 
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.consumed_title)) }) }) { padding ->
+    Scaffold(topBar = { MuninTopBar(stringResource(R.string.consumed_title)) }) { padding ->
         if (state.groups.isEmpty()) {
             EmptyState(Modifier.padding(padding))
             return@Scaffold
         }
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp),
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             state.groups.forEach { app ->
@@ -149,10 +155,9 @@ private fun AppHeader(
 ) {
     Text(
         text = pluralStringResource(R.plurals.consumed_app_header, totalReels, app, totalReels),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.headlineSmall,
         // A real heading, so a screen reader can jump app-to-app instead of through every reel.
-        modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
     )
 }
 
@@ -168,8 +173,10 @@ private fun SessionHeader(
         stringResource(
             if (isCollapsed) R.string.consumed_session_collapsed else R.string.consumed_session_expanded,
         )
-    Card(
-        shape = RoundedCornerShape(8.dp),
+    Surface(
+        shape = MuninShape.control,
+        color = if (isCollapsed) MuninTheme.colors.surface else MuninTheme.colors.well,
+        border = BorderStroke(1.dp, MuninTheme.colors.line),
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -181,7 +188,7 @@ private fun SessionHeader(
                 .testTag(sessionTag(s.id.value)),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -201,6 +208,7 @@ private fun SessionHeader(
                         group.reels.size,
                     ),
                 style = MaterialTheme.typography.labelMedium,
+                color = MuninTheme.colors.inkFaint,
             )
         }
     }
@@ -212,10 +220,15 @@ private fun ReelRow(
     formats: ConsumedFormats,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 2.dp, bottom = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, top = 4.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(text = formats.time.format(reel.enterAt.atZone(ZoneId.systemDefault())))
+        Text(
+            text = formats.time.format(reel.enterAt.atZone(ZoneId.systemDefault())),
+            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+            color = MuninTheme.colors.inkFaint,
+            modifier = Modifier.padding(top = 2.dp),
+        )
         Column(modifier = Modifier.fillMaxWidth()) {
             val title =
                 listOfNotNull(reel.creatorHandle, reel.captionText)
@@ -230,6 +243,7 @@ private fun ReelRow(
             Text(
                 text = reelStats(reel),
                 style = MaterialTheme.typography.labelSmall,
+                color = MuninTheme.colors.inkFaint,
             )
         }
     }
@@ -239,17 +253,20 @@ private fun ReelRow(
 private fun EmptyState(modifier: Modifier) {
     Column(
         modifier = modifier.fillMaxSize().padding(24.dp).testTag(EMPTY_TAG),
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             stringResource(R.string.consumed_empty_title),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
         Text(
             stringResource(R.string.consumed_empty_body),
             style = MaterialTheme.typography.bodyMedium,
+            color = MuninTheme.colors.inkSoft,
+            textAlign = TextAlign.Center,
         )
     }
 }

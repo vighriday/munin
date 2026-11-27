@@ -1,5 +1,8 @@
 package app.munin.feature.reflection.weekly
 
+import app.munin.core.ui.component.Panel
+import app.munin.core.ui.component.MuninTopBar
+import app.munin.core.ui.theme.MuninTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,19 +40,18 @@ fun WeeklyScreen(viewModel: WeeklyViewModel = hiltViewModel()) {
 }
 
 /** State-hoisted body. `internal` so the accessibility tests can drive every state. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun WeeklyContent(state: WeeklyUiState) {
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.weekly_title)) }) }) { padding ->
+    Scaffold(topBar = { MuninTopBar(stringResource(R.string.weekly_title)) }) { padding ->
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(16.dp)
                     .verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 40.dp)
                     .testTag(WEEKLY_TAG),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             val comparison = state.comparison
             when {
@@ -69,29 +71,24 @@ internal fun WeeklyContent(state: WeeklyUiState) {
 @Composable
 private fun ComparisonBody(c: WeeklyComparison) {
     val deltaMin = TimeUnit.MILLISECONDS.toMinutes(abs(c.watchTimeDeltaMs)).toInt()
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SectionTitle(stringResource(R.string.weekly_biggest_changes))
-            // Each direction is a COMPLETE sentence, not a swapped "more"/"less" fragment: word order
-            // and agreement differ by language, so a fragment-built sentence cannot be translated.
-            Text(
-                text =
-                    stringResource(
-                        if (c.watchTimeDeltaMs >= 0) R.string.weekly_watched_more else R.string.weekly_watched_less,
-                        deltaMin,
-                    ),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                text =
-                    when {
-                        c.reelCountDelta > 0 -> stringResource(R.string.weekly_reels_more, c.reelCountDelta)
-                        c.reelCountDelta < 0 -> stringResource(R.string.weekly_reels_fewer, abs(c.reelCountDelta))
-                        else -> stringResource(R.string.weekly_reels_same)
-                    },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
+    Panel(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SectionTitle(stringResource(R.string.weekly_biggest_changes))
+        // Each direction is a COMPLETE sentence, not a swapped "more"/"less" fragment: word order
+        // and agreement differ by language, so a fragment-built sentence cannot be translated.
+        Text(
+            text =
+                stringResource(
+                    if (c.watchTimeDeltaMs >= 0) R.string.weekly_watched_more else R.string.weekly_watched_less,
+                    deltaMin,
+                ),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            text =
+                when {
+                    c.reelCountDelta > 0 -> stringResource(R.string.weekly_reels_more, c.reelCountDelta)
+                    c.reelCountDelta < 0 -> stringResource(R.string.weekly_reels_fewer, abs(c.reelCountDelta))
+                    else -> stringResource(R.string.weekly_reels_same)
     }
     CreatorCard(stringResource(R.string.weekly_new_creators), c.newCreators, WEEKLY_NEW_CREATORS_TAG)
     CreatorCard(stringResource(R.string.weekly_dropped_creators), c.droppedCreators, WEEKLY_DROPPED_CREATORS_TAG)
@@ -110,22 +107,12 @@ private fun CreatorCard(
     tag: String,
 ) {
     if (handles.isEmpty()) return
-    Card(modifier = Modifier.fillMaxWidth().testTag(tag)) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            SectionTitle(title)
-            handles.take(HANDLE_LIMIT).forEach {
-                // The "@" comes from a resource rather than Kotlin concatenation, so an RTL layout
-                // can place it correctly — the same reason the Mirror has `mirror_handle`.
-                Text(stringResource(R.string.weekly_handle, it), style = MaterialTheme.typography.bodyMedium)
-            }
-            if (handles.size > HANDLE_LIMIT) {
-                Text(
-                    text = stringResource(R.string.weekly_creators_truncated, HANDLE_LIMIT, handles.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+    Panel(modifier = Modifier.testTag(tag), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SectionTitle(title)
+        handles.take(HANDLE_LIMIT).forEach {
+            // The "@" comes from a resource rather than Kotlin concatenation, so an RTL layout
+            // can place it correctly — the same reason the Mirror has `mirror_handle`.
+            Text(stringResource(R.string.weekly_handle, it), style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -134,8 +121,7 @@ private fun CreatorCard(
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
+        style = MaterialTheme.typography.titleLarge,
         modifier = Modifier.semantics { heading() },
     )
 }
@@ -145,7 +131,7 @@ private fun Hint(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MuninTheme.colors.inkSoft,
         modifier = Modifier.testTag(WEEKLY_STATUS_TAG),
     )
 }

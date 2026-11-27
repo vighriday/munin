@@ -1,11 +1,12 @@
 # Architecture
 
-Munin is a single-activity Android app written in Kotlin with Jetpack Compose. The code is split into 25 Gradle modules, plus an included build, `build-logic`, that holds the shared Gradle conventions. Everything runs on the phone and there is no backend of Munin's own; the only network service is Firebase, which the app contacts only when the user's privacy mode allows it.
+Munin is a single-activity Android app written in Kotlin with Jetpack Compose. The code is split into 25 Gradle modules, plus an included build, `build-logic`, that holds the shared Gradle conventions. Capture, storage and search run on the phone and there is no backend of Munin's own. The app reaches two network services, each only when the user allows it: Firebase (AI Logic, App Check and Remote Config), outside Sealed mode, and Hugging Face, to download Gemma 4 when the user asks for it. A web app and a Chrome extension, in [`web/`](../web/README.md), share the same privacy policy and AI design.
 
 A few rules shape most of the design:
 
 - **Capture is narrow and fails closed.** Only a positively identified Reels or Shorts player is read. Anything the app can't identify is off-limits.
 - **Every intelligent step has a deterministic fallback.** A missing, slow or crashing model hands over to plain code instead of breaking the pipeline.
+- **One door for AI.** Every generative call goes through `HybridInference`, which asks the privacy router where the request may run, calls Firebase AI Logic in the matching inference mode, and records the request in the AI ledger before anything leaves.
 - **Claims carry their evidence.** Each extracted field records its confidence and where it came from, so the UI can show how sure it is and link back to the source reel.
 - **The app reports on itself.** Components publish their health and activity to an in-app diagnostics screen and to an audit trail inside the encrypted database.
 
@@ -20,8 +21,9 @@ A few rules shape most of the design:
 | Storage | Room 2.8 on SQLCipher for Android 4.6; Preferences DataStore for settings |
 | Background work | WorkManager, plus foreground services while capturing |
 | Security | Android Keystore, AndroidX Biometric |
+| Hybrid AI | Firebase AI Logic (`firebase-ai` from BoM 35.2.0, `firebase-ai-ondevice` 16.0.0-beta08) with the Gemini Developer API; Gemini Nano 4 through AICore; Gemma 4 on LiteRT-LM 0.19.1 in the same on-device slot |
 | On-device ML | MediaPipe Tasks 0.10.29 (text embedder, LLM inference, image embedder) |
-| Cloud (optional) | Firebase BoM 35.2.0, used only outside Sealed mode: Remote Config for the AI settings, and App Check with Play Integrity in release builds and the debug provider in debug and judge builds |
+| Cloud (optional) | Firebase BoM 35.2.0, used only outside Sealed mode: AI Logic for cloud inference, Remote Config for the AI settings, and App Check with Play Integrity in release builds and the debug provider in debug and judge builds |
 | Testing | JUnit 4, Truth, Turbine, kotlinx-coroutines-test, MockK; Robolectric for Compose UI tests on the JVM |
 
 Every version lives in `gradle/libs.versions.toml`; no module hardcodes one.
@@ -40,7 +42,7 @@ Every version lives in `gradle/libs.versions.toml`; no module hardcodes one.
 | `:core-ml` | On-device inference: the LLM ladder, the text and vision embedders, an OCR seam, the model catalog, and model provisioning. |
 | `:core-testing` | Shared test fixtures and coroutine test helpers. |
 | `:core-routing` | Pure Kotlin, like `:core-model`: the privacy router that decides where each AI request may run, its inputs and reason codes, and deterministic language detection. Its decisions are pinned by `shared/routing-vectors.json`, a language-neutral set of cases that every implementation of the router must pass. The TypeScript port in [`web/packages/router`](../web/packages/router/) runs the same cases. |
-| `:core-ai` | Munin's connection to Firebase: the cloud app, created by hand outside Sealed mode and deleted when the user chooses Sealed, App Check (tokens fetched only on demand), the Remote Config values that tune the AI, the cloud status, and network state. It also holds the on-device bridge: Munin's registrar fills Firebase AI Logic's on-device slot with a model that picks an engine per request, with Gemini Nano run through Google's own component, backoff while AICore is busy, and a stop at the daily quota. Where Nano can't serve a request, the same slot runs Gemma 4 on LiteRT-LM, which this module also downloads and manages. |
+| `:core-ai` | Munin's connection to Firebase: the cloud app, created by hand outside Sealed mode and deleted when the user chooses Sealed, App Check (tokens fetched only on demand), the Remote Config values that tune the AI, the cloud status, and network state. It holds `HybridInference`, the single entry point for every AI task, with its model handles (one per Firebase AI Logic inference mode), task schemas, validation and repair turn, cloud budget and ledger writes. It also holds the on-device bridge: Munin's registrar fills Firebase AI Logic's on-device slot with a model that picks an engine per request, with Gemini Nano run through Google's own component, backoff while AICore is busy, and a stop at the daily quota. Where Nano can't serve a request, the same slot runs Gemma 4 on LiteRT-LM, which this module also downloads and manages. |
 | `:vault` | The domain API over storage: memory, session and watch-span repositories, the ingestion queue, deletion and retention, vector indexes, the memory graph, knowledge (cards, pages, quiz facts), the revisit queue, suggestions, backup, and a consent-gated personal context API. |
 | `:recorder` | The capture core: the accessibility service, surface classifier, sensitive-field guard, app resolver, adapter registry, session tracking, the capture foreground service, the boot receiver, the read-only action inventory, and debug-only redacted dumps. |
 | `:recorder-adapters` | One adapter per app: Instagram Reels (by view id) and YouTube Shorts (by content description), plus a generic fallback that is deliberately inert. |
@@ -203,13 +205,15 @@ Tier 1 runs straight away on the capture worker and needs no model.
 
 ### Tier 2: deferred
 
-`ExtractionWorker` drains the ingestion queue in the background. WorkManager runs it only when the phone is charging, idle, not low on battery and on an unmetered network. The network condition was meant for model downloads, which this worker doesn't do; it makes no network calls. Before doing any work, the worker asks the compute gate whether the phone is thermally throttled or over its battery budget, and defers if so.
+`ExtractionWorker` drains the ingestion queue in the background. WorkManager runs it when the battery is not low; work that would run Gemma in the background also waits for a charger. Before doing any work, the worker asks the compute gate whether the phone is thermally throttled or over its battery budget, and defers if so. The privacy router, not WorkManager, decides about the network: in the background with no on-device model, on a metered network, a request that could use the cloud is deferred to the next time the app is opened, so background work never spends mobile data.
 
 The queue is built to survive process death. Claims are atomic, a job left running for 15 minutes is reclaimed, failed jobs retry with exponential backoff, and a job is dead-lettered after five attempts. One run handles at most 500 jobs and stops promptly when WorkManager tells it to.
 
-For each job, `Tier2Upgrader` asks the LLM ladder for a summary built only from that memory's own evidence. The new summary is kept only if it passes the grounding check; otherwise the previous one stays. Sensitivity is re-checked over the fuller evidence and can only move up, and a memory that turns out to be excluded is purged. Provenance records which rung of the ladder actually answered.
+For each job, `Tier2Upgrader` sends two tasks through `HybridInference`: `REEL_SUMMARY`, a summary built only from that memory's own evidence, and `CARD_EXTRACT`, the typed card fields. Before any model reads the caption, sensitivity is re-checked over the fuller evidence; it can only move up, and a memory that turns out to be excluded is purged rather than sent anywhere. The new summary is kept only if it passes the grounding check, and card values are scored against the creator's words. After an upgrade the memory is re-embedded and its card fields and graph entries are refreshed. Provenance records the engine, the model and the router's reasons.
 
-Tier 2 is built and unit-tested. It has not been proven on a phone.
+Gemini Nano serves only the app in the foreground, so a job that needs Nano waits for the **catch-up**: when Munin is opened, `CatchUpQueue` runs pending jobs in the foreground, and then translates the caption of any reel that held the user's attention (rewatched, or an attention score of at least 0.7). Other non-English cards offer a Translate button instead, which keeps cloud use within the daily budget.
+
+Tier 2 is built and unit-tested. Its cloud models have answered through Firebase AI Logic for the live project, called from a script with the judge build's App Check debug token; the whole path has not yet been proven on a phone.
 
 ## Search
 
@@ -237,6 +241,18 @@ flowchart LR
 | Graph | Memories that share a creator, topic, session or content node with the strongest text hits. |
 
 The lists are merged with Reciprocal Rank Fusion: each list contributes `1 / (60 + rank)` for every result it contains. Rank fusion needs no calibration between legs, and a result found by several legs beats one found by a single leg. Each result reports which legs matched it.
+
+## Hybrid inference
+
+`HybridInference`, in `:core-ai`, runs every AI task in the app. Features build an `InferenceRequest` (the task, its typed prompt and a deterministic fallback) and get back an outcome that says which engine answered. A model failure never throws.
+
+1. **Route.** `PrivacyRouter`, in `:core-routing`, decides from whose data the request carries (`CREATOR_TEXT`, `USER_AGGREGATE`, `USER_PRIVATE` or `PIXELS`), its sensitivity and language, the engines on the phone, the privacy mode and the state of the cloud. The decision is one of Firebase AI Logic's inference modes, the deterministic rules, a deferral, or a refusal, with reason codes the UI can show.
+2. **Screen.** A caption in a language the keyword lexicons don't cover has unknown sensitivity, and unknown is never allowed out. If the request could use the cloud, the on-device model first runs `SENSITIVITY_SCREEN` over it.
+3. **Call.** `ModelHandles` holds one Firebase AI Logic `GenerativeModel` per mode. The on-device handle is built on a Firebase app that has no cloud configuration, so it can't reach the cloud even by mistake, and it is the only handle that accepts `PrivateText`. The cloud-capable handles accept only `PublicText` or minimized text.
+4. **Validate.** A structured task is decoded against its schema and checked by its own rule. A bad answer gets one repair turn with the exact problem named; a second bad answer returns the fallback.
+5. **Record.** A row is written to the AI ledger before any cloud-capable call. If the write fails, nothing is sent. The daily cloud budget, set by Remote Config, is checked at the same time.
+
+The on-device mode asks Firebase AI Logic for Gemini Nano 4 (`OnDeviceModelOption.PREVIEW`), and the bridge walks down from there to the Nano version this phone really has. Where Nano isn't available, Munin's registrar fills the SDK's on-device slot with Gemma 4, so the call and its result type stay the same. `inferenceSource` on each response tells Munin whether it ran on the device or in the cloud, and that is what the provenance chip shows.
 
 ## On-device ML
 

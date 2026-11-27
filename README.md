@@ -13,11 +13,21 @@
 
 The recipe you meant to try. The product you forgot to save. The idea you remember seeing, but can't find again.
 
-Munin is an Android app that turns the Instagram Reels and YouTube Shorts you spend time watching into an encrypted, searchable memory. It reads the text the player exposes, notices what held your attention, and keeps the creator, caption and extracted details together so you can revisit them later. Capture and processing run on your phone, with no account or backend.
+Munin is an Android app, a web app and a Chrome extension that turn the Instagram Reels and YouTube Shorts you spend time watching into an encrypted, searchable memory. It reads the text the player exposes, notices what held your attention, and keeps the creator, caption and extracted details together so you can revisit them later. Capture and storage stay on your device, with no account and no server of Munin's own.
 
-**Early preview:** Instagram capture and the encrypted vault have been exercised on one Android 12 phone. YouTube capture, the richer recall screens and real on-device model inference still need hardware validation. [See the full status and known limits](#status).
+Every AI feature runs through **Firebase AI Logic hybrid inference**: Gemini Nano 4 on the device where the phone has it, Gemma 4 in the same on-device slot where it doesn't, and Gemini in the cloud only when a privacy router allows it. Your searches and history never leave the device; a creator's public caption may, when that helps and you allow it; and every request that leaves is listed, byte for byte, before it goes.
 
-[Build and try it](#build-and-try-it) · [How it works](#how-it-works) · [Privacy](#privacy-by-design) · [Architecture](docs/ARCHITECTURE.md) · [Contribute](#contributing)
+[Try it](#try-it) · [Hybrid AI](#hybrid-ai-with-firebase-ai-logic) · [How it works](#how-it-works) · [Privacy](#privacy-by-design) · [Build it](#build-and-try-it) · [Status](#status) · [Architecture](docs/ARCHITECTURE.md)
+
+## Try it
+
+| Where | How | What you need |
+| --- | --- | --- |
+| **On the web** | Open [munin-01.web.app](https://munin-01.web.app). It loads a sample memory of 43 reels into an encrypted store in your browser, so every screen works straight away. | Chrome or another current browser. Chrome's built-in model runs on the device where it is available; elsewhere the app offers to install Gemma 4 or answers with the cloud and the rules. |
+| **On Android** | Install the judge APK from the [latest release](https://github.com/vighriday/munin/releases/latest), open it, and choose **Explore sample reels** to try every screen without capturing anything. | Android 10 or newer. The judge build is connected to the Firebase project and attested by App Check. |
+| **In Chrome** | Download the extension zip from the same release, unzip it, open `chrome://extensions`, turn on Developer mode and choose **Load unpacked**. | Chrome 138 or newer. |
+
+The sample reels are written for Munin and contain no third-party content. To capture your own, follow [First run](#first-run).
 
 ## From watching to remembering
 
@@ -30,7 +40,40 @@ Munin is an Android app that turns the Instagram Reels and YouTube Shorts you sp
 | **Revisit what you learned** | Reflect offers a fact-based quiz, a session replay and a week-over-week comparison. |
 | **Know where an answer came from** | Extracted fields carry confidence and provenance so an inference can be distinguished from directly captured evidence. |
 
-**Models are optional.** Capture and extraction work without installing a language model. The default vector fallback matches shared words; meaning-based retrieval requires an installed embedding model. Real model inference has not yet been proven on a phone.
+**Models are optional.** Capture and extraction work without installing a language model, and every AI feature has a deterministic fallback, so Munin works the same in Sealed mode, offline, or on a phone with no model at all. The default vector fallback matches shared words; meaning-based retrieval requires an installed embedding model.
+
+## Hybrid AI with Firebase AI Logic
+
+Every generative request in Munin, on Android and on the web, goes through one service, `HybridInference`, which calls Firebase AI Logic:
+
+```mermaid
+flowchart LR
+    task["AI task<br/>summary, card, answer, translation, quiz"] --> router{"Privacy router<br/>whose data? how sensitive?<br/>which mode? which engines?"}
+    router -->|"your data, sensitive topics,<br/>images, Sealed mode"| device["ONLY_ON_DEVICE<br/>Gemini Nano 4, or Gemma 4<br/>in the same slot"]
+    router -->|"a creator's public words"| hybrid["PREFER_ON_DEVICE<br/>PREFER_IN_CLOUD<br/>ONLY_IN_CLOUD"]
+    router -->|"no engine, no cloud"| rules["Deterministic rules"]
+    device --> check["Validate<br/>schema + grounding,<br/>one repair turn"]
+    hybrid --> ledger["Ledger row written<br/>before the request leaves"] --> check
+    check --> chip["Answer with a chip naming<br/>the engine that made it"]
+    rules --> chip
+```
+
+1. **Route.** The privacy router, the same policy in Kotlin and TypeScript and pinned by [65 shared test cases](shared/routing-vectors.json), picks one of Firebase AI Logic's four inference modes for each request. What you searched, watched or did stays on the device. A creator's caption may go to the cloud in Balanced or Boost mode, when its topic is known to be public: a sensitivity screen runs on the device before any caption in an unchecked language is allowed out. Images never leave.
+2. **Run.** Each mode is a separate model handle, and only the on-device handle accepts private text, so the compiler rejects code that would hand your data to a cloud-capable model. On Android, the on-device mode asks for **Gemini Nano 4** (`OnDeviceModelOption.PREVIEW`). On phones without Nano, Munin's registrar puts **Gemma 4** on LiteRT-LM into the same on-device slot, so the same Firebase call still runs on the phone. On the web, Chrome's built-in model is the on-device engine, and Munin can install Gemma 4 behind the same `LanguageModel` interface.
+3. **Validate.** Structured answers are checked against their JSON schema, summaries against the creator's own words, and answers against the sources they cite. A bad answer gets one repair turn; a second bad answer falls back to the rules rather than guessing.
+4. **Record.** Before anything leaves, the AI ledger stores what will be sent, with its size and SHA-256 digest. If the row can't be written, the request isn't sent. The app's Flights screen lists every request, and each answer carries a chip naming its engine, such as "Gemini Nano · on this phone", "Gemma 4 · on this phone" or "Gemini · cloud · creator's caption".
+
+| Feature | Task | Android | Web |
+| --- | --- | --- | --- |
+| Summaries and knowledge cards | `REEL_SUMMARY`, `CARD_EXTRACT` | [`Tier2Upgrader`](extractor/src/main/kotlin/app/munin/extractor/tier2/Tier2Upgrader.kt) | [`model.ts`](web/packages/ui/src/model.ts) |
+| Caption translation | `TRANSLATE` | [`CaptionTranslator`](extractor/src/main/kotlin/app/munin/extractor/translate/CaptionTranslator.kt) | [`model.ts`](web/packages/ui/src/model.ts) |
+| Recall Challenge questions | `QUIZ` | [`RecallChallenge`](feature-reflection/src/main/kotlin/app/munin/feature/reflection/RecallChallenge.kt) | [`model.ts`](web/packages/ui/src/model.ts) |
+| Ask Munin, with cited answers | `QUERY_PLAN`, `ANSWER` | | [`model.ts`](web/packages/ui/src/model.ts) |
+| Chat about a card | `CARD_CHAT` | | [`model.ts`](web/packages/ui/src/model.ts) |
+| Mirror and weekly narratives | `MIRROR_NARRATIVE`, `WEEKLY_NARRATIVE` | | [`model.ts`](web/packages/ui/src/model.ts) |
+| Sensitivity screen before the cloud | `SENSITIVITY_SCREEN` | [`HybridInference`](core-ai/src/main/kotlin/app/munin/core/ai/inference/HybridInference.kt) | [`inference.ts`](web/packages/ai/src/inference.ts) |
+
+The Firebase AI Logic models are created in [`ModelHandles.kt`](core-ai/src/main/kotlin/app/munin/core/ai/inference/ModelHandles.kt) on Android and [`handles.ts`](web/packages/ai/src/handles.ts) on the web. App Check protects every cloud call: Play Integrity in Android release builds, a debug token in the judge build, and Fraud Defense (reCAPTCHA Enterprise) on the hosted site. The full design is in [docs/design/hybrid-ai.md](docs/design/hybrid-ai.md).
 
 Munin's long-term goal is one memory for all short-form video. Today it goes deep on Instagram Reels and YouTube Shorts, and every platform added later feeds the same private repository and memory graph. See the [roadmap](docs/ROADMAP.md).
 
@@ -63,7 +106,8 @@ The full picture is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 - **Only the player.** Munin reads the Reels and Shorts players inside Instagram and YouTube. DMs and chats, stories, comment threads, feeds, search, profiles and every other app are never captured. When it isn't sure, it captures nothing.
 - **Read-only.** The accessibility service never taps, types, scrolls or acts in any app. A build task, `t3Guard`, fails the build if gesture or node-action code shows up in the source.
-- **You choose what can leave.** In Sealed mode, the default, nothing leaves the phone. In Balanced or Boost, a build connected to a Firebase project fetches Munin's AI settings from Firebase Remote Config, and nothing from your memories goes with them. There is no account, no server of Munin's own and no analytics. Backups and diagnostic exports are shared only when you choose to export them.
+- **You choose what can leave.** In Sealed mode, the Android default, nothing leaves the device. In Balanced, a creator's public caption may be sent to Gemini through Firebase AI Logic, for example to translate it or when the phone has no on-device model; your searches, history and habits never are. Boost adds one more case: when no on-device engine can answer, only the typed question or the totals behind a chart are sent, never memory contents. Topics such as health or money, and every image, stay on the device in every mode. There is no account, no server of Munin's own and no analytics. Backups and diagnostic exports are shared only when you choose to export them.
+- **Every request on the record.** The AI ledger writes down each request before it leaves, with the exact text, its size and its SHA-256 digest, and the request isn't sent if that record can't be written. Each answer names the engine that made it.
 - **Encrypted at rest.** Memories live in a SQLCipher database whose key is wrapped by a key held in the Android Keystore.
 - **You decide.** Start and stop capture, switch either app off, choose how long memories are kept, delete one memory or all of them, put the app behind biometrics or your screen lock, and export an encrypted backup.
 
@@ -145,7 +189,7 @@ Each value is read from the file first and the environment second. If any value 
 
 ## Status
 
-This is early software. "Proven on a phone" means the feature has run end to end on real hardware (one phone, Android 12). "Unit-tested" means it builds and passes its JVM tests but has not yet been exercised on a device.
+This is early software. "Proven on a phone" means the feature has run end to end on real hardware (one phone, Android 12). "Live" means it ran against the real Firebase project. "End-to-end tested" means browser tests drive the built web app in CI. "Unit-tested" means it builds and passes its JVM or Vitest tests but has not yet been exercised on a device.
 
 | Area | Status | Notes |
 | --- | --- | --- |
@@ -156,7 +200,10 @@ This is early software. "Proven on a phone" means the feature has run end to end
 | YouTube Shorts capture | Unit-tested | Language-independent detection, tested against constructed fixtures; not yet proven on a phone. |
 | Recall, knowledge pages, Recall Challenge, Replay, weekly view | Unit-tested | |
 | Onboarding, setup console, Settings, app lock | Unit-tested | Screens are covered by Compose UI tests that run on the JVM. |
-| Privacy modes and the Firebase connection | Unit-tested | Sealed is the default. Remote Config and App Check have not yet run against a live Firebase project. |
+| Privacy modes and the Firebase connection | Unit-tested | Sealed is the default on Android. |
+| Firebase AI Logic in the cloud, with App Check | Live | A judge-build App Check debug token was exchanged for an App Check token, and Gemini answered through Firebase AI Logic with it. The free tier sometimes answers "high demand"; Munin then falls back on the device or to the rules. |
+| Web app, Ask Munin with cited answers, cards, Mirror, Challenge, Privacy | Live, end-to-end tested | Hosted at [munin-01.web.app](https://munin-01.web.app) with Fraud Defense App Check. Playwright drives every screen with no cloud and with a stubbed cloud, and audits each for accessibility. |
+| Chrome extension | Unit-tested | Capture of YouTube Shorts and Instagram Reels on the desktop sites, tested against built fixtures. |
 | Firebase AI Logic on-device bridge | Unit-tested | A real SDK call reaches Munin's engine in tests. Gemini Nano itself has not yet run on supported hardware. |
 | Gemma 4 on LiteRT-LM | Unit-tested | The verified, resumable download and the engine's logic are tested. The model itself has not yet run on a phone. |
 | AI ledger and provenance chips | Unit-tested | Network requests are recorded before they are made, and each card names the engine that made it. |
@@ -179,15 +226,15 @@ Known issues:
 | [docs/PRIVACY.md](docs/PRIVACY.md) | What is read and what never is, encryption, your controls, known limits |
 | [docs/BASELINE.md](docs/BASELINE.md) | What existed before this repository, and what has been built since |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Mastering Reels and Shorts, the long-term platform plan, the repository model and the Memory Graph |
-| [docs/design/hybrid-ai.md](docs/design/hybrid-ai.md) | The consent-aware hybrid AI and web design and its delivery order. The privacy router, the privacy modes and the Firebase foundation are built; the rest is still to come |
+| [docs/design/hybrid-ai.md](docs/design/hybrid-ai.md) | The consent-aware hybrid AI and web design, its delivery order, and which parts are built |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Build setup, project rules, device testing, commit style |
-| [web/README.md](web/README.md) | The web workspace: the TypeScript privacy router and its checks |
+| [web/README.md](web/README.md) | The web app and the Chrome extension: packages, commands, how an AI request runs, the Gemma bridge, connecting a Firebase project |
 
 ## Contributing
 
 Device testing, capture adapters, retrieval quality and privacy controls are useful places to contribute. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and project invariants, then [open an issue](https://github.com/vighriday/munin/issues) with a reproducible bug or a focused proposal.
 
-The [baseline and development log](docs/BASELINE.md) distinguish the original app from work added during the Firebase #BuildHybridAI hackathon. The [hybrid AI design](docs/design/hybrid-ai.md) describes the next direction; the status table above describes the current implementation.
+The [baseline and development log](docs/BASELINE.md) distinguish the original app from work added during the Firebase #BuildHybridAI hackathon. The [hybrid AI design](docs/design/hybrid-ai.md) describes the design and marks what is built; the status table above describes how each part has been tested.
 
 ## License
 

@@ -36,7 +36,9 @@ internal class ObservationToRawEvent {
         if (eventType == A11yEventType.SCROLLED) {
             out += RawEvent.Scroll(at = at, sourceApp = app, dx = 0, dy = -1, velocity = NOMINAL_SCROLL_VELOCITY)
         }
-        val key = observation.boundaryKey?.takeIf { observation.isBoundary }
+        // With a tracked reel the instance id says which reel this is and the boundary key is only its
+        // fingerprint; an observation from an adapter alone uses its key for both.
+        val key = (observation.reelId ?: observation.boundaryKey)?.takeIf { observation.isBoundary }
         if (key != null) {
             out +=
                 RawEvent.PlayerSeen(
@@ -50,6 +52,7 @@ internal class ObservationToRawEvent {
                             isAd = false,
                         ),
                     progressSeconds = observation.watchedSeconds,
+                    fingerprint = if (observation.reelId != null) observation.boundaryKey else key,
                 )
         }
         return out

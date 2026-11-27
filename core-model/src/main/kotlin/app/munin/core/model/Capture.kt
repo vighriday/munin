@@ -31,6 +31,11 @@ sealed interface RawEvent {
      * is the same one (resuming it after [PlayerLost]), and ends the open reel when a different one is on
      * screen. [progressSeconds] is the player's own position when it shows one; a position that stops
      * moving stops the clock.
+     *
+     * [contentHash] says which reel this is; [fingerprint] is what the closed span carries so a later
+     * watch of the same content can be matched to it. They are the same unless the producer tracks reel
+     * identity itself: then a reading of the open reel may refine the fingerprint, creator and caption,
+     * and a reel too weakly identified to match any other watch has no fingerprint at all.
      */
     data class PlayerSeen(
         override val at: Instant,
@@ -38,6 +43,7 @@ sealed interface RawEvent {
         val contentHash: String,
         val node: NodeSnapshot? = null,
         val progressSeconds: Int? = null,
+        val fingerprint: String? = contentHash,
     ) : RawEvent
 
     /** The player left the screen: a refused surface, or another app in front. Pauses the open reel. */

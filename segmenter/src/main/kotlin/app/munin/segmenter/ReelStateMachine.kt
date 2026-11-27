@@ -79,6 +79,7 @@ class ReelStateMachine(
         val sameReel = current.contentHash == event.contentHash
         if (sameReel && !current.clock.awayLongerThan(atMs, config.resumeWindowMs)) {
             current.clock.seen(atMs, event.progressSeconds)
+            current.refine(event)
             // Still the same reel after a scroll: the swipe snapped back, so the possible exit is void.
             if (current.exitMarkMs?.let { atMs > it } == true) current.clearExitMark()
             confirmDwellIfStable()
@@ -148,6 +149,7 @@ class ReelStateMachine(
                 enterAt = event.at,
                 sourceApp = event.sourceApp,
                 contentHash = event.contentHash,
+                fingerprint = event.fingerprint,
                 creatorHandle = event.node?.creatorHandle,
                 captionText = event.node?.captionText,
                 isAd = event.node?.isAd ?: false,
@@ -199,7 +201,7 @@ class ReelStateMachine(
             interacted = interacted,
             interactions = seg.interactions.toSet(),
             exitVelocity = exitVelocity,
-            contentHash = seg.contentHash,
+            contentHash = seg.fingerprint,
             creatorHandle = seg.creatorHandle,
             captionText = seg.captionText,
             isAd = seg.isAd,
@@ -213,11 +215,23 @@ class ReelStateMachine(
         val enterAt: Instant,
         val sourceApp: SourceApp,
         val contentHash: String,
-        val creatorHandle: String?,
-        val captionText: String?,
+        var fingerprint: String?,
+        var creatorHandle: String?,
+        var captionText: String?,
         val isAd: Boolean,
         val clock: WatchClock,
     ) {
+        /**
+         * A later reading of this reel. The producer of the reading decides identity, so its latest
+         * fingerprint stands, and a creator or caption it now shows (a late caption, the rest of one
+         * the user expanded) replaces the earlier one.
+         */
+        fun refine(event: RawEvent.PlayerSeen) {
+            fingerprint = event.fingerprint
+            event.node?.creatorHandle?.let { creatorHandle = it }
+            event.node?.captionText?.let { captionText = it }
+        }
+
         val frames = mutableListOf<FrameRef>()
         val interactions = mutableSetOf<InteractionKind>()
         var loopCount: Int = 0

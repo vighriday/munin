@@ -13,6 +13,7 @@ import app.munin.core.model.CreatorId
 import app.munin.core.model.CreatorRef
 import app.munin.core.model.MemoryId
 import app.munin.core.model.MemoryObject
+import app.munin.core.model.SensitivityCategory
 import app.munin.core.model.SourceApp
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -42,6 +43,7 @@ class RecallAccessibilityTest {
         id: String,
         title: String,
         why: List<String>,
+        sensitivity: SensitivityCategory = SensitivityCategory.NONE,
     ) = RankedMemory(
         memory =
             MemoryObject(
@@ -49,6 +51,7 @@ class RecallAccessibilityTest {
                 sourceApp = SourceApp.INSTAGRAM_REELS,
                 capturedAt = Instant.parse("2026-08-18T00:00:00Z"),
                 creator = CreatorRef(CreatorId.new(), title),
+                sensitivity = sensitivity,
             ),
         score = 1f,
         why = why,
@@ -133,6 +136,31 @@ class RecallAccessibilityTest {
         }
         compose.onNodeWithContentDescription("bob").assertHasClickAction().performClick()
         assertThat(opened).isEqualTo("m2")
+    }
+
+    @Test
+    fun `a typed search opens a sensitive card only when selected`() {
+        var opened: String? = null
+        compose.setContent {
+            RecallContent(
+                state =
+                    RecallUiState(
+                        query = "diabetes",
+                        status = RecallUiState.Status.Results,
+                        results =
+                            listOf(
+                                hit("m1", "alice", emptyList()),
+                                hit("health-memory", "health_creator", emptyList(), SensitivityCategory.HEALTH),
+                            ),
+                    ),
+                onQueryChange = {},
+                onOpenCard = { opened = it },
+            )
+        }
+        val selected = compose.onNodeWithContentDescription("health_creator").assertIsDisplayed().assertHasClickAction()
+        compose.runOnIdle { assertThat(opened).isNull() }
+        selected.performClick()
+        compose.runOnIdle { assertThat(opened).isEqualTo("health-memory") }
     }
 
     @Test

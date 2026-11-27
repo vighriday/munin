@@ -73,6 +73,8 @@ fun MuninNavHost(navController: NavHostController = rememberNavController()) {
             )
             observabilityScreen()
             consumedScreen()
+            // Selecting a typed Recall result explicitly requests its detail card, so this
+            // user-initiated path shares Recall's exception for sensitive memory text.
             recallScreen(onOpenCard = { navController.navigate("card/$it") })
             mirrorScreen()
             // Knowledge surfaces: the index tab + drill-down pages.

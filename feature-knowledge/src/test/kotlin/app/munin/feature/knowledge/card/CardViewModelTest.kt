@@ -1,6 +1,9 @@
 package app.munin.feature.knowledge.card
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelStore
+import app.munin.core.common.AppResult
+import app.munin.core.common.MuninError
 import app.munin.core.model.Asserted
 import app.munin.core.model.Card
 import app.munin.core.model.CardField
@@ -15,18 +18,23 @@ import app.munin.core.model.SignalState
 import app.munin.core.model.TopicPage
 import app.munin.vault.CardTranslator
 import app.munin.vault.KnowledgeRepository
+import app.munin.vault.RetentionEngine
 import app.munin.vault.TranslationResult
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import java.time.Instant
 
 /**
@@ -98,7 +106,187 @@ class CardViewModelTest {
             val state = vm.uiState.value
             assertThat(state.loading).isFalse()
             assertThat(state.notFound).isTrue()
+            assertThat(state.loadFailed).isFalse()
             assertThat(state.card).isNull()
+        }
+
+    @Test
+    fun `a failed card read is an error rather than an empty card`() =
+        runTest {
+            val knowledge =
+                object : KnowledgeRepository by FakeKnowledge() {
+                    override suspend fun card(memoryId: MemoryId): Card? = throw IOException("read unavailable")
+                }
+            val retention = FakeRetention()
+            val vm = CardViewModel(knowledge, retention, savedState("mem1"), NoTranslator)
+
+            advanceUntilIdle()
+
+            val state = vm.uiState.value
+            assertThat(state.loading).isFalse()
+            assertThat(state.loadFailed).isTrue()
+            assertThat(state.notFound).isFalse()
+            assertThat(state.card).isNull()
+            assertThat(state.translatableLanguage).isNull()
+            assertThat(retention.deleted).isNull()
+        }
+
+    @Test
+    fun `a failed redaction count does not publish a partial snapshot`() =
+        runTest {
+            val knowledge =
+                object : KnowledgeRepository by FakeKnowledge(card = sampleCard()) {
+                    override suspend fun redactedFieldCount(memoryId: MemoryId): Int =
+                        throw IOException("read unavailable")
+                }
+            val vm = CardViewModel(knowledge, FakeRetention(), savedState("mem1"), NoTranslator)
+
+            advanceUntilIdle()
+
+            val state = vm.uiState.value
+            assertThat(state.loading).isFalse()
+            assertThat(state.loadFailed).isTrue()
+            assertThat(state.notFound).isFalse()
+            assertThat(state.card).isNull()
+            assertThat(state.rejectedCount).isEqualTo(0)
+        }
+
+    @Test
+    fun `retry loads the same card once and clears the failure`() =
+        runTest {
+            val requested = mutableListOf<MemoryId>()
+            val ready = CompletableDeferred<Card?>()
+            val knowledge =
+                object : KnowledgeRepository by FakeKnowledge() {
+                    override suspend fun card(memoryId: MemoryId): Card? {
+                        requested += memoryId
+                        if (requested.size == 1) throw IOException("read unavailable")
+                        return ready.await()
+                    }
+                }
+            val vm = CardViewModel(knowledge, FakeRetention(), savedState("mem1"), NoTranslator)
+            advanceUntilIdle()
+            assertThat(vm.uiState.value.loadFailed).isTrue()
+
+            vm.retryLoad()
+            vm.retryLoad()
+            assertThat(vm.uiState.value.loading).isTrue()
+            assertThat(vm.uiState.value.loadFailed).isFalse()
+            runCurrent()
+            assertThat(requested).containsExactly(MemoryId("mem1"), MemoryId("mem1")).inOrder()
+
+            val card = sampleCard()
+            ready.complete(card)
+            advanceUntilIdle()
+
+            assertThat(vm.uiState.value.loading).isFalse()
+            assertThat(vm.uiState.value.loadFailed).isFalse()
+            assertThat(vm.uiState.value.notFound).isFalse()
+            assertThat(vm.uiState.value.card).isEqualTo(card)
+            vm.retryLoad()
+            advanceUntilIdle()
+            assertThat(requested).hasSize(2)
+        }
+
+    @Test
+    fun `clearing the view model cancels a read without reporting failure`() =
+        runTest {
+            var cancelled = false
+            val knowledge =
+                object : KnowledgeRepository by FakeKnowledge() {
+                    override suspend fun card(memoryId: MemoryId): Card? =
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            cancelled = true
+                        }
+                }
+            val vm = CardViewModel(knowledge, FakeRetention(), savedState("mem1"), NoTranslator)
+            val store = ViewModelStore().apply { put("card", vm) }
+            runCurrent()
+
+            store.clear()
+            advanceUntilIdle()
+
+            assertThat(cancelled).isTrue()
+            assertThat(vm.uiState.value.loadFailed).isFalse()
+            assertThat(vm.uiState.value.notFound).isFalse()
+        }
+
+    @Test
+    fun `a delayed initial read cannot restore a deleted card`() =
+        runTest {
+            val ready = CompletableDeferred<Card?>()
+            val knowledge =
+                object : KnowledgeRepository by FakeKnowledge() {
+                    override suspend fun card(memoryId: MemoryId): Card? = ready.await()
+                }
+            val vm = CardViewModel(knowledge, FakeRetention(), savedState("mem1"), NoTranslator)
+            runCurrent()
+            vm.confirmDelete()
+            runCurrent()
+            assertThat(vm.uiState.value.deleted).isTrue()
+
+            ready.complete(sampleCard())
+            advanceUntilIdle()
+            vm.retryLoad()
+
+            assertThat(vm.uiState.value.deleted).isTrue()
+            assertThat(vm.uiState.value.card).isNull()
+            assertThat(vm.uiState.value.loadFailed).isFalse()
+        }
+
+    @Test
+    fun `an initial read finishes while a deletion is pending`() =
+        runTest {
+            val ready = CompletableDeferred<Card?>()
+            val deletion = CompletableDeferred<AppResult<Unit>>()
+            val knowledge =
+                object : KnowledgeRepository by FakeKnowledge() {
+                    override suspend fun card(memoryId: MemoryId): Card? = ready.await()
+                }
+            val retention =
+                object : RetentionEngine by FakeRetention() {
+                    override suspend fun hardDelete(id: MemoryId): AppResult<Unit> = deletion.await()
+                }
+            val vm = CardViewModel(knowledge, retention, savedState("mem1"), NoTranslator)
+            runCurrent()
+            vm.confirmDelete()
+            runCurrent()
+            assertThat(vm.uiState.value.deleting).isTrue()
+
+            val card = sampleCard()
+            ready.complete(card)
+            runCurrent()
+            assertThat(vm.uiState.value.loading).isFalse()
+            assertThat(vm.uiState.value.deleting).isTrue()
+
+            deletion.complete(AppResult.Failure(MuninError.Storage("delete unavailable", null)))
+            advanceUntilIdle()
+
+            assertThat(vm.uiState.value.loading).isFalse()
+            assertThat(vm.uiState.value.card).isEqualTo(card)
+            assertThat(vm.uiState.value.deleted).isFalse()
+            assertThat(vm.uiState.value.deleteFailed).isTrue()
+        }
+
+    @Test
+    fun `optional language failure still displays the card`() =
+        runTest {
+            val card = sampleCard()
+            val translator =
+                object : CardTranslator by NoTranslator {
+                    override suspend fun sourceLanguage(memoryId: MemoryId): String? =
+                        throw IOException("read unavailable")
+                }
+            val vm = CardViewModel(FakeKnowledge(card = card), FakeRetention(), savedState("mem1"), translator)
+
+            advanceUntilIdle()
+
+            assertThat(vm.uiState.value.loading).isFalse()
+            assertThat(vm.uiState.value.loadFailed).isFalse()
+            assertThat(vm.uiState.value.card).isEqualTo(card)
+            assertThat(vm.uiState.value.translatableLanguage).isNull()
         }
 
     // --- Deletion ---
@@ -186,6 +374,14 @@ class CardViewModelTest {
             assertThat(retention.deleted).isNull()
             assertThat(vm.uiState.value.deleted).isFalse()
         }
+
+    private fun sampleCard() =
+        Card(
+            memoryId = MemoryId("mem1"),
+            kind = CardKind.RECIPE,
+            title = "Cacio e Pepe",
+            fields = listOf(CardField("ingredient", listOf(assertedStr("pasta")))),
+        )
 
     private fun savedState(memoryId: String) = SavedStateHandle(mapOf("memoryId" to memoryId))
 

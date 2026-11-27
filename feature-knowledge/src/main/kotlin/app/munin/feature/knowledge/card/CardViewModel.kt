@@ -11,6 +11,7 @@ import app.munin.vault.RetentionEngine
 import app.munin.vault.TranslationResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,17 +52,59 @@ class CardViewModel
                 _uiState.value = CardUiState(loading = false, card = null, notFound = true)
                 return
             }
+            val state = _uiState.value
+            if (state.deleted || state.deleting) return
+            // Set this before launching so repeated Retry taps cannot start concurrent reads.
+            _uiState.value =
+                state.copy(
+                    loading = true,
+                    card = null,
+                    notFound = false,
+                    loadFailed = false,
+                    rejectedCount = 0,
+                    translatableLanguage = null,
+                )
             viewModelScope.launch {
-                val card = knowledge.card(MemoryId(id))
-                _uiState.value =
-                    CardUiState(
-                        loading = false,
-                        card = card,
-                        notFound = card == null,
-                        rejectedCount = knowledge.redactedFieldCount(MemoryId(id)),
-                        translatableLanguage = if (card?.translation == null) translatableLanguage(id) else null,
-                    )
+                try {
+                    val target = MemoryId(id)
+                    val card = knowledge.card(target)
+                    val rejectedCount = knowledge.redactedFieldCount(target)
+                    val language = if (card != null && card.translation == null) translatableLanguage(id) else null
+                    coroutineContext.ensureActive()
+                    // A delayed read must never bring a deleted memory back onto the screen.
+                    if (_uiState.value.deleted) return@launch
+                    _uiState.value =
+                        _uiState.value.copy(
+                            loading = false,
+                            card = card,
+                            notFound = card == null,
+                            loadFailed = false,
+                            rejectedCount = rejectedCount,
+                            translatableLanguage = language,
+                        )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    coroutineContext.ensureActive()
+                    if (_uiState.value.deleted) return@launch
+                    _uiState.value =
+                        _uiState.value.copy(
+                            loading = false,
+                            card = null,
+                            notFound = false,
+                            loadFailed = true,
+                            rejectedCount = 0,
+                            translatableLanguage = null,
+                        )
+                }
             }
+        }
+
+        /** Retry only a failed initial snapshot read, leaving mutation outcomes to their own actions. */
+        fun retryLoad() {
+            val state = _uiState.value
+            if (!state.loadFailed || state.loading || state.deleting || state.deleted) return
+            load()
         }
 
         private suspend fun translatableLanguage(id: String): String? =

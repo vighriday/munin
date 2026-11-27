@@ -10,6 +10,8 @@
     <string name="knowledge_index_empty">Aún no hay nada: a medida que veas contenido, los creadores y los temas se irán reuniendo aquí.</string>
 
     <string name="card_title">Ficha</string>
+    <string name="card_load_failed">No se ha podido cargar esta ficha. Inténtalo de nuevo.</string>
+    <string name="card_load_retry">Reintentar</string>
     <string name="card_empty">Aquí todavía no hay nada estructurado: Munin crea una ficha a medida que aprende de un reel.</string>
 
     <string name="creator_none_selected">No hay ningún creador seleccionado.</string>

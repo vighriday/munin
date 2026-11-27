@@ -103,7 +103,8 @@ class CardViewModel
         /** Retry only a failed initial snapshot read, leaving mutation outcomes to their own actions. */
         fun retryLoad() {
             val state = _uiState.value
-            if (!state.loadFailed || state.loading || state.deleting || state.deleted) return
+            if (!state.loadFailed || state.loading) return
+            if (state.deleting || state.deleted) return
             load()
         }
 

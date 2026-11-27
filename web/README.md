@@ -1,6 +1,6 @@
 # Munin on the web
 
-An npm workspace for Munin's web platform. It needs Node 22.13 or a later LTS release, and npm 10 or later.
+An npm workspace for Munin's web platform. It needs Node 24.15 or later within 24.x, or Node 26 or later, and npm 10 or later. The locked Firebase and DOM test dependencies require these versions.
 
 | Package                             | What it is                                                                                                                                |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |

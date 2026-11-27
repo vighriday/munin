@@ -6,7 +6,7 @@ import app.munin.feature.recall.RecallScreen
 
 const val RECALL_ROUTE = "recall"
 
-/** Registers the Recall destination. Top-level nav is the app's bottom bar, so it takes no callback. */
-fun NavGraphBuilder.recallScreen() {
-    composable(RECALL_ROUTE) { RecallScreen() }
+/** Registers Recall and forwards a selected result to the app's card destination. */
+fun NavGraphBuilder.recallScreen(onOpenCard: (String) -> Unit) {
+    composable(RECALL_ROUTE) { RecallScreen(onOpenCard = onOpenCard) }
 }

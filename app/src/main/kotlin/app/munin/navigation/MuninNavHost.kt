@@ -58,6 +58,7 @@ fun MuninNavHost(navController: NavHostController = rememberNavController()) {
         NavHost(navController = navController, startDestination = HOME_ROUTE) {
             homeScreen(
                 onOpenSettings = { navController.navigateToTab(SETTINGS_ROUTE, currentRoute) },
+                onOpenCard = { navController.navigate("card/$it") },
                 header = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         // ONE control surface. It replaced the capture bar and the personal-context
@@ -72,7 +73,7 @@ fun MuninNavHost(navController: NavHostController = rememberNavController()) {
             )
             observabilityScreen()
             consumedScreen()
-            recallScreen()
+            recallScreen(onOpenCard = { navController.navigate("card/$it") })
             mirrorScreen()
             // Knowledge surfaces: the index tab + drill-down pages.
             knowledgeScreen(

@@ -1,11 +1,13 @@
 package app.munin.feature.recall
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.munin.core.model.CreatorId
 import app.munin.core.model.CreatorRef
@@ -113,6 +115,25 @@ class RecallAccessibilityTest {
     }
 
     // --- The result list is navigable ---
+
+    @Test
+    fun `a result opens its own memory card`() {
+        var opened: String? = null
+        compose.setContent {
+            RecallContent(
+                state =
+                    RecallUiState(
+                        query = "pasta",
+                        status = RecallUiState.Status.Results,
+                        results = listOf(hit("m1", "alice", emptyList()), hit("m2", "bob", emptyList())),
+                    ),
+                onQueryChange = {},
+                onOpenCard = { opened = it },
+            )
+        }
+        compose.onNodeWithContentDescription("bob").assertHasClickAction().performClick()
+        assertThat(opened).isEqualTo("m2")
+    }
 
     @Test
     fun `each result is one stop, read as a sentence`() {

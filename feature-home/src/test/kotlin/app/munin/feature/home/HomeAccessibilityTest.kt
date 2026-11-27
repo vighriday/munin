@@ -1,12 +1,14 @@
 package app.munin.feature.home
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
@@ -63,6 +65,21 @@ class HomeAccessibilityTest {
     }
 
     // --- The recent list is navigable ---
+
+    @Test
+    fun `a recent memory opens the selected card`() {
+        var opened: String? = null
+        compose.setContent {
+            HomeContent(
+                state = HomeUiState(loading = false, memoryCount = 1, recent = listOf(memory("m2", "Pasta"))),
+                header = {},
+                onOpenCard = { opened = it },
+            )
+        }
+        compose.onNodeWithTag(HOME_LIST_TAG).performScrollToNode(hasContentDescription("Pasta. From Instagram Reels."))
+        compose.onNodeWithContentDescription("Pasta. From Instagram Reels.").assertHasClickAction().performClick()
+        assertThat(opened).isEqualTo("m2")
+    }
 
     @Test
     fun `each memory is one stop, read as a sentence`() {

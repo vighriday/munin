@@ -33,13 +33,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 /**
  * Recall — search over the Vault. A query box + a
  * ranked result list read live from the index. Honest states: idle (prompt), searching,
- * empty (no hits), results. The richer hybrid engine (FTS + behavioral + graph + RRF + jump-to-
- * moment) is deferred work; this is its seed.
+ * empty (no hits), results. Selecting a result opens its memory card through the app's nav host.
  */
 @Composable
-fun RecallScreen(viewModel: RecallViewModel = hiltViewModel()) {
+fun RecallScreen(
+    onOpenCard: (String) -> Unit,
+    viewModel: RecallViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    RecallContent(state, viewModel::onQueryChange)
+    RecallContent(state, viewModel::onQueryChange, onOpenCard)
 }
 
 /** State-hoisted body. `internal` so the accessibility tests can drive every status. */
@@ -48,6 +50,7 @@ fun RecallScreen(viewModel: RecallViewModel = hiltViewModel()) {
 internal fun RecallContent(
     state: RecallUiState,
     onQueryChange: (String) -> Unit,
+    onOpenCard: (String) -> Unit = {},
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.recall_title)) }) }) { padding ->
         Column(
@@ -91,7 +94,7 @@ internal fun RecallContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.testTag(RECALL_RESULTS_TAG),
                 ) {
-                    items(state.results, key = { it.memory.id.value }) { ResultRow(it) }
+                    items(state.results, key = { it.memory.id.value }) { ResultRow(it, onOpenCard) }
                 }
             }
         }
@@ -99,7 +102,10 @@ internal fun RecallContent(
 }
 
 @Composable
-private fun ResultRow(hit: RankedMemory) {
+private fun ResultRow(
+    hit: RankedMemory,
+    onOpenCard: (String) -> Unit,
+) {
     val title = titleOf(hit) ?: stringResource(R.string.recall_untitled)
     val reasons = hit.why.filter { it.isNotBlank() }
     // One swipe stop per result, phrased as a sentence. Unmerged, each card is two stops and the
@@ -113,6 +119,7 @@ private fun ResultRow(hit: RankedMemory) {
         }
 
     Card(
+        onClick = { onOpenCard(hit.memory.id.value) },
         modifier =
             Modifier
                 .fillMaxWidth()

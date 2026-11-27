@@ -34,6 +34,7 @@ import app.munin.vault.CatchUpProgress
 @Composable
 fun HomeScreen(
     onOpenSettings: () -> Unit,
+    onOpenCard: (String) -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
     header: @Composable () -> Unit = {},
 ) {
@@ -43,6 +44,7 @@ fun HomeScreen(
         header = header,
         onRestoreBackup = onOpenSettings,
         onAcknowledgeFreshVault = viewModel::acknowledgeFreshVault,
+        onOpenCard = onOpenCard,
     )
 }
 
@@ -54,6 +56,7 @@ internal fun HomeContent(
     header: @Composable () -> Unit,
     onRestoreBackup: () -> Unit = {},
     onAcknowledgeFreshVault: () -> Unit = {},
+    onOpenCard: (String) -> Unit = {},
 ) {
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.home_title)) }) },
@@ -108,7 +111,7 @@ internal fun HomeContent(
                 )
             }
             items(state.recent, key = { it.id }) { memory ->
-                MemoryRow(memory)
+                MemoryRow(memory, onOpenCard)
             }
         }
     }
@@ -218,21 +221,29 @@ private fun BriefingSection(state: HomeUiState) {
 }
 
 @Composable
-private fun MemoryRow(memory: MemorySummary) {
+private fun MemoryRow(
+    memory: MemorySummary,
+    onOpenCard: (String) -> Unit,
+) {
     // One stop per memory, phrased as a sentence. Unmerged, every memory is two swipe stops and the
     // second one is a bare app name with nothing tying it to the title above it.
     val description = stringResource(R.string.home_memory_description, memory.title, memory.sourceApp)
-    Column(modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
-        Text(
-            text = memory.title,
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = memory.sourceApp,
-            style = MaterialTheme.typography.labelSmall,
-        )
+    Card(
+        onClick = { onOpenCard(memory.id) },
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = description },
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = memory.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = memory.sourceApp,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
     }
 }
 

@@ -23,8 +23,8 @@ Every AI feature runs through **Firebase AI Logic hybrid inference**: Gemini Nan
 
 | Where | How | What you need |
 | --- | --- | --- |
-| **On the web** | Open [munin-01.web.app](https://munin-01.web.app). It loads a sample memory of 43 reels into an encrypted store in your browser, so every screen works straight away. | Chrome or another current browser. Chrome's built-in model runs on the device where it is available; elsewhere the app offers to install Gemma 4 or answers with the cloud and the rules. |
-| **On Android** | Install the judge APK from the [latest release](https://github.com/vighriday/munin/releases/latest), open it, and choose **Explore sample reels** to try every screen without capturing anything. | Android 10 or newer. The judge build is connected to the Firebase project and attested by App Check. |
+| **On the web** | Open the web app at [munin-01.web.app/app](https://munin-01.web.app/app/). It loads a sample memory of 43 reels into an encrypted store in your browser, so every screen works straight away. The [landing page](https://munin-01.web.app) shows the idea in a minute. | Chrome or another current browser. Chrome's built-in model runs on the device where it is available; elsewhere the app offers to install Gemma 4 or answers with the cloud and the rules. |
+| **On Android** | Install the judge APK from the [latest release](https://github.com/vighriday/munin/releases/latest), open it, and choose **Try with sample reels** to try every screen without capturing anything. | Android 10 or newer. The judge build is connected to the Firebase project and attested by App Check. |
 | **In Chrome** | Download the extension zip from the same release, unzip it, open `chrome://extensions`, turn on Developer mode and choose **Load unpacked**. | Chrome 138 or newer. |
 
 The sample reels are written for Munin and contain no third-party content. To capture your own, follow [First run](#first-run).
@@ -202,7 +202,7 @@ This is early software. "Proven on a phone" means the feature has run end to end
 | Onboarding, setup console, Settings, app lock | Unit-tested | Screens are covered by Compose UI tests that run on the JVM. |
 | Privacy modes and the Firebase connection | Unit-tested | Sealed is the default on Android. |
 | Firebase AI Logic in the cloud, with App Check | Live | A judge-build App Check debug token was exchanged for an App Check token, and Gemini answered through Firebase AI Logic with it. The free tier sometimes answers "high demand"; Munin then falls back on the device or to the rules. |
-| Web app, Ask Munin with cited answers, cards, Mirror, Challenge, Privacy | Live, end-to-end tested | Hosted at [munin-01.web.app](https://munin-01.web.app) with Fraud Defense App Check. Playwright drives every screen with no cloud and with a stubbed cloud, and audits each for accessibility. |
+| Web app, Ask Munin with cited answers, cards, Mirror, Challenge, Privacy | Live, end-to-end tested | Hosted at [munin-01.web.app/app](https://munin-01.web.app/app/) with Fraud Defense App Check. Playwright drives every screen with no cloud and with a stubbed cloud, and audits each for accessibility. |
 | Chrome extension | Unit-tested | Capture of YouTube Shorts and Instagram Reels on the desktop sites, tested against built fixtures. |
 | Firebase AI Logic on-device bridge | Unit-tested | A real SDK call reaches Munin's engine in tests. Gemini Nano itself has not yet run on supported hardware. |
 | Gemma 4 on LiteRT-LM | Unit-tested | The verified, resumable download and the engine's logic are tested. The model itself has not yet run on a phone. |
@@ -229,6 +229,7 @@ Known issues:
 | [docs/design/hybrid-ai.md](docs/design/hybrid-ai.md) | The consent-aware hybrid AI and web design, its delivery order, and which parts are built |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Build setup, project rules, device testing, commit style |
 | [web/README.md](web/README.md) | The web app and the Chrome extension: packages, commands, how an AI request runs, the Gemma bridge, connecting a Firebase project |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | The open-source and Google components that ship with Munin, and their licenses |
 
 ## Contributing
 

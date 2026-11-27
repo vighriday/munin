@@ -223,7 +223,8 @@ Tier 2 is built and unit-tested. Its cloud models have answered through Firebase
 flowchart LR
     q["Query"] --> sem["Semantic<br/>vector k-nearest neighbours"]
     q --> lex["Lexical<br/>FTS4 MATCH"]
-    beh["Behavioral<br/>most-attended reels"]
+    sem --> beh["Behavioral<br/>most-attended among the text hits"]
+    lex --> beh
     sem --> gr["Graph<br/>related to the top hits"]
     lex --> gr
     sem --> rrf["Reciprocal Rank Fusion"]
@@ -235,10 +236,10 @@ flowchart LR
 
 | Leg | What it does |
 | --- | --- |
-| Semantic | Cosine nearest neighbours over text vectors. Without a model the vectors are hashed bags of words, so this leg rewards shared words; with EmbeddingGemma installed it ranks by meaning, with no code change. |
-| Lexical | An FTS4 `MATCH` over summary, transcript, on-screen text and topic. Query words are stripped of operator characters and OR-ed together. |
-| Behavioral | The reels you gave the most attention. It ignores the query. |
-| Graph | Memories that share a creator, topic, session or content node with the strongest text hits. |
+| Semantic | Cosine nearest neighbours over text vectors, keeping only finite, positive similarities. Without a model the vectors are hashed bags of words, so this leg rewards shared words; with EmbeddingGemma installed it ranks by meaning, with no code change. |
+| Lexical | An FTS4 `MATCH` over summary, transcript, on-screen text and topic. Query words are stripped of operator characters and OR-ed together. FTS4 has no built-in relevance score, so this list is the matching memories in index order: it says which memories match, and the other legs and the fusion decide their order. |
+| Behavioral | The reels you gave the most attention, kept only if the semantic or lexical leg already matched them, so attention can lift a match but never adds an unrelated reel. |
+| Graph | Memories one hop from the strongest text hits in the Memory Graph: those that share a creator, topic, session or content node. |
 
 The lists are merged with Reciprocal Rank Fusion: each list contributes `1 / (60 + rank)` for every result it contains. Rank fusion needs no calibration between legs, and a result found by several legs beats one found by a single leg. Each result reports which legs matched it.
 

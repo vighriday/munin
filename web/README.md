@@ -1,5 +1,7 @@
 # Munin on the web
 
+**Try it:** the web app runs at [munin-01.web.app/app](https://munin-01.web.app/app/), under the landing page at [munin-01.web.app](https://munin-01.web.app), with a sample memory of 43 reels, so every screen works on first load. The Chrome extension is attached to the [latest release](https://github.com/vighriday/munin/releases/latest) as a zip: unzip it, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the unzipped folder. The hosted app proves itself to App Check with Fraud Defense. The released extension is built without a Firebase project, so it runs on Chrome's built-in model or the rules; its cloud path is the same code the hosted app runs.
+
 An npm workspace for Munin's web platform. It needs Node 24.15 or later within 24.x, or Node 26 or later, and npm 10 or later. The locked Firebase and DOM test dependencies require these versions.
 
 | Package                             | What it is                                                                                                                                |

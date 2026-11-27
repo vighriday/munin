@@ -6,7 +6,8 @@ Munin exists to remember what you watched, so it has to read your screen. This d
 
 - Munin reads only the Reels player in Instagram and the Shorts player in YouTube, and only while you have capture switched on.
 - It never acts inside another app: no taps, typing, scrolling or gestures. A build check enforces this.
-- It talks to Firebase and, when you ask for an on-device model, to that model's host. In Sealed mode, the default, it contacts nothing. Your memories, searches and images are never sent anywhere.
+- In Sealed mode, the default, it contacts nothing. In Balanced or Boost it talks to Firebase, and a creator's public caption may be sent to Gemini through Firebase AI Logic for a summary, a card or a translation, but only when its topic is known not to be sensitive. Your searches, your watch history, your habits and every image stay on the phone in every mode. When you ask for an on-device model, it also contacts that model's host.
+- Every request that may leave the phone is written to an encrypted ledger first, with the exact text, its size and its SHA-256 digest. If that record can't be written, the request isn't made.
 - Memories are kept in an encrypted database whose key is protected by the Android Keystore.
 - You can stop capture, switch either app off, set a retention window, delete memories, lock the app and make encrypted backups.
 
@@ -91,7 +92,7 @@ Lifting the ban would mean visibly editing that task, rather than slipping the c
 
 The God View screen lists the controls the current reel *advertises*, for example that a button can be clicked. Building that list reads each node's advertised actions and performs none of them. The list is plain data with no path back to the live screen, it is only built for screens that passed both capture checks, and any label longer than 48 characters is replaced by its length and a short fingerprint, so a message can't travel through it.
 
-## Nothing is sent
+## What is sent, and when
 
 ### Permissions
 
@@ -112,12 +113,22 @@ Accessibility access is a separate grant that you give in system settings.
 
 ### Network
 
-- Munin holds `INTERNET` and `ACCESS_NETWORK_STATE` for Firebase and for downloading an on-device model when you ask. Firebase is initialized in code; its automatic startup provider is removed from the manifest, so nothing starts on its own.
+- Munin holds `INTERNET` and `ACCESS_NETWORK_STATE` for Firebase (AI Logic, App Check and Remote Config) and for downloading an on-device model when you ask. Firebase is initialized in code; its automatic startup provider is removed from the manifest, so nothing starts on its own.
 - **Privacy modes.** Settings offers Sealed, Balanced and Boost.
   - **Sealed** is the default until you choose otherwise. In Sealed, no Firebase cloud app exists and nothing is contacted: choosing Sealed shuts down one that was running, and cancels a fetch in flight.
   - In **Balanced** or **Boost**, a build that carries a Firebase project fetches its AI settings from Firebase Remote Config (which cloud model to use, whether cloud and on-device AI are on, and the daily and input budgets), at most every 12 hours while online. Before the first fetch, Firebase registers an installation ID, a random identifier for this install of the app. These requests carry that ID, the app's package name, version and signing-certificate fingerprint, the store it was installed from, the Firebase library versions, and the phone's brand, model, Android version, language, region and time zone. They carry nothing from your memories.
+- **AI requests.** Every AI task goes through one service that asks the privacy router where it may run. What leaves, by mode:
+
+  | Request | Sealed | Balanced | Boost |
+  | --- | --- | --- | --- |
+  | Summary and card fields for a reel (`REEL_SUMMARY`, `CARD_EXTRACT`): the creator's caption and handle | Never | When the topic is known to be public and the cloud does the job better: no on-device model can run now, the caption is in a language Gemini Nano isn't validated for, or it is too long for the phone | Same as Balanced |
+  | Translation of a caption (`TRANSLATE`): the caption | Never | When the topic is known to be public. Translation prefers the cloud and falls back to the phone offline | Same as Balanced |
+  | A question you type, your history, your habits, quiz facts | Never | Never | Only when no on-device engine can answer: the typed question alone, or the totals behind a chart (numbers and category labels), never memory contents |
+  | Anything about a sensitive or personal topic, or any image | Never | Never | Never |
+
+  A caption in a language the keyword lists can't check has unknown sensitivity and is never sent until the on-device model has screened it. Cloud requests go to Gemini through Firebase AI Logic over HTTPS, carry an App Check token, and count against a daily budget set in Remote Config. In the background, with no on-device model, a request that could use the cloud waits for the next time you open Munin rather than spend mobile data.
 - **Model downloads.** Outside Sealed mode, you can download Gemma 4 from Settings. The request goes to Hugging Face for a public file at a pinned revision and carries nothing from your memories. It waits for Wi-Fi unless you allow mobile data. On phones that support Gemini Nano, the system's AICore downloads it when you ask.
-- **A ledger of what left.** Munin records each of these requests in its encrypted database before making it, and doesn't make a request it can't record. Deleting a memory clears any text it sent from that record, and erasing the vault removes the record.
+- **A ledger of what left.** Munin records each of these requests in its encrypted database before making it, and doesn't make a request it can't record. For an AI request the record holds the exact text of the prompt and its SHA-256 digest; the digest covers that logical prompt, not the HTTP body the SDK builds around it. Deleting a memory clears any text it sent from that record, and erasing the vault removes the record.
 - The telemetry transport components that the bundled ML libraries inject are removed.
 - Cleartext traffic is disabled.
 - There is no account, no server of Munin's own, no analytics library and no crash reporter. Crashes go to a local log.
@@ -127,7 +138,9 @@ Accessibility access is a separate grant that you give in system settings.
 | When you | What leaves | Protection |
 | --- | --- | --- |
 | Back up | A `.munin` file, saved through the system file picker wherever you choose | Encrypted with your passphrase (see [Backups](#backups)) |
-| Choose Balanced or Boost | Firebase installation and Remote Config requests, as described under [Network](#network) | HTTPS |
+| Choose Balanced or Boost | Firebase installation, App Check and Remote Config requests, as described under [Network](#network) | HTTPS |
+| Choose Balanced or Boost, and a reel's card is filled in or translated | The creator's caption and handle, to Gemini through Firebase AI Logic, when the router allows it (see the table under [Network](#network)) | HTTPS, App Check, recorded in the ledger before it leaves |
+| Choose Boost, and no on-device engine can answer | Your typed question alone, or the totals behind a chart | HTTPS, App Check, recorded in the ledger before it leaves |
 | Download Gemma 4 or Gemini Nano in Settings | A request for the model file, to Hugging Face or through the system's AICore. Nothing from your memories | HTTPS. The Gemma file must match its pinned size and SHA-256 before it is used |
 | Export the audit trail from the God View | A JSON file, handed to the system share sheet | Not encrypted. The audit trail records what components did (health changes, counts, refused screens) rather than memory content; attribute values pass an allowlist and numbers are scrubbed from messages before export |
 
@@ -202,7 +215,7 @@ Recall and Consumed show your complete record because you asked for it directly.
 | Mark a value as wrong | The memory's card | Hides that value everywhere it would appear; reversible |
 | Erase everything | Settings | Removes all memories and their dependent data, after you confirm; settings are kept |
 | Backup and restore | Settings | Encrypted export to a file you choose; restore merges into what is already there |
-| On-device AI | Settings, or the setup console | Install model files yourself; nothing is ever downloaded |
+| On-device AI | Settings, or the setup console | Download Gemma 4 from Hugging Face (Wi-Fi only unless you allow mobile data, never in Sealed mode), ask the system for Gemini Nano where the phone supports it, or install a model file yourself |
 | On-device sharing | Settings | Off by default; see [above](#on-device-sharing-switch) |
 
 Retention deletes in the background with no further prompt, so it only runs if you choose a window. A missing or unreadable setting is treated as "keep everything", never as zero days.

@@ -6,7 +6,7 @@
     const LINKS = {
         android: { url: "https://github.com/vighriday/munin/releases/latest", label: "Download the APK" },
         web: { url: "/app/", label: "Open the web app" },
-        chrome: { url: "https://github.com/vighriday/munin/releases/latest", label: "Get the extension" },
+        chrome: { url: "/downloads/munin-extension.zip", label: "Download for Chrome" },
     };
 
     const $ = (selector, root = document) => root.querySelector(selector);

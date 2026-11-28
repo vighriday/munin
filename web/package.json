@@ -14,6 +14,7 @@
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspace @munin/site && npm run build --workspace @munin/extension",
+    "build:hosting": "npm run build --workspace @munin/extension && npm run build --workspace @munin/site",
     "test:e2e": "npm run test:e2e --workspace @munin/site",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

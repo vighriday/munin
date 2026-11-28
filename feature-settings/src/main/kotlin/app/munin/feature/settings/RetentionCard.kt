@@ -1,6 +1,5 @@
 package app.munin.feature.settings
 
-import app.munin.core.ui.theme.MuninTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +15,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import app.munin.core.ui.theme.MuninTheme
 
 /**
  * How long to keep memories.

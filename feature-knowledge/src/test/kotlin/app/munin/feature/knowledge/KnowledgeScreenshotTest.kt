@@ -114,8 +114,14 @@ class KnowledgeScreenshotTest {
             title = "Garlic butter pasta in ten minutes",
             fields =
                 listOf(
-                    CardField("ingredients", listOf(asserted("spaghetti", 0.95f), asserted("garlic", 0.95f), asserted("butter", 0.6f))),
-                    CardField("steps", listOf(asserted("Boil the pasta for eight minutes", 0.9f), asserted("Add chilli", 0.3f))),
+                    CardField(
+                        "ingredients",
+                        listOf(asserted("spaghetti", 0.95f), asserted("garlic", 0.95f), asserted("butter", 0.6f)),
+                    ),
+                    CardField(
+                        "steps",
+                        listOf(asserted("Boil the pasta for eight minutes", 0.9f), asserted("Add chilli", 0.3f)),
+                    ),
                 ),
         )
 }

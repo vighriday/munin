@@ -1,6 +1,7 @@
 package app.munin.core.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -35,6 +36,7 @@ val MuninMono =
  * Newsreader sets display text and titles. It has an optical-size axis, cut for the size it is set
  * at, so each title size gets the cut drawn for it, as the browser picks it on the web.
  */
+@OptIn(ExperimentalTextApi::class)
 private fun newsreader(size: TextUnit): FontFamily {
     fun cut(weight: FontWeight) =
         Font(

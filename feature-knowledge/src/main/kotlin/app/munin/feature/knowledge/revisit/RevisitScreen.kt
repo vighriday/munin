@@ -1,10 +1,5 @@
 package app.munin.feature.knowledge.revisit
 
-import app.munin.core.ui.component.Hairline
-import app.munin.core.ui.component.MuninTopBar
-import app.munin.core.ui.component.SecondaryButton
-import app.munin.core.ui.component.QuietButton
-import app.munin.core.ui.theme.MuninTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,14 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -28,11 +18,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.munin.core.model.MemoryId
+import app.munin.core.ui.component.Hairline
+import app.munin.core.ui.component.MuninTopBar
+import app.munin.core.ui.component.QuietButton
+import app.munin.core.ui.component.SecondaryButton
+import app.munin.core.ui.theme.MuninTheme
 import app.munin.feature.knowledge.R
 import app.munin.vault.RevisitItem
 
@@ -93,7 +87,10 @@ private fun RevisitRow(
     onDismiss: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(top = 14.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+            modifier = Modifier.padding(top = 14.dp, bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             Text(item.title, style = MaterialTheme.typography.titleMedium)
             item.creator?.let {
                 // Format resource rather than Kotlin concatenation, so RTL layouts can place the "@".

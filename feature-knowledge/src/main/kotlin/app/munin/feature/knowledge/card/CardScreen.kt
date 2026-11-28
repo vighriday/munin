@@ -8,12 +8,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -36,7 +34,6 @@ import app.munin.core.ui.component.PanelTone
 import app.munin.core.ui.component.QuietButton
 import app.munin.core.ui.component.SecondaryButton
 import app.munin.core.ui.component.TranslateOffer
-import app.munin.core.ui.theme.MuninShape
 import app.munin.core.ui.theme.MuninTheme
 import app.munin.feature.knowledge.R
 
@@ -186,11 +183,9 @@ internal fun CardContent(
                 title = { Text(stringResource(R.string.card_delete_confirm_title)) },
                 text = { Text(stringResource(R.string.card_delete_confirm_body)) },
                 confirmButton = {
-                    QuietButton(
+                    DangerButton(
                         onClick = onConfirmDelete,
                         modifier = Modifier.testTag(CARD_DELETE_CONFIRM_TAG),
-                        shape = MuninShape.control,
-                        colors = ButtonDefaults.textButtonColors(contentColor = MuninTheme.colors.danger),
                     ) {
                         Text(stringResource(R.string.card_delete_confirm_action))
                     }

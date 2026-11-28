@@ -1,23 +1,19 @@
 package app.munin.selfcheck
 
-import app.munin.core.ui.component.Panel
-import app.munin.core.ui.component.PrimaryButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.munin.core.ui.component.Panel
+import app.munin.core.ui.component.PrimaryButton
 
 /**
  * Debug-only on-device self-checks. Renders NOTHING in a release build. Runs the real-SQLCipher /

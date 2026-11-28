@@ -1,10 +1,5 @@
 package app.munin.setup
 
-import app.munin.core.ui.component.Hairline
-import app.munin.core.ui.component.Panel
-import app.munin.core.ui.component.PrimaryButton
-import app.munin.core.ui.component.QuietButton
-import app.munin.core.ui.theme.MuninTheme
 import android.content.Intent
 import android.provider.Settings
 import android.text.format.DateFormat
@@ -17,12 +12,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,7 +33,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -49,6 +40,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.munin.R
 import app.munin.capture.rememberAccessibilityGranted
 import app.munin.core.ml.provision.InstallOutcome
+import app.munin.core.ui.component.Hairline
+import app.munin.core.ui.component.Panel
+import app.munin.core.ui.component.PrimaryButton
+import app.munin.core.ui.component.QuietButton
+import app.munin.core.ui.theme.MuninTheme
 import app.munin.observability.model.AuditRecord
 import app.munin.observability.model.Severity
 import app.munin.recorder.projection.PixelCaptureService

@@ -1,9 +1,5 @@
 package app.munin.navigation
 
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.draw.drawBehind
-import app.munin.core.ui.theme.MuninShape
-import app.munin.core.ui.theme.MuninTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,10 +32,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.munin.R
+import app.munin.core.ui.theme.MuninShape
+import app.munin.core.ui.theme.MuninTheme
 import app.munin.core.ui.window.LocalWindowSize
 import app.munin.core.ui.window.NavigationStyle
 import app.munin.core.ui.window.navigationStyleFor

@@ -1,21 +1,18 @@
 package app.munin.feature.settings
 
-import app.munin.core.ui.component.DangerButton
-import app.munin.core.ui.component.SecondaryButton
-import app.munin.core.ui.component.QuietButton
-import app.munin.core.ui.theme.MuninTheme
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import app.munin.core.ui.component.DangerButton
+import app.munin.core.ui.component.QuietButton
+import app.munin.core.ui.theme.MuninTheme
 
 /**
  * Erase everything — the complement to backup.

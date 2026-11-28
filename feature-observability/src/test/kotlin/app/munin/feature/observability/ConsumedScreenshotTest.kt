@@ -7,13 +7,13 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.munin.core.model.AttentionSignals
-import app.munin.vault.CaptureSession
 import app.munin.core.model.DwellBucket
 import app.munin.core.model.SessionId
 import app.munin.core.model.SourceApp
 import app.munin.core.model.WatchSpan
 import app.munin.core.model.WatchSpanId
 import app.munin.core.ui.theme.MuninTheme
+import app.munin.vault.CaptureSession
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test

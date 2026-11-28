@@ -90,13 +90,19 @@ class ComponentsScreenshotTest {
                 color = MuninTheme.colors.inkSoft,
             )
             Text("sha256 3f9a 22c1 · 1.2 MB", style = MuninType.code, color = MuninTheme.colors.inkSoft)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 ProvenanceChip(AiOutputSource(AiEngine.GEMMA, modelId = "gemma-4-e2b"))
                 ProvenanceChip(AiOutputSource(AiEngine.CLOUD, sentOrigin = DataOrigin.CREATOR_TEXT))
                 ProvenanceChip(AiOutputSource(AiEngine.RULES))
                 Tag("Recipe")
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 PrimaryButton(onClick = {}) { Text("Save") }
                 SecondaryButton(onClick = {}) { Text("Later") }
                 DangerButton(onClick = {}) { Text("Erase") }

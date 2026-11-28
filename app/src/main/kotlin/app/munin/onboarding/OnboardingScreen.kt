@@ -1,33 +1,24 @@
 package app.munin.onboarding
 
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import app.munin.core.ui.component.Panel
-import app.munin.core.ui.component.SecondaryButton
-import app.munin.core.ui.component.PrimaryButton
-import app.munin.core.ui.component.QuietButton
-import app.munin.core.ui.theme.MuninTheme
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,11 +32,14 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.munin.R
 import app.munin.capture.rememberAccessibilityGranted
+import app.munin.core.ui.component.PrimaryButton
+import app.munin.core.ui.component.QuietButton
+import app.munin.core.ui.component.SecondaryButton
+import app.munin.core.ui.theme.MuninTheme
 
 /**
  * First-run onboarding. Before this, a cold install dropped the user straight onto Home

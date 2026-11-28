@@ -1,12 +1,9 @@
 package app.munin.security
 
-import app.munin.core.ui.component.PrimaryButton
-import app.munin.core.ui.theme.MuninTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +13,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.munin.R
+import app.munin.core.ui.component.PrimaryButton
+import app.munin.core.ui.theme.MuninTheme
 
 /**
  * The app-lock gate screen shown while the vault is locked. Renders NO vault content — it is the only

@@ -1,21 +1,14 @@
 package app.munin.feature.reflection.weekly
 
-import app.munin.core.ui.component.Panel
-import app.munin.core.ui.component.MuninTopBar
-import app.munin.core.ui.theme.MuninTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -23,10 +16,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.munin.core.ui.component.MuninTopBar
+import app.munin.core.ui.component.Panel
+import app.munin.core.ui.theme.MuninTheme
 import app.munin.feature.reflection.R
 import app.munin.feature.reflection.WeeklyComparison
 import java.util.concurrent.TimeUnit
@@ -89,6 +84,9 @@ private fun ComparisonBody(c: WeeklyComparison) {
                     c.reelCountDelta > 0 -> stringResource(R.string.weekly_reels_more, c.reelCountDelta)
                     c.reelCountDelta < 0 -> stringResource(R.string.weekly_reels_fewer, abs(c.reelCountDelta))
                     else -> stringResource(R.string.weekly_reels_same)
+                },
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
     CreatorCard(stringResource(R.string.weekly_new_creators), c.newCreators, WEEKLY_NEW_CREATORS_TAG)
     CreatorCard(stringResource(R.string.weekly_dropped_creators), c.droppedCreators, WEEKLY_DROPPED_CREATORS_TAG)
@@ -113,6 +111,14 @@ private fun CreatorCard(
             // The "@" comes from a resource rather than Kotlin concatenation, so an RTL layout
             // can place it correctly — the same reason the Mirror has `mirror_handle`.
             Text(stringResource(R.string.weekly_handle, it), style = MaterialTheme.typography.bodyMedium)
+        }
+        if (handles.size > HANDLE_LIMIT) {
+            Text(
+                text = stringResource(R.string.weekly_creators_truncated, HANDLE_LIMIT, handles.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MuninTheme.colors.inkSoft,
+            )
+        }
     }
 }
 

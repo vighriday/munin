@@ -1,15 +1,17 @@
 package app.munin.core.ui.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -23,7 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.munin.core.model.Asserted
 import app.munin.core.model.CardField
@@ -32,6 +34,8 @@ import app.munin.core.model.CardTranslation
 import app.munin.core.model.ConfidenceBand
 import app.munin.core.model.MemoryId
 import app.munin.core.ui.R
+import app.munin.core.ui.theme.MuninShape
+import app.munin.core.ui.theme.MuninTheme
 import java.util.Locale
 import app.munin.core.model.Card as CardModel
 
@@ -42,6 +46,7 @@ import app.munin.core.model.Card as CardModel
  * values are dropped defensively. A [ProvenanceChip] says what made the card and where it ran, and a
  * [ProvenanceLink] at the bottom taps back to the source memory, so every claim keeps a receipt.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KnowledgeCard(
     card: CardModel,
@@ -56,30 +61,42 @@ fun KnowledgeCard(
     /** The Translate button, for a card whose caption isn't English and has no translation yet. */
     translate: TranslateOffer? = null,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+    Panel(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (card.title != null) {
+                Text(
+                    text = kindLabel(card.kind),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MuninTheme.colors.inkFaint,
+                )
+            }
             Text(
                 text = card.title ?: kindLabel(card.kind),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MuninTheme.colors.ink,
             )
-
-            card.fields.forEach { field -> FieldBlock(field, onRejectValue) }
-
-            card.outputSources().forEach { source -> ProvenanceChip(source) }
-
-            val translation = card.translation
-            if (translation != null) {
-                TranslationBlock(translation)
-            } else if (translate != null) {
-                TranslateAction(translate)
-            }
-
-            ProvenanceLink(onClick = { onOpenSource(card.memoryId) })
         }
+
+        card.fields.forEach { field -> FieldBlock(field, onRejectValue) }
+
+        val sources = card.outputSources()
+        if (sources.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                sources.forEach { source -> ProvenanceChip(source) }
+            }
+        }
+
+        val translation = card.translation
+        if (translation != null) {
+            TranslationBlock(translation)
+        } else if (translate != null) {
+            TranslateAction(translate)
+        }
+
+        ProvenanceLink(onClick = { onOpenSource(card.memoryId) }, modifier = Modifier.offset(x = (-12).dp))
     }
 }
 
@@ -96,22 +113,30 @@ data class TranslateOffer(
 @Composable
 private fun TranslationBlock(translation: CardTranslation) {
     val language = remember(translation.sourceLanguage) { languageName(translation.sourceLanguage) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Hairline()
         Text(
             text = stringResource(R.string.card_translated_from, language),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp),
+            style = MaterialTheme.typography.titleMedium,
         )
-        translation.english.value?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        translation.english.value?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MuninTheme.colors.inkSoft)
+        }
         Text(
             text = stringResource(R.string.card_original_caption),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium,
+            color = MuninTheme.colors.inkFaint,
         )
         Text(
             text = translation.original,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(MuninTheme.colors.well, MuninShape.control)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MuninTheme.colors.inkSoft,
         )
         ProvenanceChip(translation.english.provenance.outputSource())
     }
@@ -123,17 +148,17 @@ private fun TranslateAction(offer: TranslateOffer) {
         Text(
             text = stringResource(R.string.card_translating),
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MuninTheme.colors.inkSoft,
         )
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        TextButton(onClick = offer.onTranslate) { Text(stringResource(R.string.card_translate)) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SecondaryButton(onClick = offer.onTranslate) { Text(stringResource(R.string.card_translate)) }
         if (offer.unavailable) {
             Text(
                 text = stringResource(R.string.card_translate_unavailable),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MuninTheme.colors.inkFaint,
             )
         }
     }
@@ -155,11 +180,13 @@ private fun FieldBlock(
     val inline = field.values.filter { it.band == ConfidenceBand.HIGH || it.band == ConfidenceBand.MEDIUM }
     val low = field.values.filter { it.band == ConfidenceBand.LOW }
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Hairline()
         Text(
             text = field.key,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp),
+            style = MaterialTheme.typography.titleMedium,
+            color = MuninTheme.colors.ink,
         )
         inline.forEach { value -> ValueRow(value, field.key, onRejectValue) }
         if (low.isNotEmpty()) {
@@ -185,13 +212,9 @@ private fun ValueRow(
     ) {
         Text(
             text = text,
+            modifier = Modifier.weight(1f, fill = false),
             style = MaterialTheme.typography.bodyMedium,
-            color =
-                if (soft) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
+            color = if (soft) MuninTheme.colors.inkFaint else MuninTheme.colors.inkSoft,
         )
         ConfidenceChip(value.band)
         if (onRejectValue != null) {
@@ -208,8 +231,9 @@ private fun ValueRow(
                             contentDescription = rejectDescription
                         }
                         .testTag(rejectTag(text)),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.labelMedium,
+                color = MuninTheme.colors.danger,
+                textDecoration = TextDecoration.Underline,
             )
         }
     }
@@ -233,9 +257,10 @@ private fun LowConfidenceDisclosure(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = if (expanded) "Hide low confidence" else "Show ${values.size} low confidence",
-            modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 2.dp),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 4.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = MuninTheme.colors.inkFaint,
+            textDecoration = TextDecoration.Underline,
         )
         if (expanded) {
             values.forEach { value -> ValueRow(value, fieldKey, onRejectValue) }

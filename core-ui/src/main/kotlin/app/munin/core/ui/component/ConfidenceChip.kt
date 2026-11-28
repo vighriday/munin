@@ -1,14 +1,15 @@
 package app.munin.core.ui.component
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.munin.core.model.ConfidenceBand
+import app.munin.core.ui.theme.MuninShape
+import app.munin.core.ui.theme.MuninTheme
 
 /**
  * The pure, JVM-testable heart of [ConfidenceChip] — maps a band to its chip label under the
@@ -25,9 +26,9 @@ fun chipLabelFor(band: ConfidenceBand): String? =
     }
 
 /**
- * A small, muted Material 3 pill labelling a field's confidence band. Renders nothing when
- * [chipLabelFor] is `null` (HIGH facts read plain; SUPPRESSED never appears). Tertiary/soft tone so
- * it reads as a qualifier, not an alarm.
+ * A quiet qualifier after a value, labelling its confidence band: faint text in a hairline frame,
+ * so it reads as a footnote, not an alarm. Renders nothing when [chipLabelFor] is `null` (HIGH facts
+ * read plain; SUPPRESSED never appears).
  */
 @Composable
 fun ConfidenceChip(
@@ -35,16 +36,13 @@ fun ConfidenceChip(
     modifier: Modifier = Modifier,
 ) {
     val label = chipLabelFor(band) ?: return
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-            style = MaterialTheme.typography.labelSmall,
-        )
-    }
+    Text(
+        text = label,
+        modifier =
+            modifier
+                .border(1.dp, MuninTheme.colors.line, MuninShape.tag)
+                .padding(horizontal = 6.dp, vertical = 1.dp),
+        style = MaterialTheme.typography.labelSmall,
+        color = MuninTheme.colors.inkFaint,
+    )
 }

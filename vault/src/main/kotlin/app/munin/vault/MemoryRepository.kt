@@ -34,7 +34,7 @@ interface MemoryRepository {
     /** The canonical Memory Object for a content fingerprint, or null (the dedup lookup). */
     suspend fun findByContentFingerprint(fingerprint: String): MemoryObject?
 
-    /** Lexical FTS MATCH over indexed text, best-match first (Recall's lexical leg). Ids only. */
+    /** Lexical FTS MATCH over indexed text, most matches first (Recall's lexical leg). Ids only. */
     suspend fun searchLexical(
         query: String,
         limit: Int = DEFAULT_LIMIT,

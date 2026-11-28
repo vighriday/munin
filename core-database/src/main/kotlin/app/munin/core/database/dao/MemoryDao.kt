@@ -77,13 +77,17 @@ interface MemoryDao {
     )
 
     /**
-     * Lexical FTS4 MATCH over the indexed text columns, best match first. Returns memory ids only;
-     * the caller hydrates. `bm25`-style ranking isn't available on FTS4, so we order by the built-in
-     * `matchinfo`-free `rank`-equivalent (offsets length) — good enough for the fusion leg, which
-     * re-ranks by reciprocal rank anyway.
+     * Lexical FTS4 MATCH over the indexed text columns, most matches first. Returns memory ids only;
+     * the caller hydrates. FTS4 has no `bm25`, so rows are ordered by how many matching term
+     * occurrences `offsets()` reports: four numbers per occurrence, so the count is its spaces.
+     * Ordering before the LIMIT matters. Unordered, a common word returned whichever matches the
+     * index happened to hold first, and Recall's fusion ranks by position in this list. Ties come
+     * back in no particular order; the fusion's other rankings break them.
      */
     @Query(
-        "SELECT memory_id FROM memory_object_fts WHERE memory_object_fts MATCH :query LIMIT :limit",
+        "SELECT memory_id FROM memory_object_fts WHERE memory_object_fts MATCH :query " +
+            "ORDER BY length(offsets(memory_object_fts)) - " +
+            "length(replace(offsets(memory_object_fts), ' ', '')) DESC LIMIT :limit",
     )
     suspend fun searchFts(
         query: String,

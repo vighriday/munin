@@ -16,6 +16,8 @@ data class CardUiState(
     val card: Card? = null,
     val notFound: Boolean = false,
     val loadFailed: Boolean = false,
+    /** The memory is one of the sample reels, so the card carries the Sample chip. */
+    val isSample: Boolean = false,
     val confirmingDelete: Boolean = false,
     val deleting: Boolean = false,
     val deleted: Boolean = false,

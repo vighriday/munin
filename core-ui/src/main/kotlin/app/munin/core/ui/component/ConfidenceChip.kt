@@ -36,6 +36,15 @@ fun ConfidenceChip(
     modifier: Modifier = Modifier,
 ) {
     val label = chipLabelFor(band) ?: return
+    MutedPill(label = label, modifier = modifier)
+}
+
+/** The muted pill [ConfidenceChip] and [SampleChip] share, so a qualifier always looks like one. */
+@Composable
+internal fun MutedPill(
+    label: String,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text = label,
         modifier =

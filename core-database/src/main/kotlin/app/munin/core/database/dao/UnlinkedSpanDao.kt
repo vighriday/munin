@@ -66,6 +66,25 @@ interface UnlinkedSpanDao {
         return ids.size
     }
 
+    @Query("SELECT id FROM watch_span WHERE memory_id IS NULL AND source_app = :sourceApp")
+    suspend fun idsFromSource(sourceApp: String): List<String>
+
+    /**
+     * Deletes every unlinked span whose source app is [sourceApp] (an enum name), with its job and, once
+     * empty, its session. Returns how many went.
+     */
+    @Transaction
+    suspend fun deleteFromSource(sourceApp: String): Int {
+        val ids = idsFromSource(sourceApp)
+        if (ids.isEmpty()) return 0
+        val sessions = sessionIdsOf(ids)
+        deleteJobs(ids)
+        deleteSpans(ids)
+        deleteCaptureEventsOfEmptySessions(sessions)
+        deleteEmptySessions(sessions)
+        return ids.size
+    }
+
     /** Unlinked spans that still hold a caption, in id order so a pass can resume after [afterId]. */
     @Query(
         "SELECT * FROM watch_span WHERE memory_id IS NULL AND caption_text IS NOT NULL AND id > :afterId " +

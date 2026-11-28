@@ -46,8 +46,10 @@ import app.munin.core.ui.theme.MuninTheme
 fun SettingsScreen(
     appLockSupported: Boolean,
     viewModel: SettingsViewModel = hiltViewModel(),
+    samplesViewModel: SampleReelsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val samples by samplesViewModel.state.collectAsStateWithLifecycle()
     val backup by viewModel.backup.collectAsStateWithLifecycle()
     val model by viewModel.model.collectAsStateWithLifecycle()
     val modelOutcome by viewModel.modelOutcome.collectAsStateWithLifecycle()
@@ -85,6 +87,9 @@ fun SettingsScreen(
         onConfirmErase = viewModel::confirmErase,
         onInstallModel = viewModel::installModel,
         onPrivacyModeChange = viewModel::setPrivacyMode,
+        samples = samples,
+        onLoadSamples = samplesViewModel::load,
+        onRemoveSamples = samplesViewModel::remove,
     )
 }
 
@@ -116,6 +121,9 @@ internal fun SettingsContent(
     onDownloadGemma: () -> Unit = {},
     onCancelGemma: () -> Unit = {},
     onGemmaMobileData: (Boolean) -> Unit = {},
+    samples: SampleReelsUiState = SampleReelsUiState(),
+    onLoadSamples: () -> Unit = {},
+    onRemoveSamples: () -> Unit = {},
 ) {
     Scaffold(topBar = { MuninTopBar(stringResource(R.string.settings_title)) }) { padding ->
         LazyColumn(
@@ -153,6 +161,11 @@ internal fun SettingsContent(
                     }
                     Body(stringResource(R.string.settings_capture_enforcement))
                 }
+            }
+
+            item {
+                // Beside capture: the other way memories enter the vault, for a phone with nothing to capture.
+                SampleReelsCard(state = samples, onLoad = onLoadSamples, onRemove = onRemoveSamples)
             }
 
             item {
@@ -311,4 +324,5 @@ private fun SourceApp.displayNameRes(): Int =
         SourceApp.FACEBOOK_REELS -> R.string.app_facebook_reels
         SourceApp.GENERIC -> R.string.app_other
         SourceApp.UNKNOWN -> R.string.app_unknown
+        SourceApp.SAMPLE -> R.string.app_sample
     }

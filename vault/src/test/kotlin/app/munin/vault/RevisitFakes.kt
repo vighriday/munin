@@ -41,6 +41,9 @@ class FakeWatchSpanDao : WatchSpanDao {
 
     override suspend fun count(): Long = rows.size.toLong()
 
+    override suspend fun idsFromSource(sourceApp: String): List<String> =
+        rows.filter { it.sourceApp == sourceApp }.map { it.id }
+
     override suspend fun topByAttention(limit: Int): List<String> =
         rows.mapNotNull { it.memoryId }.distinct().take(limit)
 

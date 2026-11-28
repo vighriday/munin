@@ -23,6 +23,7 @@ import app.munin.vault.PersonalContextApi
 import app.munin.vault.RetentionEngine
 import app.munin.vault.RevisitQueue
 import app.munin.vault.SessionRepository
+import app.munin.vault.SourceAppContents
 import app.munin.vault.VaultHealth
 import app.munin.vault.VectorIndex
 import app.munin.vault.VisionVectorIndex
@@ -40,6 +41,7 @@ import app.munin.vault.internal.PersonalContextApiImpl
 import app.munin.vault.internal.RetentionEngineImpl
 import app.munin.vault.internal.RevisitQueueImpl
 import app.munin.vault.internal.SessionRepositoryImpl
+import app.munin.vault.internal.SourceAppContentsImpl
 import app.munin.vault.internal.VaultHealthImpl
 import app.munin.vault.internal.VectorIndexImpl
 import app.munin.vault.internal.VisionVectorIndexImpl
@@ -67,6 +69,10 @@ internal abstract class VaultModule {
     @Binds
     @Singleton
     abstract fun watchSpanRepository(impl: WatchSpanRepositoryImpl): WatchSpanRepository
+
+    @Binds
+    @Singleton
+    abstract fun sourceAppContents(impl: SourceAppContentsImpl): SourceAppContents
 
     @Binds
     @Singleton

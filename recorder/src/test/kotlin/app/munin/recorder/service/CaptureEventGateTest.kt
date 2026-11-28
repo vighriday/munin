@@ -6,6 +6,7 @@ import app.munin.recorder.A11yEventType
 import app.munin.recorder.CaptureAppPolicy
 import app.munin.recorder.CaptureSnapshot
 import app.munin.recorder.NodeField
+import app.munin.recorder.SourceAppResolver
 import app.munin.recorder.Surface
 import app.munin.recorder.SurfaceClassifier
 import com.google.common.truth.Truth.assertThat
@@ -30,6 +31,17 @@ class CaptureEventGateTest {
     @Test
     fun `an app outside the allowlist is never read`() {
         assertThat(CaptureEventGate.mayRead(SourceApp.UNKNOWN, everythingOn)).isFalse()
+    }
+
+    @Test
+    fun `a sample reel is never read by capture`() {
+        assertThat(CaptureEventGate.mayRead(SourceApp.SAMPLE, everythingOn)).isFalse()
+    }
+
+    @Test
+    fun `no package resolves to the sample source`() {
+        val packages = listOf(instagram, youtube, "com.zhiliaoapp.musically", "app.munin", "")
+        assertThat(packages.map { SourceAppResolver.fromPackage(it) }).doesNotContain(SourceApp.SAMPLE)
     }
 
     @Test

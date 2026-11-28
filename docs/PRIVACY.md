@@ -215,6 +215,7 @@ Recall and Consumed show your complete record because you asked for it directly.
 | Delete a memory | The memory's card | Removes the memory and its dependent data, after you confirm |
 | Mark a value as wrong | The memory's card | Hides that value everywhere it would appear; reversible |
 | Erase everything | Settings | Removes all memories and their dependent data, after you confirm; settings are kept |
+| Sample reels | The last onboarding step, or Settings | Loads about 40 synthetic reels written for Munin, each marked Sample and stored like any memory; Remove sample reels deletes them and their dependent data |
 | Backup and restore | Settings | Encrypted export to a file you choose; restore merges into what is already there |
 | On-device AI | Settings, or the setup console | Download Gemma 4 from Hugging Face (Wi-Fi only unless you allow mobile data, never in Sealed mode), ask the system for Gemini Nano where the phone supports it, or install a model file yourself |
 | On-device sharing | Settings | Off by default; see [above](#on-device-sharing-switch) |

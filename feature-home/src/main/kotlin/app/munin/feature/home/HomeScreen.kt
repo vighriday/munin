@@ -32,6 +32,8 @@ import app.munin.core.ui.component.MuninTopBar
 import app.munin.core.ui.component.Panel
 import app.munin.core.ui.component.PrimaryButton
 import app.munin.core.ui.component.QuietButton
+import app.munin.core.ui.component.SampleChip
+import app.munin.core.ui.component.sampleDescription
 import app.munin.core.ui.theme.MuninTheme
 import app.munin.vault.CatchUpProgress
 
@@ -237,7 +239,12 @@ private fun MemoryRow(
 ) {
     // One stop per memory, phrased as a sentence. Unmerged, every memory is two swipe stops and the
     // second one is a bare app name with nothing tying it to the title above it.
-    val description = stringResource(R.string.home_memory_description, memory.title, memory.sourceApp)
+    val description =
+        if (memory.isSample) {
+            sampleDescription(memory.title)
+        } else {
+            stringResource(R.string.home_memory_description, memory.title, memory.sourceApp)
+        }
     ListRow(
         onClick = { onOpenCard(memory.id) },
         modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description },
@@ -248,11 +255,15 @@ private fun MemoryRow(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(
-            text = memory.sourceApp,
-            style = MaterialTheme.typography.labelMedium,
-            color = MuninTheme.colors.inkFaint,
-        )
+        if (memory.isSample) {
+            SampleChip(modifier = Modifier.padding(top = 4.dp).testTag(HOME_SAMPLE_CHIP_TAG))
+        } else {
+            Text(
+                text = memory.sourceApp,
+                style = MaterialTheme.typography.labelMedium,
+                color = MuninTheme.colors.inkFaint,
+            )
+        }
     }
 }
 
@@ -261,3 +272,4 @@ internal const val HOME_LIST_TAG = "home_list"
 internal const val HOME_BRIEFING_TAG = "home_briefing"
 internal const val HOME_RECENT_LABEL_TAG = "home_recent_label"
 internal const val HOME_FRESH_VAULT_BANNER = "home_fresh_vault_banner"
+internal const val HOME_SAMPLE_CHIP_TAG = "home_sample_chip"

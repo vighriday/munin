@@ -8,6 +8,7 @@ import app.munin.core.model.MemoryId
 import app.munin.vault.CardTranslator
 import app.munin.vault.KnowledgeRepository
 import app.munin.vault.RetentionEngine
+import app.munin.vault.SampleReels
 import app.munin.vault.TranslationResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -36,6 +37,7 @@ class CardViewModel
         private val retention: RetentionEngine,
         savedStateHandle: SavedStateHandle,
         private val translator: CardTranslator,
+        private val samples: SampleReels,
     ) : ViewModel() {
         private val memoryId: String? = savedStateHandle[MEMORY_ID_ARG]
 
@@ -70,6 +72,7 @@ class CardViewModel
                     val card = knowledge.card(target)
                     val rejectedCount = knowledge.redactedFieldCount(target)
                     val language = if (card != null && card.translation == null) translatableLanguage(id) else null
+                    val isSample = samples.isSample(target)
                     coroutineContext.ensureActive()
                     // A delayed read must never bring a deleted memory back onto the screen.
                     if (_uiState.value.deleted) return@launch
@@ -81,6 +84,7 @@ class CardViewModel
                             loadFailed = false,
                             rejectedCount = rejectedCount,
                             translatableLanguage = language,
+                            isSample = isSample,
                         )
                 } catch (e: CancellationException) {
                     throw e

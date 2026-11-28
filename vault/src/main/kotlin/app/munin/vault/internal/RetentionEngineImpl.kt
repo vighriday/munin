@@ -10,6 +10,7 @@ import app.munin.core.database.dao.IngestionJobDao
 import app.munin.core.database.dao.MemoryDao
 import app.munin.core.database.dao.UnlinkedSpanDao
 import app.munin.core.model.MemoryId
+import app.munin.core.model.SourceApp
 import app.munin.observability.TelemetryBus
 import app.munin.observability.data
 import app.munin.observability.model.ComponentType
@@ -46,6 +47,28 @@ internal class RetentionEngineImpl
                     Unit.asSuccess()
                 },
                 onFailure = { AppResult.Failure(MuninError.Storage("failed to hard-delete memory", it)) },
+            )
+
+        override suspend fun deleteFrom(app: SourceApp): AppResult<Int> =
+            runCatching {
+                val memories = memoryDao.deleteFromSource(app.name)
+                // A reel that never became a memory is out of reach of the cascade above.
+                val spans = unlinkedSpanDao.deleteFromSource(app.name)
+                memories to spans
+            }.fold(
+                onSuccess = { (memories, spans) ->
+                    telemetry.data(
+                        component = ComponentType.VAULT,
+                        label = "retention.delete_source",
+                        now = clock.now(),
+                        message =
+                            "deleted $memories memories + dependents and $spans unlinked watch records " +
+                                "from ${app.name}",
+                        correlationId = null,
+                    )
+                    memories.asSuccess()
+                },
+                onFailure = { AppResult.Failure(MuninError.Storage("failed to delete ${app.name} memories", it)) },
             )
 
         override suspend fun eraseEverything(): AppResult<Int> =

@@ -38,8 +38,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.munin.core.model.SourceApp
 import app.munin.core.model.WatchSpan
 import app.munin.core.ui.component.MuninTopBar
+import app.munin.core.ui.component.SampleChip
 import app.munin.core.ui.theme.MuninShape
 import app.munin.core.ui.theme.MuninTheme
 import app.munin.vault.CaptureSession
@@ -241,6 +243,9 @@ private fun ReelRow(
                 style = MaterialTheme.typography.labelSmall,
                 color = MuninTheme.colors.inkFaint,
             )
+            if (reel.sourceApp == SourceApp.SAMPLE) {
+                SampleChip(modifier = Modifier.padding(top = 2.dp).testTag(sampleChipTag(reel.id.value)))
+            }
         }
     }
 }
@@ -326,3 +331,5 @@ private const val MILLIS_PER_SECOND = 1_000L
 internal const val EMPTY_TAG = "consumed_empty"
 
 internal fun sessionTag(sessionId: String) = "consumed_session_$sessionId"
+
+internal fun sampleChipTag(spanId: String) = "consumed_sample_$spanId"

@@ -47,4 +47,6 @@
     <string name="reason_screen_before_cloud">Revisado en este teléfono antes de poder enviar nada</string>
     <string name="reason_rules_no_model">Reglas básicas: no hay un modelo de IA disponible</string>
     <string name="reason_deferred_to_foreground">Terminará cuando abras Munin</string>
+    <string name="sample_chip">Muestra</string>
+    <string name="sample_reel_description">Reel de muestra. %1$s</string>
 </resources>

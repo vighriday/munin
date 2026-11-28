@@ -11,6 +11,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.munin.feature.settings.SampleOutcome
+import app.munin.feature.settings.SampleReelsUiState
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -32,10 +34,19 @@ class OnboardingAccessibilityTest {
     @get:Rule val compose = createComposeRule()
 
     private var finished = false
+    private var samplesLoaded = 0
 
-    private fun content(granted: Boolean = false) {
+    private fun content(
+        granted: Boolean = false,
+        samples: SampleReelsUiState = SampleReelsUiState(),
+    ) {
         compose.setContent {
-            OnboardingContent(granted = granted, onFinished = { finished = true })
+            OnboardingContent(
+                granted = granted,
+                onFinished = { finished = true },
+                samples = samples,
+                onLoadSamples = { samplesLoaded++ },
+            )
         }
     }
 
@@ -113,6 +124,25 @@ class OnboardingAccessibilityTest {
         compose.onNodeWithText("Skip for now").assertDoesNotExist()
         tap("Start using Munin")
         assertThat(finished).isTrue()
+    }
+
+    @Test
+    fun `the last step offers the sample reels`() {
+        content()
+        advanceTo(3)
+        tap("Try with sample reels")
+        assertThat(samplesLoaded).isEqualTo(1)
+        // Loading them does not leave onboarding: the person still chooses when to start.
+        assertThat(finished).isFalse()
+    }
+
+    @Test
+    fun `the last step says what loading the sample reels did`() {
+        content(samples = SampleReelsUiState(count = 43, outcome = SampleOutcome.Loaded(43)))
+        advanceTo(3)
+        val loaded = "Added 43 sample reels. Their cards fill in while Munin is open."
+        compose.onNodeWithTag(ONBOARDING_TAG).performScrollToNode(hasText(loaded))
+        compose.onNodeWithText(loaded).assertExists()
     }
 
     // --- Honesty: never promise capture that cannot happen ---

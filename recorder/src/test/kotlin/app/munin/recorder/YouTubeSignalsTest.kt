@@ -91,4 +91,31 @@ class YouTubeSignalsTest {
             )
         assertThat(YouTubeSignals.hasTextInput(player)).isFalse()
     }
+
+    // ── P1-12: an @mention inside a caption is not the channel ──
+
+    @Test
+    fun `a caption that mentions someone is not a channel reference`() {
+        assertThat(YouTubeSignals.isChannelReference("Try this pasta with @audit_friend tonight")).isFalse()
+        assertThat(YouTubeSignals.isChannelReference("@friend and I tried the viral pasta")).isFalse()
+    }
+
+    @Test
+    fun `a bare handle or a lead-in still names the channel`() {
+        assertThat(YouTubeSignals.isChannelReference("@chefdaily")).isTrue()
+        assertThat(YouTubeSignals.creatorFrom("@chefdaily")).isEqualTo("@chefdaily")
+        assertThat(YouTubeSignals.creatorFrom("Go to channel @chefdaily")).isEqualTo("@chefdaily")
+    }
+
+    @Test
+    fun `trailing punctuation is not part of the handle`() {
+        assertThat(YouTubeSignals.creatorFrom("Subscribe to @chef.")).isEqualTo("@chef")
+        assertThat(YouTubeSignals.creatorFrom("Ir al canal @chef.daily")).isEqualTo("@chef.daily")
+    }
+
+    @Test
+    fun `a handle in a non-Latin script is read whole`() {
+        assertThat(YouTubeSignals.creatorFrom("Ir al canal @cocinaRápida")).isEqualTo("@cocinaRápida")
+        assertThat(YouTubeSignals.creatorFrom("चैनल पर जाएं @रसोई_घर")).isEqualTo("@रसोई_घर")
+    }
 }

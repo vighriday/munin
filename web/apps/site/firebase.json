@@ -2,8 +2,7 @@
   "hosting": {
     "public": "dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-    "cleanUrls": true,
-    "redirects": [{ "source": "/app", "destination": "/app/", "type": 301 }],
+    "trailingSlash": true,
     "rewrites": [{ "source": "/app/**", "destination": "/app/index.html" }],
     "headers": [
       {

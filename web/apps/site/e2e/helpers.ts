@@ -26,7 +26,7 @@ export function failOnPageErrors(page: Page): string[] {
 
 /** Goes through first run in the given mode and lands on Home with the sample reels. */
 export async function startApp(page: Page, mode: "Sealed" | "Balanced" | "Boost" = "Balanced"): Promise<void> {
-    await page.goto("/");
+    await page.goto("./");
     await page.getByRole("radio", { name: new RegExp(`^${mode}`) }).check();
     await page.getByRole("button", { name: "Start with the sample reels" }).click();
     await expect(page.getByRole("heading", { name: "Recently watched" })).toBeVisible();
@@ -47,8 +47,20 @@ export async function askMunin(page: Page, question: string): Promise<void> {
     await page.keyboard.press("Enter");
 }
 
-/** Runs an accessibility audit and fails on any serious or critical violation. */
+/**
+ * Runs an accessibility audit and fails on any serious or critical violation. Waits for running transitions first: a
+ * pill that was just selected fades its background in, and a contrast check taken half-way through measures a colour
+ * nobody sees once it settles. Looping animations, like the raven's perch, never finish, so only transitions count.
+ */
 export async function expectAccessible(page: Page): Promise<void> {
+    await page.evaluate(() =>
+        Promise.all(
+            document
+                .getAnimations()
+                .filter((animation) => animation instanceof CSSTransition)
+                .map((animation) => animation.finished.catch(() => undefined)),
+        ),
+    );
     const { violations } = await new AxeBuilder({ page }).analyze();
     const serious = violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical");
     expect(

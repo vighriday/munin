@@ -1,5 +1,6 @@
 package app.munin.recorder.internal
 
+import app.munin.core.model.SourceApp
 import app.munin.recorder.CaptureSnapshot
 import app.munin.recorder.NodeField
 
@@ -16,30 +17,53 @@ import app.munin.recorder.NodeField
  * fail-closed sensitive check over its concurrently-harvested nodes before any frame ML runs.
  */
 object SensitiveSurfaceGuard {
-    fun isSensitive(snapshot: CaptureSnapshot): Boolean = isSensitive(snapshot.fields)
+    fun isSensitive(snapshot: CaptureSnapshot): Boolean = isSensitive(snapshot.fields, snapshot.sourceApp)
 
-    /** The pure fields-level check — shared by the a11y path and the pixel tier's pre-ML gate. */
-    fun isSensitive(fields: List<NodeField>): Boolean =
+    /**
+     * The pure fields-level check — shared by the a11y path and the pixel tier's pre-ML gate. A caller
+     * that does not know the app passes no [sourceApp] and every text box refuses.
+     */
+    fun isSensitive(
+        fields: List<NodeField>,
+        sourceApp: SourceApp? = null,
+    ): Boolean =
         fields.any { field ->
-            isSensitiveClass(field.className) ||
-                field.value?.lowercase()?.let { v -> SENSITIVE_HINTS.any(v::contains) } == true
+            isSensitiveInput(field, sourceApp) ||
+                field.value?.let { v -> SENSITIVE_WORDS.containsMatchIn(v) || hasSensitivePhrase(v) } == true
         }
 
-    private fun isSensitiveClass(className: String?): Boolean {
-        val cls = className?.lowercase() ?: return false
-        return SENSITIVE_CLASS_HINTS.any(cls::contains)
+    /**
+     * A password field or keyboard always refuses, and so does a text box: typed text is the user's
+     * own. The one exception is Instagram's resting comment box on the reel player, which shows only
+     * its hint ("Add a comment…") until the user types; a box still showing its hint holds nothing.
+     */
+    private fun isSensitiveInput(
+        field: NodeField,
+        sourceApp: SourceApp?,
+    ): Boolean {
+        val cls = field.className?.lowercase() ?: return false
+        if (SENSITIVE_CLASS_HINTS.any(cls::contains)) return true
+        if (!cls.contains(TEXT_INPUT_CLASS)) return false
+        return !(sourceApp == SourceApp.INSTAGRAM_REELS && field.showingHint)
     }
 
-    private val SENSITIVE_CLASS_HINTS = listOf("password", "keyboard", "edittext")
+    private fun hasSensitivePhrase(value: String): Boolean {
+        val v = value.lowercase()
+        return SENSITIVE_PHRASES.any(v::contains)
+    }
 
-    private val SENSITIVE_HINTS =
+    private val SENSITIVE_CLASS_HINTS = listOf("password", "keyboard")
+
+    private const val TEXT_INPUT_CLASS = "edittext"
+
+    /** Words that refuse only as whole words, so "hotpot", "footprint" and "potpie" are not a one-time code. */
+    private val SENSITIVE_WORDS =
+        Regex("""(?<![\p{L}\p{M}\p{N}])(?:otp|cvv|password)(?![\p{L}\p{M}\p{N}])""", RegexOption.IGNORE_CASE)
+
+    private val SENSITIVE_PHRASES =
         listOf(
-            "password",
             "enter pin",
-            "one time password",
-            "otp",
             "card number",
-            "cvv",
             "incognito",
             "private browsing",
             "message…",

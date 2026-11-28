@@ -1,22 +1,28 @@
 package app.munin.core.ui.component
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -30,6 +36,8 @@ import app.munin.core.routing.AiEngine
 import app.munin.core.routing.DataOrigin
 import app.munin.core.routing.ReasonCode
 import app.munin.core.ui.R
+import app.munin.core.ui.theme.MuninShape
+import app.munin.core.ui.theme.MuninTheme
 
 private const val GEMMA_4_MODEL_PREFIX = "gemma-4"
 
@@ -137,6 +145,7 @@ fun ProvenanceChip(
     var explaining by rememberSaveable { mutableStateOf(false) }
     val label = stringResource(source.labelRes())
     val description = stringResource(R.string.ai_source_open, label)
+    val tone = source.tone()
     Surface(
         onClick = { explaining = true },
         modifier =
@@ -144,36 +153,63 @@ fun ProvenanceChip(
                 contentDescription = description
                 role = Role.Button
             },
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        shape = MuninShape.tag,
+        color = tone.wash,
+        contentColor = tone.text,
     ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelSmall,
-        )
+        Row(
+            modifier = Modifier.heightIn(min = 28.dp).padding(horizontal = 10.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(6.dp).background(tone.mark, CircleShape))
+            Text(text = label, style = MaterialTheme.typography.labelMedium)
+        }
     }
-    if (explaining) ProvenanceExplanation(source, onDismiss = { explaining = false })
+    if (explaining) ProvenanceExplanation(source, tone, onDismiss = { explaining = false })
+}
+
+/** The chip's colors: blue where the work stayed on this device, amber where it left, neutral for rules. */
+private class SourceTone(
+    val text: Color,
+    val mark: Color,
+    val wash: Color,
+)
+
+@Composable
+private fun AiOutputSource.tone(): SourceTone {
+    val colors = MuninTheme.colors
+    return when (engine) {
+        AiEngine.NANO, AiEngine.GEMMA -> SourceTone(colors.stayed, colors.stayedMark, colors.stayedWash)
+        AiEngine.CLOUD -> SourceTone(colors.left, colors.leftMark, colors.leftWash)
+        AiEngine.RULES -> SourceTone(colors.inkSoft, colors.inkFaint, colors.well)
+    }
 }
 
 @Composable
 private fun ProvenanceExplanation(
     source: AiOutputSource,
+    tone: SourceTone,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.ai_source_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(source.labelRes()), style = MaterialTheme.typography.labelLarge)
-                Text(stringResource(source.summaryRes()))
-                source.reasons.forEach { reason -> Text(stringResource(reason.sentenceRes())) }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(source.labelRes()),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = tone.text,
+                )
+                Text(stringResource(source.summaryRes()), color = MuninTheme.colors.inkSoft)
+                source.reasons.forEach { reason ->
+                    Text(stringResource(reason.sentenceRes()), color = MuninTheme.colors.inkSoft)
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.ai_source_close)) }
+            QuietButton(onClick = onDismiss) { Text(stringResource(R.string.ai_source_close)) }
         },
     )
 }

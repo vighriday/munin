@@ -4,6 +4,8 @@ import app.munin.core.model.SourceApp
 import app.munin.recorder.AdapterManifest
 import app.munin.recorder.CaptureAdapter
 import app.munin.recorder.CaptureSnapshot
+import app.munin.recorder.NodeField
+import app.munin.recorder.PageFocus
 import app.munin.recorder.ReelKey
 import app.munin.recorder.ReelObservation
 import app.munin.recorder.Surface
@@ -40,12 +42,16 @@ class InstagramReelsAdapter
             // player ⇒ capture nothing. A shared reel in a DM has clips_* AND chat markers ⇒ DENIED.
             if (SurfaceClassifier.classify(snapshot) != Surface.REEL_PLAYER) return null
 
+            // The gate judged the whole screen; content is read only from the reel that fills it, so a
+            // held swipe cannot pair one reel's creator with the other's caption.
+            val reel = snapshot.copy(fields = PageFocus.focusedPage(snapshot.fields, ::isPageNode))
+
             val creator =
                 (
-                    snapshot.byViewIdSuffix(ID_AUTHOR)?.value?.trim()?.ifBlank { null }
-                        ?: creatorFromReelBy(snapshot)
+                    reel.byViewIdSuffix(ID_AUTHOR)?.value?.trim()?.ifBlank { null }
+                        ?: creatorFromReelBy(reel)
                 )?.let(::sanitizeCreator)
-            val caption = extractCaption(snapshot, creator)
+            val caption = extractCaption(reel, creator)
 
             // Nothing identifying at all ⇒ not a useful capture.
             if (creator == null && caption == null) return null
@@ -63,19 +69,26 @@ class InstagramReelsAdapter
 
             return ReelObservation(
                 sourceApp = SourceApp.INSTAGRAM_REELS,
-                sessionId = snapshot.sessionId,
-                atMs = snapshot.timestampMs,
+                sessionId = reel.sessionId,
+                atMs = reel.timestampMs,
                 creatorHandle = creator,
                 caption = caption,
-                likeCount = parseCount(snapshot.byViewIdSuffix(ID_LIKE_COUNT)?.value),
-                commentCount = parseCount(snapshot.byViewIdSuffix(ID_COMMENT_COUNT)?.value),
-                saveCount = parseCount(snapshot.byViewIdSuffix(ID_SAVE_COUNT)?.value),
-                repostCount = parseCount(snapshot.byViewIdSuffix(ID_REPOST_COUNT)?.value),
-                music = extractMusic(snapshot),
+                likeCount = parseCount(reel.byViewIdSuffix(ID_LIKE_COUNT)?.value),
+                commentCount = parseCount(reel.byViewIdSuffix(ID_COMMENT_COUNT)?.value),
+                saveCount = parseCount(reel.byViewIdSuffix(ID_SAVE_COUNT)?.value),
+                repostCount = parseCount(reel.byViewIdSuffix(ID_REPOST_COUNT)?.value),
+                music = extractMusic(reel),
                 isBoundary = boundaryKey != null,
                 boundaryKey = boundaryKey,
                 isSensitive = sensitive,
             )
+        }
+
+        /** A node that spans one reel's page: its media component, described "Reel by …". */
+        private fun isPageNode(field: NodeField): Boolean {
+            val id = field.viewId?.substringAfterLast('/')
+            return id == ID_MEDIA || id == ID_SINGLE_MEDIA ||
+                field.contentDesc?.trimStart()?.startsWith(REEL_BY_PREFIX, ignoreCase = true) == true
         }
 
         /**
@@ -158,6 +171,8 @@ class InstagramReelsAdapter
 
         private companion object {
             const val ID_AUTHOR = "clips_author_username"
+            const val ID_MEDIA = "clips_media_component"
+            const val ID_SINGLE_MEDIA = "clips_single_media_component"
             const val ID_LIKE_COUNT = "like_count"
             const val ID_COMMENT_COUNT = "comment_count"
             const val ID_SAVE_COUNT = "save_count"
@@ -179,6 +194,12 @@ class InstagramReelsAdapter
                     "Send message",
                 )
 
+            // Unicode classes and explicit word edges, not \w, \d or \b: Android's regex engine reads those
+            // as Unicode and the JVM tests as ASCII, so the tests would not show what a phone does.
+            private const val WORD = """[\p{L}\p{M}\p{N}_]"""
+            private const val START = """(?<![\p{L}\p{M}\p{N}_])"""
+            private const val END = """(?![\p{L}\p{M}\p{N}_])"""
+
             // Social-proof / relational chrome that is never the reel's own caption. Generalised so we
             // don't whack-a-mole every verb: a "<user> <social-verb>[…]:" line (liked / commented /
             // replied / shared / mentioned / tagged / followed / started following) is chrome, as are
@@ -186,21 +207,20 @@ class InstagramReelsAdapter
             // "Sponsored", and the bare "Repost" label.
             val SOCIAL_PROOF =
                 Regex(
-                    """(?i)\bliked (this reel|by)\b""" +
-                        """|\band \d+ others?\b""" +
-                        """|\bfollowed by\b""" +
-                        """|\bshared a note\b""" +
-                        """|^\s*[\w._]+ (liked|commented|replied|shared|mentioned|tagged|reposted)\b""" +
-                        """|\b(started following|follows you)\b""" +
+                    """(?i)${START}liked (this reel|by)$END""" +
+                        """|${START}and \p{N}+ others?$END""" +
+                        """|${START}followed by$END""" +
+                        """|${START}shared a note$END""" +
+                        """|^\s*[\p{L}\p{M}\p{N}._]+ """ +
+                        """(liked|commented|replied|shared|mentioned|tagged|reposted)$END""" +
+                        """|$START(started following|follows you)$END""" +
                         """|^suggested for you$""" +
                         """|^sponsored$""" +
                         """|^repost$""",
                 )
 
-            // Instagram internal ad/component debug strings that leak as text on ad reels.
-            val AD_COMPONENT_DEBUG = Regex("""(?i)\bTest\s+Clips\w*Component\b|AdsComponent""")
+            val AD_COMPONENT_DEBUG = Regex("""(?i)${START}Test\s+Clips$WORD*Component$END|AdsComponent""")
 
-            // A creator value that is actually a "liked by"/collaborator line, not a single handle.
-            val LIKED_BY_LINE = Regex("""(?i)\band (\d+ others?|[\w._]+)$""")
+            val LIKED_BY_LINE = Regex("""(?i)${START}and (\p{N}+ others?|[\p{L}\p{M}\p{N}._]+)$""")
         }
     }

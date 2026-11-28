@@ -8,17 +8,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -29,8 +26,15 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.munin.core.model.MemoryId
+import app.munin.core.ui.component.DangerButton
 import app.munin.core.ui.component.KnowledgeCard
+import app.munin.core.ui.component.MuninTopBar
+import app.munin.core.ui.component.Panel
+import app.munin.core.ui.component.PanelTone
+import app.munin.core.ui.component.QuietButton
+import app.munin.core.ui.component.SecondaryButton
 import app.munin.core.ui.component.TranslateOffer
+import app.munin.core.ui.theme.MuninTheme
 import app.munin.feature.knowledge.R
 
 /**
@@ -62,7 +66,6 @@ fun CardScreen(
 }
 
 /** State-hoisted body. `internal` so the accessibility tests can drive it without a ViewModel. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CardContent(
     state: CardUiState,
@@ -75,15 +78,15 @@ internal fun CardContent(
     onTranslate: () -> Unit = {},
     onRetryLoad: () -> Unit = {},
 ) {
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.card_title)) }) }) { padding ->
+    Scaffold(topBar = { MuninTopBar(stringResource(R.string.card_title)) }) { padding ->
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(horizontal = 16.dp)
-                    .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 40.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when {
                 // Deletion is terminal for this screen, so it is checked first: there is no card left
@@ -91,13 +94,17 @@ internal fun CardContent(
                 state.deleted -> Hint(stringResource(R.string.card_deleted), CARD_DELETED_TAG)
                 state.loading -> Hint(stringResource(R.string.knowledge_loading))
                 state.loadFailed ->
-                    Column(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                    Panel(
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        tone = PanelTone.DANGER,
+                    ) {
                         Text(
                             text = stringResource(R.string.card_load_failed),
-                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MuninTheme.colors.danger,
                             modifier = Modifier.testTag(CARD_LOAD_ERROR_TAG),
                         )
-                        TextButton(
+                        SecondaryButton(
                             onClick = onRetryLoad,
                             enabled = !state.deleting,
                             modifier = Modifier.testTag(CARD_LOAD_RETRY_TAG),
@@ -123,7 +130,12 @@ internal fun CardContent(
             }
 
             if (state.deleting) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MuninTheme.colors.inkFaint,
+                    trackColor = MuninTheme.colors.line,
+                    strokeCap = StrokeCap.Butt,
+                )
                 Hint(stringResource(R.string.card_deleting))
             }
 
@@ -138,10 +150,10 @@ internal fun CardContent(
                             state.rejectedCount,
                         ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MuninTheme.colors.inkFaint,
                     modifier = Modifier.testTag(CARD_REJECTED_COUNT_TAG),
                 )
-                TextButton(onClick = onRestoreRejected, modifier = Modifier.testTag(CARD_RESTORE_TAG)) {
+                QuietButton(onClick = onRestoreRejected, modifier = Modifier.testTag(CARD_RESTORE_TAG)) {
                     Text(stringResource(R.string.card_restore_rejected))
                 }
             }
@@ -150,7 +162,7 @@ internal fun CardContent(
                 Text(
                     text = stringResource(R.string.card_delete_failed),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
+                    color = MuninTheme.colors.danger,
                     modifier = Modifier.testTag(CARD_DELETE_ERROR_TAG),
                 )
             }
@@ -159,7 +171,7 @@ internal fun CardContent(
             // still a memory — it has a transcript, watch spans and an embedding — so "no card here"
             // must not mean "nothing to remove".
             if (!state.deleted && !state.loading) {
-                OutlinedButton(
+                DangerButton(
                     onClick = onRequestDelete,
                     enabled = !state.deleting,
                     modifier = Modifier.testTag(CARD_DELETE_TAG),
@@ -177,12 +189,15 @@ internal fun CardContent(
                 title = { Text(stringResource(R.string.card_delete_confirm_title)) },
                 text = { Text(stringResource(R.string.card_delete_confirm_body)) },
                 confirmButton = {
-                    TextButton(onClick = onConfirmDelete, modifier = Modifier.testTag(CARD_DELETE_CONFIRM_TAG)) {
+                    DangerButton(
+                        onClick = onConfirmDelete,
+                        modifier = Modifier.testTag(CARD_DELETE_CONFIRM_TAG),
+                    ) {
                         Text(stringResource(R.string.card_delete_confirm_action))
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = onCancelDelete, modifier = Modifier.testTag(CARD_DELETE_CANCEL_TAG)) {
+                    QuietButton(onClick = onCancelDelete, modifier = Modifier.testTag(CARD_DELETE_CANCEL_TAG)) {
                         Text(stringResource(R.string.card_delete_cancel))
                     }
                 },
@@ -199,8 +214,8 @@ private fun Hint(
 ) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MuninTheme.colors.inkSoft,
         modifier = if (tag != null) Modifier.testTag(tag) else Modifier,
     )
 }

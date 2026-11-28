@@ -1,10 +1,13 @@
 package app.munin.feature.settings
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
@@ -14,12 +17,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.munin.core.ai.firebase.CloudStatus
 import app.munin.core.routing.PrivacyMode
+import app.munin.core.ui.theme.MuninShape
+import app.munin.core.ui.theme.MuninTheme
 
 /**
  * How far AI requests may reach: Sealed, Balanced or Boost. Each choice says in one line what it lets
@@ -44,7 +50,8 @@ internal fun PrivacyModeCard(
         Text(
             text = cloudStatus.label(),
             style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.testTag(CLOUD_STATUS_TAG),
+            color = MuninTheme.colors.ink,
+            modifier = Modifier.padding(top = 4.dp).testTag(CLOUD_STATUS_TAG),
         )
         Body(stringResource(R.string.privacy_mode_terms))
         if (onOpenFlights != null) {
@@ -63,17 +70,23 @@ private fun ModeRow(
     selected: Boolean,
     onSelect: () -> Unit,
 ) {
+    // A framed choice, as on the web: the chosen mode sits on the well with an ink frame.
+    val colors = MuninTheme.colors
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .clip(MuninShape.control)
+                .background(if (selected) colors.well else colors.surface)
+                .border(1.dp, if (selected) colors.ink else colors.line, MuninShape.control)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+                .padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        RadioButton(selected = selected, onClick = null)
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text = stringResource(mode.titleRes()), style = MaterialTheme.typography.bodyLarge)
+        RadioButton(selected = selected, onClick = null, modifier = Modifier.padding(10.dp))
+        Column(modifier = Modifier.weight(1f).padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(text = stringResource(mode.titleRes()), style = MaterialTheme.typography.titleSmall)
             Body(stringResource(mode.bodyRes()))
         }
     }

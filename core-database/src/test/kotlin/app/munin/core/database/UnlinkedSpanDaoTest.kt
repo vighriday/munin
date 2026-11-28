@@ -90,6 +90,23 @@ class UnlinkedSpanDaoTest {
         }
 
     @Test
+    fun `removing a source deletes only its unlinked spans, their jobs and the sessions they emptied`() =
+        runBlocking<Unit> {
+            seed("sample", session = "s1", exitAt = RECENT, source = "SAMPLE")
+            seed("sample-linked", session = "s2", exitAt = RECENT, memoryId = "mem-1", source = "SAMPLE")
+            seed("captured", session = "s3", exitAt = OLD)
+
+            val removed = db.unlinkedSpanDao().deleteFromSource("SAMPLE")
+
+            assertThat(removed).isEqualTo(1)
+            assertThat(db.watchSpanDao().getById("sample")).isNull()
+            assertThat(db.captureSessionDao().getById("s1")).isNull()
+            assertThat(db.ingestionJobDao().getById("job-sample")).isNull()
+            assertThat(db.watchSpanDao().getById("sample-linked")).isNotNull()
+            assertThat(db.watchSpanDao().getById("captured")).isNotNull()
+        }
+
+    @Test
     fun `scrubbing removes the content and the job but keeps the watch record`() =
         runBlocking<Unit> {
             seed("excluded", session = "s1", exitAt = OLD)
@@ -124,11 +141,12 @@ class UnlinkedSpanDaoTest {
         exitAt: Long,
         memoryId: String? = null,
         caption: String? = "a caption",
+        source: String = "INSTAGRAM_REELS",
     ) {
         db.captureSessionDao().insertIfAbsent(
             CaptureSessionEntity(
                 id = session,
-                sourceApp = "INSTAGRAM_REELS",
+                sourceApp = source,
                 packageName = "com.example.reels",
                 startedAt = 1L,
                 endedAt = null,
@@ -140,7 +158,7 @@ class UnlinkedSpanDaoTest {
                 id = id,
                 sessionId = session,
                 memoryId = memoryId,
-                sourceApp = "INSTAGRAM_REELS",
+                sourceApp = source,
                 enterAt = exitAt - DWELL,
                 exitAt = exitAt,
                 dwellMs = DWELL,

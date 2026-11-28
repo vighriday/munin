@@ -15,16 +15,20 @@ import app.munin.core.model.Modality
 import app.munin.core.model.Provenance
 import app.munin.core.model.RunnerTier
 import app.munin.core.model.SignalState
+import app.munin.core.model.SourceApp
 import app.munin.core.model.TopicPage
 import app.munin.vault.CardTranslator
 import app.munin.vault.KnowledgeRepository
 import app.munin.vault.RetentionEngine
+import app.munin.vault.SampleReels
 import app.munin.vault.TranslationResult
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -66,7 +70,8 @@ class CardViewModelTest {
                     title = "Cacio e Pepe",
                     fields = listOf(CardField("ingredient", listOf(assertedStr("pasta")))),
                 )
-            val vm = CardViewModel(FakeKnowledge(card = card), FakeRetention(), savedState("mem1"), NoTranslator)
+            val vm =
+                CardViewModel(FakeKnowledge(card = card), FakeRetention(), savedState("mem1"), NoTranslator, NoSamples)
 
             advanceUntilIdle()
 
@@ -78,12 +83,29 @@ class CardViewModelTest {
         }
 
     @Test
+    fun `a sample reel's card is marked as a sample, and a captured one is not`() =
+        runTest {
+            val card = Card(MemoryId("mem1"), CardKind.RECIPE, title = "Dal tadka", fields = emptyList())
+            val samples = FakeSamples(setOf(MemoryId("mem1")))
+            val sample =
+                CardViewModel(FakeKnowledge(card = card), FakeRetention(), savedState("mem1"), NoTranslator, samples)
+            val captured =
+                CardViewModel(FakeKnowledge(card = card), FakeRetention(), savedState("mem2"), NoTranslator, samples)
+
+            advanceUntilIdle()
+
+            assertThat(sample.uiState.value.isSample).isTrue()
+            assertThat(captured.uiState.value.isSample).isFalse()
+        }
+
+    @Test
     fun `a non-English card offers Translate, and an unavailable translation says so`() =
         runTest {
             val step = CardField("step", listOf(assertedStr("x")))
             val card = Card(MemoryId("mem1"), CardKind.RECIPE, title = null, fields = listOf(step))
             val translator = HindiTranslator(TranslationResult.UNAVAILABLE)
-            val vm = CardViewModel(FakeKnowledge(card = card), FakeRetention(), savedState("mem1"), translator)
+            val vm =
+                CardViewModel(FakeKnowledge(card = card), FakeRetention(), savedState("mem1"), translator, NoSamples)
             advanceUntilIdle()
             assertThat(vm.uiState.value.translatableLanguage).isEqualTo("hi")
 
@@ -99,7 +121,8 @@ class CardViewModelTest {
     @Test
     fun `a missing card resolves to notFound`() =
         runTest {
-            val vm = CardViewModel(FakeKnowledge(card = null), FakeRetention(), savedState("ghost"), NoTranslator)
+            val vm =
+                CardViewModel(FakeKnowledge(card = null), FakeRetention(), savedState("ghost"), NoTranslator, NoSamples)
 
             advanceUntilIdle()
 
@@ -118,7 +141,7 @@ class CardViewModelTest {
                     override suspend fun card(memoryId: MemoryId): Card? = throw IOException("read unavailable")
                 }
             val retention = FakeRetention()
-            val vm = CardViewModel(knowledge, retention, savedState("mem1"), NoTranslator)
+            val vm = CardViewModel(knowledge, retention, savedState("mem1"), NoTranslator, NoSamples)
 
             advanceUntilIdle()
 
@@ -139,7 +162,7 @@ class CardViewModelTest {
                     override suspend fun redactedFieldCount(memoryId: MemoryId): Int =
                         throw IOException("read unavailable")
                 }
-            val vm = CardViewModel(knowledge, FakeRetention(), savedState("mem1"), NoTranslator)
+            val vm = CardViewModel(knowledge, FakeRetention(), savedState("mem1"), NoTranslator, NoSamples)
 
             advanceUntilIdle()
 
@@ -164,7 +187,7 @@ class CardViewModelTest {
                         return ready.await()
                     }
                 }
-            val vm = CardViewModel(knowledge, FakeRetention(), savedState("mem1"), NoTranslator)
+            val vm = CardViewModel(knowledge, FakeRetention(), savedState("mem1"), NoTranslator, NoSamples)
             advanceUntilIdle()
             assertThat(vm.uiState.value.loadFailed).isTrue()
 
@@ -201,7 +224,7 @@ class CardViewModelTest {
                             cancelled = true
                         }
                 }
-            val vm = CardViewModel(knowledge, FakeRetention(), savedState("mem1"), NoTranslator)
+            val vm = CardViewModel(knowledge, FakeRetention(), savedState("mem1"), NoTranslator, NoSamples)
             val store = ViewModelStore().apply { put("card", vm) }
             runCurrent()
 
@@ -221,7 +244,7 @@ class CardViewModelTest {
                 object : KnowledgeRepository by FakeKnowledge() {
                     override suspend fun card(memoryId: MemoryId): Card? = ready.await()
                 }
-            val vm = CardViewModel(knowledge, FakeRetention(), savedState("mem1"), NoTranslator)
+            val vm = CardViewModel(knowledge, FakeRetention(), savedState("mem1"), NoTranslator, NoSamples)
             runCurrent()
             vm.confirmDelete()
             runCurrent()
@@ -249,7 +272,7 @@ class CardViewModelTest {
                 object : RetentionEngine by FakeRetention() {
                     override suspend fun hardDelete(id: MemoryId): AppResult<Unit> = deletion.await()
                 }
-            val vm = CardViewModel(knowledge, retention, savedState("mem1"), NoTranslator)
+            val vm = CardViewModel(knowledge, retention, savedState("mem1"), NoTranslator, NoSamples)
             runCurrent()
             vm.confirmDelete()
             runCurrent()
@@ -279,7 +302,8 @@ class CardViewModelTest {
                     override suspend fun sourceLanguage(memoryId: MemoryId): String? =
                         throw IOException("read unavailable")
                 }
-            val vm = CardViewModel(FakeKnowledge(card = card), FakeRetention(), savedState("mem1"), translator)
+            val vm =
+                CardViewModel(FakeKnowledge(card = card), FakeRetention(), savedState("mem1"), translator, NoSamples)
 
             advanceUntilIdle()
 
@@ -295,7 +319,7 @@ class CardViewModelTest {
     fun `confirming a delete targets this memory and reports success`() =
         runTest {
             val retention = FakeRetention()
-            val vm = CardViewModel(FakeKnowledge(card = null), retention, savedState("mem1"), NoTranslator)
+            val vm = CardViewModel(FakeKnowledge(card = null), retention, savedState("mem1"), NoTranslator, NoSamples)
             advanceUntilIdle()
 
             vm.confirmDelete()
@@ -310,7 +334,7 @@ class CardViewModelTest {
     fun `requesting a delete does not delete anything on its own`() =
         runTest {
             val retention = FakeRetention()
-            val vm = CardViewModel(FakeKnowledge(card = null), retention, savedState("mem1"), NoTranslator)
+            val vm = CardViewModel(FakeKnowledge(card = null), retention, savedState("mem1"), NoTranslator, NoSamples)
             advanceUntilIdle()
 
             vm.requestDelete()
@@ -326,7 +350,7 @@ class CardViewModelTest {
     fun `cancelling leaves the memory alone`() =
         runTest {
             val retention = FakeRetention()
-            val vm = CardViewModel(FakeKnowledge(card = null), retention, savedState("mem1"), NoTranslator)
+            val vm = CardViewModel(FakeKnowledge(card = null), retention, savedState("mem1"), NoTranslator, NoSamples)
             advanceUntilIdle()
 
             vm.requestDelete()
@@ -348,6 +372,7 @@ class CardViewModelTest {
                     FakeRetention(fail = true),
                     savedState("mem1"),
                     NoTranslator,
+                    NoSamples,
                 )
             advanceUntilIdle()
 
@@ -364,7 +389,7 @@ class CardViewModelTest {
         runTest {
             // The nav arg can be missing. Deleting on a blank id would be a delete with no target.
             val retention = FakeRetention()
-            val vm = CardViewModel(FakeKnowledge(card = null), retention, SavedStateHandle(), NoTranslator)
+            val vm = CardViewModel(FakeKnowledge(card = null), retention, SavedStateHandle(), NoTranslator, NoSamples)
             advanceUntilIdle()
 
             vm.requestDelete()
@@ -465,6 +490,8 @@ class FakeRetention(
         return app.munin.core.common.AppResult.Success(Unit)
     }
 
+    override suspend fun deleteFrom(app: SourceApp): AppResult<Int> = AppResult.Success(0)
+
     override suspend fun eraseEverything(): app.munin.core.common.AppResult<Int> =
         app.munin.core.common.AppResult.Success(0)
 
@@ -474,6 +501,21 @@ class FakeRetention(
     override suspend fun purgeTransient(olderThanEpochMillis: Long): app.munin.core.common.AppResult<Int> =
         app.munin.core.common.AppResult.Success(0)
 }
+
+/** Sample reels that are [samples] and nothing else. Loading and removing are never reached from a card. */
+private class FakeSamples(
+    private val samples: Set<MemoryId> = emptySet(),
+) : SampleReels {
+    override val count: Flow<Int> = flowOf(samples.size)
+
+    override suspend fun isSample(memoryId: MemoryId): Boolean = memoryId in samples
+
+    override suspend fun load(): AppResult<Int> = AppResult.Success(0)
+
+    override suspend fun remove(): AppResult<Int> = AppResult.Success(0)
+}
+
+private val NoSamples = FakeSamples()
 
 private object NoTranslator : CardTranslator {
     override suspend fun sourceLanguage(memoryId: MemoryId): String? = null

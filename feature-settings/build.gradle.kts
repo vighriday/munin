@@ -38,4 +38,6 @@ dependencies {
     debugImplementation(lib("compose-ui-test-manifest"))
     testImplementation(lib("robolectric"))
     testImplementation(lib("androidx-test-ext-junit"))
+    // The sample reels ViewModel test runs on a test dispatcher.
+    testImplementation(project(":core-testing"))
 }

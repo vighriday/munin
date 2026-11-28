@@ -18,6 +18,13 @@ enum class SourceApp {
     FACEBOOK_REELS,
     GENERIC,
     UNKNOWN,
+
+    /**
+     * One of the original, synthetic sample reels bundled with Munin (`shared/sample-memory.json`),
+     * loaded on request so every feature can be tried without capturing anything. Stored like any
+     * memory; capture never produces it.
+     */
+    SAMPLE,
 }
 
 /** How the user was watching — inferred from sensors + attention. */

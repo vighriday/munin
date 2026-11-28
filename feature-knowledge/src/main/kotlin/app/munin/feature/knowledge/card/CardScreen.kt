@@ -32,6 +32,7 @@ import app.munin.core.ui.component.MuninTopBar
 import app.munin.core.ui.component.Panel
 import app.munin.core.ui.component.PanelTone
 import app.munin.core.ui.component.QuietButton
+import app.munin.core.ui.component.SampleChip
 import app.munin.core.ui.component.SecondaryButton
 import app.munin.core.ui.component.TranslateOffer
 import app.munin.core.ui.theme.MuninTheme
@@ -88,6 +89,9 @@ internal fun CardContent(
                     .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            // A sample reel says so first, so nobody takes it for something they watched.
+            if (state.isSample && !state.deleted) SampleChip(modifier = Modifier.testTag(CARD_SAMPLE_TAG))
+
             when {
                 // Deletion is terminal for this screen, so it is checked first: there is no card left
                 // to render, and re-showing one would be a lie about what just happened.
@@ -231,6 +235,7 @@ internal const val CARD_DELETED_TAG = "card_deleted"
 internal const val CARD_DELETE_ERROR_TAG = "card_delete_error"
 internal const val CARD_REJECTED_COUNT_TAG = "card_rejected_count"
 internal const val CARD_RESTORE_TAG = "card_restore"
+internal const val CARD_SAMPLE_TAG = "card_sample"
 
 /** Where a card's reel was watched: its viewing session and the memory itself. */
 data class CardSource(

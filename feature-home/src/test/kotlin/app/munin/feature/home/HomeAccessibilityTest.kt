@@ -97,6 +97,21 @@ class HomeAccessibilityTest {
     }
 
     @Test
+    fun `a sample reel carries the Sample chip and is read as a sample`() {
+        content(
+            HomeUiState(
+                loading = false,
+                memoryCount = 1,
+                recent = listOf(MemorySummary(id = "m1", title = "Dal tadka", sourceApp = "SAMPLE", isSample = true)),
+            ),
+        )
+        compose.onNodeWithTag(HOME_LIST_TAG).performScrollToNode(hasContentDescription("Sample reel. Dal tadka"))
+        compose.onNodeWithContentDescription("Sample reel. Dal tadka").assertExists()
+        compose.onNodeWithTag(HOME_SAMPLE_CHIP_TAG, useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("SAMPLE", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
     fun `top topics are spoken with commas, not middots`() {
         // The middot reads well on screen and is read ALOUD as punctuation between every topic.
         content(

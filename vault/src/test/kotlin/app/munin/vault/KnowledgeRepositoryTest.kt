@@ -530,6 +530,12 @@ class FakeMemoryDao : MemoryDao {
 
     override fun observeCount(): Flow<Int> = flowOf(rows.size)
 
+    override suspend fun idsFromSource(sourceApp: String): List<String> =
+        rows.values.filter { it.sourceApp == sourceApp }.map { it.id }
+
+    override fun observeCountFromSource(sourceApp: String): Flow<Int> =
+        flowOf(rows.values.count { it.sourceApp == sourceApp })
+
     override suspend fun deleteById(id: String) {
         rows.remove(id)
     }

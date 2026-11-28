@@ -41,6 +41,10 @@ interface WatchSpanDao {
     @Query("SELECT COUNT(*) FROM watch_span")
     suspend fun count(): Long
 
+    /** Ids of every span whose source app is [sourceApp] (an enum name). */
+    @Query("SELECT id FROM watch_span WHERE source_app = :sourceApp")
+    suspend fun idsFromSource(sourceApp: String): List<String>
+
     /**
      * Behavioral ranking leg (Recall): the memory ids the user engaged with most, ranked by
      * summed attention score then recency. Only linked spans (those that produced a Memory Object)

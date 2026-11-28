@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -44,11 +45,12 @@ class RecallAccessibilityTest {
         title: String,
         why: List<String>,
         sensitivity: SensitivityCategory = SensitivityCategory.NONE,
+        app: SourceApp = SourceApp.INSTAGRAM_REELS,
     ) = RankedMemory(
         memory =
             MemoryObject(
                 id = MemoryId(id),
-                sourceApp = SourceApp.INSTAGRAM_REELS,
+                sourceApp = app,
                 capturedAt = Instant.parse("2026-08-18T00:00:00Z"),
                 creator = CreatorRef(CreatorId.new(), title),
                 sensitivity = sensitivity,
@@ -175,6 +177,25 @@ class RecallAccessibilityTest {
         // Unmerged, a card is two stops and the "·" between match reasons is read out as
         // punctuation — twenty results become forty stops of half-sentences.
         compose.onNodeWithContentDescription("alice. Matched on semantic, lexical.").assertExists()
+    }
+
+    @Test
+    fun `a sample reel result carries the Sample chip and is read as a sample`() {
+        content(
+            RecallUiState(
+                query = "dal",
+                status = RecallUiState.Status.Results,
+                results =
+                    listOf(
+                        hit("m1", "saffron", listOf("lexical"), app = SourceApp.SAMPLE),
+                        hit("m2", "alice", listOf("lexical")),
+                    ),
+            ),
+        )
+        compose.onNodeWithContentDescription("Sample reel. saffron. Matched on lexical.").assertExists()
+        compose.onNodeWithContentDescription("alice. Matched on lexical.").assertExists()
+        assertThat(compose.onAllNodesWithTag(RECALL_SAMPLE_CHIP_TAG, useUnmergedTree = true).fetchSemanticsNodes())
+            .hasSize(1)
     }
 
     @Test

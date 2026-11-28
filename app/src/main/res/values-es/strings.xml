@@ -36,6 +36,8 @@
     <string name="onboarding_ready_granted">Abre Instagram Reels o YouTube Shorts y mira como siempre. Pulsa Iniciar en la pantalla de inicio para empezar a capturar.</string>
     <string name="onboarding_ready_not_granted">La accesibilidad aún no está concedida, así que no se capturará nada. Puedes concederla cuando quieras desde la pantalla de inicio; hasta entonces Munin permanece inactivo.</string>
     <string name="onboarding_ready_where">Tus recuerdos aparecen en Consumido y puedes buscarlos en Recuerdo.</string>
+    <string name="onboarding_samples_title">Pruébalo con reels de muestra</string>
+    <string name="onboarding_samples_body">¿No tienes Instagram ni YouTube en este teléfono? Carga unos 40 reels de muestra escritos para Munin y prueba todas las funciones ahora. Cada uno lleva la marca Muestra, y puedes quitarlos en Ajustes.</string>
 
 
     <!-- App lock -->

@@ -24,4 +24,6 @@ data class MemorySummary(
     val id: String,
     val title: String,
     val sourceApp: String,
+    /** One of the sample reels: the row carries the Sample chip in place of an app name. */
+    val isSample: Boolean = false,
 )

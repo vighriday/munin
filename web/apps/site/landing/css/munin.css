@@ -483,6 +483,7 @@ main { overflow-x: clip; outline: none; }
 .platforms li:hover h3 { transform: translateX(12px); color: var(--stayed); }
 .platforms p { color: var(--ink-soft); max-width: 32em; }
 .platforms__act { display: flex; justify-content: flex-end; }
+.platforms__note { margin-top: 8px; font-size: .875rem; }
 .platforms__next { max-width: 38em; margin-top: 28px; color: var(--ink-soft); font: 400 clamp(1.3125rem, 1.15rem + .6vw, 1.625rem)/1.3 var(--display); text-wrap: pretty; }
 .status { display: inline-flex; align-items: center; min-height: 32px; padding: 3px 12px; border: 1px solid var(--line-strong); border-radius: 3px; font-size: .875rem; color: var(--ink-soft); white-space: nowrap; }
 

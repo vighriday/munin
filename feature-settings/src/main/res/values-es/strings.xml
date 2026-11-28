@@ -86,6 +86,7 @@
 
     <string name="app_other">Otras aplicaciones</string>
     <string name="app_unknown">Desconocido</string>
+    <string name="app_sample">Reels de muestra</string>
     <string name="erase_title">Borrarlo todo</string>
     <string name="erase_body">Elimina todos los recuerdos de este dispositivo y todo lo derivado de ellos: fichas, transcripciones, el índice de búsqueda, el historial de visionado y los archivos guardados. Se conservan tus ajustes y tus decisiones de consentimiento.</string>
     <string name="erase_action">Borrar todos los recuerdos</string>
@@ -182,4 +183,26 @@
     <string name="flights_outcome_failed">Falló o no se usó</string>
     <string name="flights_outcome_deferred">Esperando a que la app esté abierta</string>
     <string name="flights_outcome_refused">Rechazada: contenido excluido</string>
+    <string name="samples_title">Reels de muestra</string>
+    <string name="samples_body">Unos 40 reels originales escritos para Munin, con textos en inglés, hindi, hinglish y español. Cárgalos para probar todas las funciones sin Instagram ni YouTube. Cada uno lleva la marca Muestra y se guarda como cualquier recuerdo, y su tarjeta de IA se completa mientras Munin está abierto.</string>
+    <string name="samples_none">No hay reels de muestra cargados.</string>
+    <plurals name="samples_count">
+        <item quantity="one">Hay 1 reel de muestra en tu bóveda.</item>
+        <item quantity="other">Hay %1$d reels de muestra en tu bóveda.</item>
+    </plurals>
+    <string name="samples_load">Probar con reels de muestra</string>
+    <string name="samples_remove">Quitar los reels de muestra</string>
+    <string name="samples_loading">Cargando los reels de muestra…</string>
+    <string name="samples_removing">Quitando los reels de muestra…</string>
+    <plurals name="samples_loaded">
+        <item quantity="one">Se ha añadido 1 reel de muestra. Su tarjeta se completa mientras Munin está abierto.</item>
+        <item quantity="other">Se han añadido %1$d reels de muestra. Sus tarjetas se completan mientras Munin está abierto.</item>
+    </plurals>
+    <string name="samples_already">Todos los reels de muestra ya están cargados.</string>
+    <plurals name="samples_removed">
+        <item quantity="one">Se ha quitado 1 reel de muestra y todo lo que se creó a partir de él.</item>
+        <item quantity="other">Se han quitado %1$d reels de muestra y todo lo que se creó a partir de ellos.</item>
+    </plurals>
+    <string name="samples_load_failed">No se han podido cargar los reels de muestra. Inténtalo de nuevo.</string>
+    <string name="samples_remove_failed">No se han podido quitar los reels de muestra. Inténtalo de nuevo.</string>
 </resources>

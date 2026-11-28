@@ -115,6 +115,28 @@ class DeleteCompletenessTest {
     }
 
     @Test
+    fun `removing one source deletes its memories with their dependents and nothing else`() {
+        runBlocking {
+            seedMemory("mem-sample", session = "sess-sample", topic = "dal", source = "SAMPLE")
+            seedMemory("mem-real", session = "sess-real", topic = "pasta")
+            assertThat(db.memoryDao().observeCountFromSource("SAMPLE").first()).isEqualTo(1)
+
+            val removed = db.memoryDao().deleteFromSource("SAMPLE")
+
+            assertThat(removed).isEqualTo(1)
+            assertThat(db.memoryDao().getById("mem-sample")).isNull()
+            assertThat(db.watchSpanDao().getById("span-mem-sample")).isNull()
+            assertThat(db.ingestionJobDao().getById("job-mem-sample")).isNull()
+            assertThat(db.captureSessionDao().getById("sess-sample")).isNull()
+            assertThat(db.graphNodeDao().getById("mem-sample")).isNull()
+            assertThat(db.memoryDao().observeCountFromSource("SAMPLE").first()).isEqualTo(0)
+            assertThat(db.memoryDao().getById("mem-real")).isNotNull()
+            assertThat(db.watchSpanDao().getById("span-mem-real")).isNotNull()
+            assertThat(db.watchSpanDao().idsFromSource("SAMPLE")).isEmpty()
+        }
+    }
+
+    @Test
     fun `erase everything also empties the graph and session tables`() {
         runBlocking {
             seedMemory("mem-a", session = "sess-1", topic = "pasta")
@@ -203,11 +225,12 @@ class DeleteCompletenessTest {
         session: String,
         topic: String,
         linkJob: Boolean = true,
+        source: String = "INSTAGRAM_REELS",
     ) {
         db.captureSessionDao().insertIfAbsent(
             CaptureSessionEntity(
                 id = session,
-                sourceApp = "INSTAGRAM_REELS",
+                sourceApp = source,
                 packageName = "com.example.reels",
                 startedAt = 1L,
                 endedAt = null,
@@ -215,7 +238,7 @@ class DeleteCompletenessTest {
             ),
         )
         val spanId = "span-$id"
-        db.watchSpanDao().upsert(watchSpan(spanId, session))
+        db.watchSpanDao().upsert(watchSpan(spanId, session, source))
         db.ingestionJobDao().enqueue(
             IngestionJobEntity(
                 id = "job-$id",
@@ -230,7 +253,7 @@ class DeleteCompletenessTest {
                 lastError = null,
             ),
         )
-        val memory = memoryObject(id, session, topic)
+        val memory = memoryObject(id, session, topic, source)
         if (linkJob) {
             val fts =
                 MemoryFtsEntity(
@@ -278,11 +301,12 @@ class DeleteCompletenessTest {
         id: String,
         session: String,
         topic: String,
+        source: String,
     ) = MemoryObjectEntity(
         id = id,
         contentFingerprint = null,
         watchCount = 1,
-        sourceApp = "INSTAGRAM_REELS",
+        sourceApp = source,
         capturedAt = 1L,
         observationMode = "PASSIVE",
         sessionId = session,
@@ -309,11 +333,12 @@ class DeleteCompletenessTest {
     private fun watchSpan(
         id: String,
         session: String,
+        source: String,
     ) = WatchSpanEntity(
         id = id,
         sessionId = session,
         memoryId = null,
-        sourceApp = "INSTAGRAM_REELS",
+        sourceApp = source,
         enterAt = 1L,
         exitAt = 2L,
         dwellMs = 1L,

@@ -2,6 +2,7 @@ package app.munin.vault
 
 import app.munin.core.common.AppResult
 import app.munin.core.model.MemoryId
+import app.munin.core.model.SourceApp
 
 /**
  * The Vault's deletion authority. A hard-delete removes a Memory
@@ -12,6 +13,13 @@ import app.munin.core.model.MemoryId
 interface RetentionEngine {
     /** Transactionally delete a Memory Object and all of its dependents (zero orphans). */
     suspend fun hardDelete(id: MemoryId): AppResult<Unit>
+
+    /**
+     * Delete every memory from [app], each through the same cascade as [hardDelete], and the watch
+     * records from [app] that never became a memory. This is how the sample reels are removed. Returns
+     * how many memories were removed.
+     */
+    suspend fun deleteFrom(app: SourceApp): AppResult<Int>
 
     /**
      * Erase EVERY Memory Object and everything derived from it — the user's route to leaving nothing

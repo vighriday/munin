@@ -34,12 +34,16 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.munin.R
 import app.munin.capture.rememberAccessibilityGranted
 import app.munin.core.ui.component.PrimaryButton
 import app.munin.core.ui.component.QuietButton
 import app.munin.core.ui.component.SecondaryButton
 import app.munin.core.ui.theme.MuninTheme
+import app.munin.feature.settings.SampleReelsOffer
+import app.munin.feature.settings.SampleReelsUiState
+import app.munin.feature.settings.SampleReelsViewModel
 
 /**
  * First-run onboarding. Before this, a cold install dropped the user straight onto Home
@@ -47,7 +51,8 @@ import app.munin.core.ui.theme.MuninTheme
  * rationale and no help — the single biggest adoption blocker.
  *
  * Four steps: what Munin does → what it never reads → grant accessibility (with the Android 13+
- * Restricted Settings escape hatch) → done. The user can reach the app without granting: capture simply
+ * Restricted Settings escape hatch) → done, where the sample reels are offered so every feature can be
+ * tried with nothing captured. The user can reach the app without granting: capture simply
  * stays off, which is the honest state, rather than trapping them behind a permission wall.
  *
  * All copy comes from string resources so this flow — a new user's first impression, and the one
@@ -57,14 +62,18 @@ import app.munin.core.ui.theme.MuninTheme
 fun OnboardingScreen(
     onFinished: () -> Unit,
     viewModel: OnboardingViewModel = hiltViewModel(),
+    samplesViewModel: SampleReelsViewModel = hiltViewModel(),
 ) {
     val granted by rememberAccessibilityGranted()
+    val samples by samplesViewModel.state.collectAsStateWithLifecycle()
     OnboardingContent(
         granted = granted,
         onFinished = {
             viewModel.complete()
             onFinished()
         },
+        samples = samples,
+        onLoadSamples = samplesViewModel::load,
     )
 }
 
@@ -76,6 +85,8 @@ fun OnboardingScreen(
 internal fun OnboardingContent(
     granted: Boolean,
     onFinished: () -> Unit,
+    samples: SampleReelsUiState = SampleReelsUiState(),
+    onLoadSamples: () -> Unit = {},
 ) {
     // Saveable: this is a scrolling wall of text a user will rotate or unfold to read more of, and
     // losing the step would restart the explanation from the beginning.
@@ -104,7 +115,7 @@ internal fun OnboardingContent(
             0 -> WhatItDoes()
             1 -> WhatItNeverReads()
             2 -> GrantAccessibility(granted = granted)
-            else -> AllSet(granted = granted)
+            else -> AllSet(granted = granted, samples = samples, onLoadSamples = onLoadSamples)
         }
 
         Row(
@@ -190,7 +201,11 @@ private fun GrantAccessibility(granted: Boolean) {
 }
 
 @Composable
-private fun AllSet(granted: Boolean) {
+private fun AllSet(
+    granted: Boolean,
+    samples: SampleReelsUiState,
+    onLoadSamples: () -> Unit,
+) {
     Section(stringResource(R.string.onboarding_ready_title)) {
         // Never claim capture will work when the permission is absent.
         Body(
@@ -199,6 +214,11 @@ private fun AllSet(granted: Boolean) {
             ),
         )
         Body(stringResource(R.string.onboarding_ready_where))
+    }
+    // The last step offers the sample reels, so a phone with nothing to capture can still try everything.
+    Section(stringResource(R.string.onboarding_samples_title)) {
+        Body(stringResource(R.string.onboarding_samples_body))
+        SampleReelsOffer(state = samples, onLoad = onLoadSamples)
     }
 }
 

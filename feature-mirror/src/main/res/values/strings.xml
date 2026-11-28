@@ -45,6 +45,7 @@
     <string name="mirror_dwell_deep">Deep</string>
 
     <string name="mirror_app_other">Other</string>
+    <string name="mirror_app_sample">Sample reels</string>
 
     <!-- Formats -->
     <string name="format_percent" translatable="false">%1$d%%</string>

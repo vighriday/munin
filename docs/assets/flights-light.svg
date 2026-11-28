@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-labelledby="ft fd">
+  <title id="ft">Flights: every AI request, recorded before it runs</title>
+  <desc id="fd">An illustration of Munin's Flights screen. Five AI requests appear one by one. Four stayed on the device. One translation left for Gemini in the cloud, with its size and SHA-256 digest recorded before it was sent.</desc>
+  <style>
+    .t { font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif; fill: #18191B; }
+    .m { font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif; fill: #5B5E66; }
+    .c { font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; }
+    @keyframes r0 { 0%, 6% { opacity: 0; transform: translateY(8px); } 10%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; } } .r0 { animation: r0 11s ease-out infinite; } @keyframes r1 { 0%, 19% { opacity: 0; transform: translateY(8px); } 23%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; } } .r1 { animation: r1 11s ease-out infinite; } @keyframes r2 { 0%, 32% { opacity: 0; transform: translateY(8px); } 36%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; } } .r2 { animation: r2 11s ease-out infinite; } @keyframes r3 { 0%, 45% { opacity: 0; transform: translateY(8px); } 49%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; } } .r3 { animation: r3 11s ease-out infinite; } @keyframes r4 { 0%, 58% { opacity: 0; transform: translateY(8px); } 62%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; } } .r4 { animation: r4 11s ease-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .r0 { animation: none; } .r1 { animation: none; } .r2 { animation: none; } .r3 { animation: none; } .r4 { animation: none; } }
+  </style>
+  <rect x="1" y="1" width="1198" height="398" rx="22" fill="#FFFFFF" stroke="#D9DADF" stroke-width="1.5"/>
+  <circle cx="44" cy="46" r="7" fill="#1C41E2"><animate attributeName="opacity" values="1;0.25;1" dur="1.6s" repeatCount="indefinite"/></circle>
+  <text x="62" y="52" class="t" font-size="19" font-weight="700">Flights</text>
+  <text x="150" y="52" class="m" font-size="15">every AI request, written to the encrypted ledger before it runs</text>
+  <text x="1160" y="52" class="c m" font-size="12.5" text-anchor="end">illustration</text>
+  <line x1="40" y1="76" x2="1160" y2="76" stroke="#18191B" stroke-width="1.5"/>
+  <g class="r0">
+    <line x1="40" y1="140" x2="1160" y2="140" stroke="#D9DADF"/>
+    <text x="40" y="118" class="c m" font-size="15">09:41:02</text>
+    <text x="150" y="118" class="c t" font-size="15" font-weight="600">REEL_SUMMARY</text>
+    <rect x="390" y="101" width="74" height="24" rx="12" fill="#E8ECFE"/>
+    <text x="427" y="118" class="t" font-size="13" font-weight="700" text-anchor="middle" fill="#1C41E2">stayed</text>
+    <text x="490" y="118" class="t" font-size="15">Gemini Nano 4</text>
+    <text x="700" y="118" class="m" font-size="14.5">nothing sent</text>
+  </g>
+  <g class="r1">
+    <line x1="40" y1="192" x2="1160" y2="192" stroke="#D9DADF"/>
+    <text x="40" y="170" class="c m" font-size="15">09:41:03</text>
+    <text x="150" y="170" class="c t" font-size="15" font-weight="600">CARD_EXTRACT</text>
+    <rect x="390" y="153" width="74" height="24" rx="12" fill="#E8ECFE"/>
+    <text x="427" y="170" class="t" font-size="13" font-weight="700" text-anchor="middle" fill="#1C41E2">stayed</text>
+    <text x="490" y="170" class="t" font-size="15">Gemini Nano 4</text>
+    <text x="700" y="170" class="m" font-size="14.5">nothing sent</text>
+  </g>
+  <g class="r2">
+    <line x1="40" y1="244" x2="1160" y2="244" stroke="#D9DADF"/>
+    <text x="40" y="222" class="c m" font-size="15">09:41:07</text>
+    <text x="150" y="222" class="c t" font-size="15" font-weight="600">TRANSLATE</text>
+    <rect x="390" y="205" width="74" height="24" rx="12" fill="#FCEFE3"/>
+    <text x="427" y="222" class="t" font-size="13" font-weight="700" text-anchor="middle" fill="#A84B05">left</text>
+    <text x="490" y="222" class="t" font-size="15">Gemini, cloud</text>
+    <text x="700" y="222" class="m" font-size="14.5">214 B · sha256 9f2c…e07a · creator's caption</text>
+  </g>
+  <g class="r3">
+    <line x1="40" y1="296" x2="1160" y2="296" stroke="#D9DADF"/>
+    <text x="40" y="274" class="c m" font-size="15">09:41:12</text>
+    <text x="150" y="274" class="c t" font-size="15" font-weight="600">ANSWER</text>
+    <rect x="390" y="257" width="74" height="24" rx="12" fill="#E8ECFE"/>
+    <text x="427" y="274" class="t" font-size="13" font-weight="700" text-anchor="middle" fill="#1C41E2">stayed</text>
+    <text x="490" y="274" class="t" font-size="15">Gemma 4</text>
+    <text x="700" y="274" class="m" font-size="14.5">nothing sent: your question stays here</text>
+  </g>
+  <g class="r4">
+    <line x1="40" y1="348" x2="1160" y2="348" stroke="#D9DADF"/>
+    <text x="40" y="326" class="c m" font-size="15">09:41:15</text>
+    <text x="150" y="326" class="c t" font-size="15" font-weight="600">SENSITIVITY_SCREEN</text>
+    <rect x="390" y="309" width="74" height="24" rx="12" fill="#E8ECFE"/>
+    <text x="427" y="326" class="t" font-size="13" font-weight="700" text-anchor="middle" fill="#1C41E2">stayed</text>
+    <text x="490" y="326" class="t" font-size="15">Gemini Nano 4</text>
+    <text x="700" y="326" class="m" font-size="14.5">health topic: kept on this device</text>
+  </g>
+</svg>

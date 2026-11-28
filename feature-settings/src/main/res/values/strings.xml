@@ -103,6 +103,7 @@
     <string name="app_facebook_reels" translatable="false">Facebook Reels</string>
     <string name="app_other">Other apps</string>
     <string name="app_unknown">Unknown</string>
+    <string name="app_sample">Sample reels</string>
 
     <!-- Erase everything — the complement to backup. -->
     <string name="erase_title">Erase everything</string>
@@ -203,4 +204,27 @@
     <string name="flights_outcome_failed">Failed or not used</string>
     <string name="flights_outcome_deferred">Waiting for the app to be open</string>
     <string name="flights_outcome_refused">Refused: excluded content</string>
+    <!-- Sample reels: synthetic reels to try Munin without capturing anything. -->
+    <string name="samples_title">Sample reels</string>
+    <string name="samples_body">About 40 original reels written for Munin, with captions in English, Hindi, Hinglish and Spanish. Load them to try every feature without Instagram or YouTube. Each one is marked Sample and stored like any memory, and its AI card fills in while Munin is open.</string>
+    <string name="samples_none">No sample reels are loaded.</string>
+    <plurals name="samples_count">
+        <item quantity="one">1 sample reel is in your vault.</item>
+        <item quantity="other">%1$d sample reels are in your vault.</item>
+    </plurals>
+    <string name="samples_load">Try with sample reels</string>
+    <string name="samples_remove">Remove sample reels</string>
+    <string name="samples_loading">Loading the sample reels…</string>
+    <string name="samples_removing">Removing the sample reels…</string>
+    <plurals name="samples_loaded">
+        <item quantity="one">Added 1 sample reel. Its card fills in while Munin is open.</item>
+        <item quantity="other">Added %1$d sample reels. Their cards fill in while Munin is open.</item>
+    </plurals>
+    <string name="samples_already">Every sample reel is already loaded.</string>
+    <plurals name="samples_removed">
+        <item quantity="one">Removed 1 sample reel and everything made from it.</item>
+        <item quantity="other">Removed %1$d sample reels and everything made from them.</item>
+    </plurals>
+    <string name="samples_load_failed">Couldn\'t load the sample reels. Try again.</string>
+    <string name="samples_remove_failed">Couldn\'t remove the sample reels. Try again.</string>
 </resources>

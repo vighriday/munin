@@ -186,7 +186,7 @@ def social(t: dict) -> str:
   <rect x="0" y="600" width="1280" height="40" fill="{t['blue']}"/>{mark(96, 140, 168, t)}
   <text x="330" y="246" font-family="{SERIF}" font-size="112" font-weight="600" letter-spacing="-2" fill="{t['ink']}">Munin</text>
   <text x="334" y="306" font-family="{SANS}" font-size="34" fill="{t['muted']}">Your scroll, remembered.</text>
-  <text x="96" y="430" font-family="{SANS}" font-size="30" fill="{t['ink']}">A private memory of the Reels and Shorts you watch.</text>
+  <text x="96" y="430" font-family="{SANS}" font-size="30" fill="{t['ink']}">A private memory platform for short-form video.</text>
   <text x="96" y="478" font-family="{SANS}" font-size="30" fill="{t['ink']}">Gemini Nano 4 on the device; the cloud only when a privacy router allows it.</text>
   <text x="96" y="556" font-family="{MONO}" font-size="24" fill="{t['blue']}">Firebase AI Logic · Android · Web · Chrome</text>
 </svg>

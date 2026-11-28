@@ -1,9 +1,10 @@
 cff-version: 1.2.0
 message: "If you use Munin, please cite it as below."
-title: "Munin: a private, searchable memory of the short videos you watch"
+title: "Munin: a private memory platform for short-form video"
 abstract: >-
-  Munin turns the Instagram Reels and YouTube Shorts a person actually watches into an encrypted,
-  searchable memory on Android, the web and Chrome. Every AI feature runs through Firebase AI Logic
+  Munin is a private memory platform for short-form video: the videos a person actually watches
+  become a searchable history linked into a memory graph they can ask, on Android, the web and
+  Chrome. It goes deep on Instagram Reels and YouTube Shorts first. Every AI feature runs through Firebase AI Logic
   hybrid inference: Gemini Nano 4 or Gemma 4 on the device, and Gemini in the cloud only when a
   privacy router, deciding by whose data a request carries, allows it. Every request that leaves the
   device is recorded in a ledger before it is sent.

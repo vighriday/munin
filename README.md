@@ -7,7 +7,7 @@
   <img src="docs/assets/logo-light.svg" alt="Munin. Your scroll, remembered." width="440">
 </picture>
 
-<p><b>A private, searchable memory of the Instagram Reels and YouTube Shorts you watch.</b><br>
+<p><b>A private memory platform for short-form video.</b> Everything you watch becomes a searchable history, linked into a knowledge graph you can ask.<br>
 Hybrid AI on Firebase AI Logic: Gemini Nano 4 on your device, Gemini in the cloud only when a privacy router allows it,<br>and every request written down before it leaves.</p>
 
 [![CI](https://github.com/vighriday/munin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vighriday/munin/actions/workflows/ci.yml)
@@ -47,6 +47,7 @@ Hybrid AI on Firebase AI Logic: Gemini Nano 4 on your device, Gemini in the clou
 <summary><b>Contents</b></summary>
 
 - [Why Munin](#why-munin)
+- [Your watching, version-controlled](#your-watching-version-controlled)
 - [See it](#see-it)
 - [Try it in five minutes](#try-it-in-five-minutes)
 - [Hybrid AI with Firebase AI Logic](#hybrid-ai-with-firebase-ai-logic)
@@ -66,7 +67,7 @@ The recipe you meant to try. The product you forgot to save. The idea you rememb
 
 Short videos teach us things all day, and then the feed moves on. Saving every reel doesn't work, and searching for one again rarely does. The obvious fix, sending everything you watch to an AI in the cloud, is exactly what a viewing history should never be.
 
-Munin keeps that memory on your device. It turns the reels you actually spent time on into an encrypted repository you can search, ask questions of and learn from. When the cloud genuinely helps, for example to translate a caption, it sends only the creator's public words, only if you allow it, and it shows you exactly what left.
+Munin keeps that memory on your device. It turns the short videos you actually spent time on into an encrypted, searchable history and a memory graph you can ask questions of and learn from. When the cloud genuinely helps, for example to translate a caption, it sends only the creator's public words, only if you allow it, and it shows you exactly what left.
 
 | | |
 | --- | --- |
@@ -75,6 +76,37 @@ Munin keeps that memory on your device. It turns the reels you actually spent ti
 | **Keep what's useful** | Recipes become ingredients and steps; products become name and price; every field shows how sure Munin is and where it came from. |
 | **See your viewing** | Mirror describes your week, What Changed compares it with the last, and the Recall Challenge checks what you kept. |
 | **Prove it** | Every answer names the engine that made it, and Flights lists every request that ever left the device. |
+
+<p align="right"><a href="#top">Back to top ↑</a></p>
+
+## Your watching, version-controlled
+
+GitHub made code history something you can browse, question and trust. Munin does the same for short-form video: it works like a code repository for what you watch. Every short video you give your attention becomes a commit in your own private history: who made it, what it said, when you watched it and how closely. A memory graph links each one to its creator, topic, session and the things inside it, so you can search it, ask it questions and see how your watching changes.
+
+| In a code repository | In Munin |
+| --- | --- |
+| Repository | Your encrypted vault |
+| Commit | One video you watched, with its creator, caption, time and attention |
+| History | Consumed, your full watch history |
+| Blame | Every field records where it came from and how sure Munin is |
+| Search | Recall and Ask, across words, meaning, attention and connections |
+| Diff | What Changed, this week against the last |
+| Clone | An encrypted backup you control |
+| Network graph | The Memory Graph of creators, topics, sessions and things |
+
+```mermaid
+gitGraph
+    commit id: "dal tadka"
+    commit id: "lentejas"
+    branch recipes
+    commit id: "lemon butter pasta"
+    checkout main
+    commit id: "momo stall"
+    merge recipes
+    commit id: "what changed this week"
+```
+
+Today Munin goes deep on **Instagram Reels and YouTube Shorts**. Every platform added later feeds the same history and graph through its own adapter; the [roadmap](docs/ROADMAP.md) lists the platforms, the rules each must pass, and which graph relationships are written today.
 
 <p align="right"><a href="#top">Back to top ↑</a></p>
 
@@ -360,25 +392,6 @@ stateDiagram-v2
 
 </details>
 
-<details>
-<summary><b>A repository for your attention</b>, the idea behind it</summary>
-
-GitHub made code history something you can browse, question and trust. Munin does the same for what you watch: each reel is a commit, with its author, message and time; Recall is search; every field records its source the way `blame` does; What Changed is a weekly diff.
-
-```mermaid
-gitGraph
-    commit id: "dal tadka"
-    commit id: "lentejas"
-    branch recipes
-    commit id: "lemon butter pasta"
-    checkout main
-    commit id: "momo stall"
-    merge recipes
-    commit id: "what changed this week"
-```
-
-</details>
-
 The full picture, module by module, is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 <p align="right"><a href="#top">Back to top ↑</a></p>
@@ -512,7 +525,7 @@ Connecting a Firebase project, the Gemma bridge and the extension's permissions 
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Modules, data flow, hybrid inference, on-device ML, storage and encryption, observability, build conventions |
 | [docs/PRIVACY.md](docs/PRIVACY.md) | What is read and what never is, what may leave and when, encryption, your controls, known limits |
 | [docs/design/hybrid-ai.md](docs/design/hybrid-ai.md) | The consent-aware hybrid AI design, its delivery order, and which parts are built |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Mastering Reels and Shorts, the platform plan, the repository model and the Memory Graph |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | All short-form video: depth on Reels and Shorts first, the platform plan, the repository model and the Memory Graph |
 | [docs/BASELINE.md](docs/BASELINE.md) | What existed before this repository, and every pull request since |
 | [web/README.md](web/README.md) | The web app and the Chrome extension: packages, commands, the Gemma bridge, connecting Firebase |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Build setup, project rules, device testing, commit style |

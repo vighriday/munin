@@ -271,4 +271,39 @@ class ReelStateMachineTest {
         val span: WatchSpan = swipe(m, 3_000, velocity = 1_000f)!!
         assertThat(span.sessionId).isEqualTo(session)
     }
+
+    @Test
+    fun `a reading of the open reel refines its fingerprint, creator and caption`() {
+        val m = machine()
+        m.onEvent(
+            RawEvent.PlayerSeen(t(0), app, contentHash = "reel-1", node = NodeSnapshot("chef"), fingerprint = null),
+        )
+        m.onEvent(
+            RawEvent.PlayerSeen(
+                t(1_000),
+                app,
+                contentHash = "reel-1",
+                node = NodeSnapshot("chef", "Crispy noodles"),
+                fingerprint = "fp-noodles",
+            ),
+        )
+        val span = m.onEvent(seen(5_000, "reel-2"))
+
+        assertThat(span?.contentHash).isEqualTo("fp-noodles")
+        assertThat(span?.captionText).isEqualTo("Crispy noodles")
+        assertThat(span?.dwellMs).isEqualTo(5_000)
+    }
+
+    @Test
+    fun `a reel with no fingerprint closes with none`() {
+        val m = machine()
+        m.onEvent(
+            RawEvent.PlayerSeen(t(0), app, contentHash = "reel-1", node = NodeSnapshot("chef"), fingerprint = null),
+        )
+        m.onEvent(RawEvent.PlayerSeen(t(2_000), app, contentHash = "reel-1", fingerprint = null))
+        val span = m.onEvent(seen(4_000, "reel-2"))
+
+        assertThat(span?.contentHash).isNull()
+        assertThat(span?.creatorHandle).isEqualTo("chef")
+    }
 }

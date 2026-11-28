@@ -3,3 +3,4 @@ dist/
 dist-cloud-stub/
 test-results/
 playwright-report/
+apps/site/landing/

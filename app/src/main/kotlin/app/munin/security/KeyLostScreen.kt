@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +22,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.munin.R
 import app.munin.core.crypto.KeyLossReason
+import app.munin.core.ui.component.DangerButton
+import app.munin.core.ui.component.PrimaryButton
+import app.munin.core.ui.theme.MuninTheme
 
 const val KEY_LOST_START_FRESH = "key_lost_start_fresh"
 
@@ -45,7 +46,7 @@ fun KeyLostScreen(
     ) {
         Text(
             text = stringResource(R.string.key_lost_title),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
@@ -58,22 +59,20 @@ fun KeyLostScreen(
         Text(
             text = stringResource(if (confirming) R.string.key_lost_confirm_body else R.string.key_lost_way_forward),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MuninTheme.colors.inkSoft,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 12.dp, bottom = 24.dp),
         )
-        Button(
-            onClick = { if (confirming) onStartFresh() else confirming = true },
-            colors =
-                if (confirming) {
-                    ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                } else {
-                    ButtonDefaults.buttonColors()
-                },
-            modifier = Modifier.testTag(KEY_LOST_START_FRESH),
-        ) {
-            val label = if (confirming) R.string.key_lost_action_confirm else R.string.key_lost_action_start_fresh
-            Text(stringResource(label))
+        val label = if (confirming) R.string.key_lost_action_confirm else R.string.key_lost_action_start_fresh
+        // The second tap deletes the unreadable memories, so it is drawn as the destructive action it is.
+        if (confirming) {
+            DangerButton(onClick = onStartFresh, modifier = Modifier.testTag(KEY_LOST_START_FRESH)) {
+                Text(stringResource(label))
+            }
+        } else {
+            PrimaryButton(onClick = { confirming = true }, modifier = Modifier.testTag(KEY_LOST_START_FRESH)) {
+                Text(stringResource(label))
+            }
         }
     }
 }

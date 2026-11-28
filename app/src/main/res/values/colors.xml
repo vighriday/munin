@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The page color the window shows before Compose draws, so launch never flashes white in dark mode. -->
+    <color name="munin_canvas">#FAF9FB</color>
+</resources>

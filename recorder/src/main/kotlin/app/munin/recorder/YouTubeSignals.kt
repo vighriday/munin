@@ -70,32 +70,59 @@ object YouTubeSignals {
         )
 
     /**
-     * A YouTube channel handle. Handles are ASCII-ish and rendered the same in every locale, so this
-     * is the one channel signal that does not depend on UI language at all.
+     * A YouTube channel handle. Handles render the same in every locale, so this is the one channel
+     * signal that does not depend on UI language. Handles may use any script, so letters are Unicode.
      */
-    private val HANDLE = Regex("@[A-Za-z0-9._-]{2,}")
+    private const val HANDLE_CHARS = """[\p{L}\p{M}\p{N}._-]"""
+    private val HANDLE = Regex("""@$HANDLE_CHARS{2,}""")
 
-    /** True when [value] refers to a channel — in ANY language. */
+    /** A node that is a handle and nothing else ("@chefdaily"). */
+    private val HANDLE_ONLY = Regex("""@$HANDLE_CHARS{2,}[.!,:;]*""")
+
+    /** A short label of up to five words that ends in a handle ("Subscribe to @chef.", "Gå til kanalen @chef"). */
+    private val LABEL_ENDING_IN_HANDLE = Regex("""(?:[^@\s]+\s+){1,5}@$HANDLE_CHARS{2,}[.!,:;]*""")
+
+    /**
+     * True when [value] refers to a channel — in ANY language: a known lead-in, a bare handle, or a
+     * short label that ends in a handle. A caption that merely mentions someone ("Try this pasta with
+     * @friend tonight") is not a channel reference, so it stays a caption and never becomes the creator.
+     */
     fun isChannelReference(value: String?): Boolean {
         val v = value?.trim().orEmpty()
         if (v.isEmpty()) return false
-        return HANDLE.containsMatchIn(v) || CHANNEL_PREFIXES.any { v.startsWith(it, ignoreCase = true) }
+        if (hasChannelLeadIn(v)) return true
+        return HANDLE_ONLY.matches(v) || LABEL_ENDING_IN_HANDLE.matches(v)
+    }
+
+    /**
+     * The value that names the Short's channel, picked by how certain it is: a known lead-in first,
+     * then a bare handle, then a short label ending in a handle. Tree order alone let an @mention drawn
+     * above the channel button become the creator.
+     */
+    fun channelReferenceIn(values: List<String>): String? {
+        val trimmed = values.map { it.trim() }
+        return trimmed.firstOrNull(::hasChannelLeadIn)
+            ?: trimmed.firstOrNull { HANDLE_ONLY.matches(it) }
+            ?: trimmed.firstOrNull { LABEL_ENDING_IN_HANDLE.matches(it) }
     }
 
     /**
      * The creator from a channel-reference description, or null when none can be read honestly.
      *
-     * Prefers the `@handle` (exact, locale-independent). Falls back to stripping a known localized
-     * lead-in. Returns null rather than guessing — storing the raw chrome string as a creator handle
-     * is the bug this replaces (a casing/locale mismatch used to persist "Go to channel @user" whole).
+     * Prefers the `@handle` (exact, locale-independent), without trailing punctuation. Falls back to
+     * stripping a known localized lead-in. Returns null rather than guessing — storing the raw chrome
+     * string as a creator handle is the bug this replaces.
      */
     fun creatorFrom(value: String?): String? {
         val v = value?.trim().orEmpty()
-        if (v.isEmpty()) return null
-        HANDLE.find(v)?.let { return it.value }
+        if (!isChannelReference(v)) return null
+        HANDLE.find(v)?.let { return it.value.trimEnd('.') }
         val prefix = CHANNEL_PREFIXES.firstOrNull { v.startsWith(it, ignoreCase = true) } ?: return null
         return v.substring(prefix.length).trim().trimStart(':', '-', '–').trim().trimEnd('.').ifBlank { null }
     }
+
+    private fun hasChannelLeadIn(value: String): Boolean =
+        CHANNEL_PREFIXES.any { value.startsWith(it, ignoreCase = true) }
 
     /**
      * A text-input node is present — i.e. a compose box is on screen (comment sheet, search, DM).

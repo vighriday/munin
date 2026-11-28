@@ -2,3 +2,19 @@ Munin
 Copyright 2026 The Munin authors
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product bundles the following fonts, unmodified, each under the SIL Open Font License,
+Version 1.1. Their license texts are in third_party/fonts/.
+
+  Newsreader          Copyright 2020 The Newsreader Project Authors
+                      core-ui/src/main/res/font/newsreader.ttf
+                      from ofl/newsreader/Newsreader[opsz,wght].ttf
+  Plus Jakarta Sans   Copyright 2020 The Plus Jakarta Sans Project Authors
+                      core-ui/src/main/res/font/plus_jakarta_sans.ttf
+                      from ofl/plusjakartasans/PlusJakartaSans[wght].ttf
+  JetBrains Mono      Copyright 2020 The JetBrains Mono Project Authors
+                      core-ui/src/main/res/font/jetbrains_mono.ttf
+                      from ofl/jetbrainsmono/JetBrainsMono[wght].ttf
+
+All three were taken from the Google Fonts repository, https://github.com/google/fonts, at commit
+5bb28733cec313b63fbd415b574b5ae35c8aa8b8.

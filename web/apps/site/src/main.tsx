@@ -2,7 +2,7 @@ import "@munin/ui/theme.css";
 
 import { MuninAi, type BudgetStore } from "@munin/ai";
 import { MemoryStore, type SampleFile } from "@munin/memory";
-import { App, AppModel, Opening, StorageBlocked } from "@munin/ui";
+import { App, AppModel, Opening, setAppBase, StorageBlocked } from "@munin/ui";
 import { render } from "preact";
 
 /** localStorage when the browser allows it, and an in-memory stand-in when it doesn't. */
@@ -60,11 +60,13 @@ async function boot(root: HTMLElement): Promise<void> {
     await ai.start();
 }
 
+setAppBase(import.meta.env.BASE_URL);
+
 const root = document.getElementById("app");
 if (root !== null) void boot(root);
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-        void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+        void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => undefined);
     });
 }

@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Munin: your scroll, remembered</title>
+<meta name="description" content="Munin is a private repository for the short videos you watch, linked into a graph you can search. Built on Firebase AI Logic hybrid inference: on your phone when it can, in the cloud only when you allow it.">
+<meta name="theme-color" content="#FAF9FB">
+<meta property="og:title" content="Munin: your scroll, remembered">
+<meta property="og:description" content="Private memory for Reels and Shorts, with on-device AI first and a readable ledger of everything that leaves your phone.">
+<meta property="og:type" content="website">
+<link rel="icon" href="img/munin.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/munin.css">
+<script src="js/boot.js"></script>
+<script src="js/router.js" defer></script>
+<script src="js/sample.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<svg class="defs" aria-hidden="true" focusable="false">
+  <symbol id="perched" viewBox="22 27 68 62">
+    <path fill="currentColor" fill-rule="evenodd" d="M62,30 C71,29 81,33 86,40 C82,41.5 75,42 70,43.5 L69,46 L67.5,45.8 L68.5,48.5 L66.8,48.4 L67.6,51 C73,56 72,64 66,70 C61,75 54,77 47,77 L31,85.5 L25.5,82.5 L29,79 L38,70 C40,58 44,44 51,36 C54,30.5 57,29 62,30 Z M62.7,35.5 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0 Z M58,48 C60.5,59 54.5,68.5 42,74.5 C52.5,66.5 57,58.5 56.4,48.4 Z M54,76 h2.4 v9 h-2.4 Z M59.5,75 h2.4 v10 h-2.4 Z M38,85 h36 a1.4,1.4 0 0,1 0,2.8 h-36 a1.4,1.4 0 0,1 0,-2.8 Z"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M3 8.5 6.5 12 13 4.5"/></symbol>
+  <symbol id="i-no" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="m4 4 8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.8 3.8"/></g></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M8 3v10M3 8h10"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M2.5 6.5A5.5 5.5 0 0 1 13 5m.5-2.5V5H11M13.5 9.5A5.5 5.5 0 0 1 3 11m-.5 2.5V11H5"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M8.5 6H18v9.5"/></symbol>
+</svg>
+
+<header class="nav" data-nav>
+  <div class="nav__bar">
+    <a class="nav__brand" href="#top" aria-label="Munin home">
+      <img src="img/munin.svg" alt="" width="28" height="28">
+      <span>Munin</span>
+    </a>
+    <nav class="nav__links" id="nav-links" aria-label="Main">
+      <a href="#how" data-tab="how">How it works</a>
+      <a href="#ask" data-tab="ask">Ask</a>
+      <a href="#sky" data-tab="sky">Night Sky</a>
+      <a href="#flights" data-tab="flights">Flight Board</a>
+      <a href="#cards" data-tab="cards">Cards</a>
+      <a class="nav__mobile-cta" href="#get" data-tab="get">Get Munin</a>
+      <i class="nav__marker" data-nav-marker aria-hidden="true"></i>
+    </nav>
+    <div class="perch" data-perch aria-hidden="true">
+      <svg class="perch__bird"><use href="#perched"/></svg>
+      <span class="perch__label" data-perch-label>On this device</span>
+    </div>
+    <a class="btn btn--small nav__cta" href="/app/">Open the app</a>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" data-nav-toggle>
+      <span class="sr">Menu</span><i></i><i></i>
+    </button>
+  </div>
+  <div class="nav__progress" aria-hidden="true"><span data-progress></span></div>
+</header>
+
+<main id="main" tabindex="-1">
+
+<!-- Home -->
+<div class="view" id="home">
+  <section class="catch" id="top" aria-labelledby="hero-title" data-catch>
+    <div class="catch__pin">
+      <div class="catch__stream" data-stream aria-hidden="true"></div>
+      <div class="catch__veil" aria-hidden="true"></div>
+
+      <div class="catch__copy" data-catch-copy>
+        <h1 id="hero-title" class="hero-title" tabindex="-1">
+          <span class="hero-title__line"><span>Your scroll,</span></span>
+          <span class="hero-title__line"><span><em>remembered.</em></span></span>
+        </h1>
+        <p class="lede">A private repository for the short videos you watch, linked into a graph you can search.</p>
+        <div class="cta-row">
+          <a class="btn" href="/app/">Open the app</a>
+          <a class="btn btn--quiet" href="#ask">Try the demo</a>
+        </div>
+      </div>
+
+      <ol class="catch__steps" data-catch-steps aria-hidden="true">
+        <li>You stop on a reel.</li>
+        <li>Munin reads its caption, on your phone.</li>
+        <li>A week later, it’s a card you can find.</li>
+      </ol>
+
+      <article class="caught" data-caught aria-label="Example card made from a recipe reel">
+        <svg class="caught__bird" aria-hidden="true"><use href="#perched"/></svg>
+        <div class="caught__slip" aria-hidden="true">
+          <span>@burntbutter.bea</span>
+          <strong>Crispy garlic chickpeas in 15 minutes</strong>
+        </div>
+        <div class="caught__face">
+          <div class="card-head">
+            <span class="chip chip--stayed"><i></i>Gemma 4, on this phone</span>
+            <span class="kind">Recipe</span>
+          </div>
+          <p class="caught__title">Crispy garlic chickpeas in 15 minutes</p>
+          <p class="caught__by">@burntbutter.bea</p>
+          <div class="caught__cols">
+            <div>
+              <p class="caught__label">You need</p>
+              <ul>
+                <li>1 can chickpeas</li>
+                <li>2 tbsp olive oil</li>
+                <li>3 garlic cloves</li>
+                <li>1 tsp smoked paprika</li>
+              </ul>
+            </div>
+            <div>
+              <p class="caught__label">Steps</p>
+              <ol>
+                <li>Pat the chickpeas completely dry</li>
+                <li>Toss with the oil, garlic and paprika</li>
+                <li>Roast at 200C for 12 minutes</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <svg class="flyer" data-flyer viewBox="0 0 160 110" aria-hidden="true">
+        <path class="flyer__wing flyer__wing--back" d="M96 52C94 34 101 17 120 5l-3 12 11-3-8 13 9 0c-7 12-17 21-27 27z"/>
+        <path d="M6 72l27-11c13-9 30-14 49-14 12 0 23 0 33-4 7-3 14-2 20 2l19 7-19 3c-6 9-18 15-33 17-21 3-42 0-59-5L13 79z"/>
+        <circle class="flyer__eye" cx="127" cy="49" r="1.9"/>
+        <path class="flyer__wing flyer__wing--front" d="M104 52C100 34 86 15 60 4c-3-1-5 1-4 3l3 10-11-5 3 11-12-3 6 12-11 1c10 14 30 24 52 26z"/>
+      </svg>
+    </div>
+  </section>
+
+  <section class="idea" data-idea aria-label="Why Munin exists">
+    <div class="wrap">
+      <p class="idea__text" data-words>The recipe you meant to try. The product you forgot to save. The idea you remember seeing, but can’t find again.</p>
+      <p class="idea__pay"><em>Munin keeps them.</em></p>
+    </div>
+  </section>
+
+  <section class="hybrid" aria-labelledby="hybrid-title" data-line>
+    <div class="wrap">
+      <h2 id="hybrid-title" class="h2" data-lift>On your phone when it can. In the cloud only when you say so.</h2>
+      <p class="sub">Gemini Nano 4, Gemma 4 and Gemini answer the same Firebase AI Logic call. A privacy router picks one for every request, and writes it down first.</p>
+      <div class="line">
+        <p class="line__call">One Firebase AI Logic call</p>
+        <div class="line__rail" aria-hidden="true"><i data-line-fill></i><svg data-line-bird><use href="#perched"/></svg></div>
+        <ol class="line__stops">
+          <li data-stop><b>Built-in rules</b><span>Always there, even with no model.</span></li>
+          <li data-stop><b>Gemini Nano 4</b><span>On supported Android phones.</span></li>
+          <li data-stop><b>Gemma 4</b><span>Downloaded once. Runs on the phone.</span></li>
+          <li data-stop class="is-cloud"><b>Gemini</b><span>Cloud, only in modes you turn on.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <nav class="doors" aria-label="Explore Munin">
+    <div class="wrap">
+      <a class="door" href="#how" data-door data-peek-title="Refused by default" data-peek-text="DMs, stories, comments, feeds and password fields."><strong>How it works</strong><span>From a reel to a memory</span><svg aria-hidden="true"><use href="#i-open"/></svg></a>
+      <a class="door" href="#ask" data-door data-peek-title="Try asking" data-peek-text="What was that chickpea recipe?"><strong>Ask</strong><span>Search what you watched</span><svg aria-hidden="true"><use href="#i-open"/></svg></a>
+      <a class="door" href="#sky" data-door data-peek-title="A sample week" data-peek-text="" data-peek-week><strong>Night Sky</strong><span>Your week, as a star chart</span><svg aria-hidden="true"><use href="#i-open"/></svg></a>
+      <a class="door" href="#flights" data-door data-peek-title="In Sealed mode" data-peek-text="0 bytes leave your phone."><strong>Flight Board</strong><span>Everything that left, itemised</span><svg aria-hidden="true"><use href="#i-open"/></svg></a>
+      <a class="door" href="#cards" data-door data-peek-title="Recipe card" data-peek-text="Crispy garlic chickpeas in 15 minutes"><strong>Cards</strong><span>Reels, turned into notes</span><svg aria-hidden="true"><use href="#i-open"/></svg></a>
+      <a class="door" href="#get" data-door data-peek-title="Requirements" data-peek-text="Android 10 or newer. No account."><strong>Get Munin</strong><span>Android, web and Chrome</span><svg aria-hidden="true"><use href="#i-open"/></svg></a>
+    </div>
+    <div class="peek" data-peek aria-hidden="true"><b data-peek-head></b><span data-peek-body></span></div>
+  </nav>
+</div>
+
+<!-- How it works -->
+<div class="view page" id="how">
+  <header class="wrap page__head">
+    <h2 class="page__title" tabindex="-1" data-lift>From scroll to memory, in three beats.</h2>
+    <p class="sub">No microphone, ever. No screen recording unless you turn on screen reading. By default, Munin reads only the text the player shows.</p>
+  </header>
+
+  <section class="beats" aria-label="The three beats" data-beats>
+    <div class="beats__pin">
+      <div class="wrap beats__inner">
+        <div class="beats__tabs" role="tablist" aria-label="The three beats">
+          <button role="tab" type="button" id="beat-tab-0" aria-controls="beat-0" aria-selected="true" data-beat-tab="0"><span>1</span> Watch</button>
+          <button role="tab" type="button" id="beat-tab-1" aria-controls="beat-1" aria-selected="false" tabindex="-1" data-beat-tab="1"><span>2</span> Remember</button>
+          <button role="tab" type="button" id="beat-tab-2" aria-controls="beat-2" aria-selected="false" tabindex="-1" data-beat-tab="2"><span>3</span> Ask</button>
+          <i class="beats__meter" aria-hidden="true"><b data-beat-meter></b></i>
+        </div>
+
+        <div class="beats__stage">
+          <article class="beat is-active" id="beat-0" role="tabpanel" aria-labelledby="beat-tab-0" data-beat>
+            <div class="beat__text">
+              <h3>It reads the player and nothing else.</h3>
+              <p>An Android accessibility service, the same API screen readers use, is limited to Instagram and YouTube. Every screen is refused unless Munin can prove it’s a Reels or Shorts player.</p>
+              <p class="beat__note">It never taps, types or scrolls. A build check fails if that code ever appears.</p>
+            </div>
+            <div class="beat__panel">
+              <p class="panel-title">Each screen, as Munin sees it</p>
+              <ul class="gate" data-gate>
+                <li><span>A reel shared in your DMs</span><b><svg><use href="#i-no"/></svg>Refused</b></li>
+                <li><span>A story</span><b><svg><use href="#i-no"/></svg>Refused</b></li>
+                <li><span>A comment thread</span><b><svg><use href="#i-no"/></svg>Refused</b></li>
+                <li><span>Your home feed</span><b><svg><use href="#i-no"/></svg>Refused</b></li>
+                <li><span>A screen with a password field</span><b><svg><use href="#i-no"/></svg>Refused</b></li>
+                <li class="gate__pass"><span>A Reels or Shorts player</span><b><svg><use href="#i-check"/></svg>Read</b></li>
+              </ul>
+              <p class="gate__takes">From that player it keeps the creator, the caption and how long you stayed.</p>
+            </div>
+          </article>
+
+          <article class="beat" id="beat-1" role="tabpanel" aria-labelledby="beat-tab-1" data-beat>
+            <div class="beat__text">
+              <h3>A messy caption becomes a clean card.</h3>
+              <p>Built-in rules pull out the facts the moment a reel ends. On phones with Gemma 4 or Gemini Nano, a model on the device can write them up better.</p>
+              <p class="beat__note">Every field keeps a note of where it came from, so you can tell a quote from a guess.</p>
+            </div>
+            <div class="beat__panel">
+              <div class="extract" data-extract>
+                <div class="extract__caption">
+                  <p class="panel-title">The caption</p>
+                  <p><mark data-x="1">Crispy garlic chickpeas</mark> in <mark data-x="0">15 minutes</mark></p>
+                  <p>You need: <mark data-x="2">1 can chickpeas, 2 tbsp olive oil, 3 garlic cloves, 1 tsp smoked paprika, a pinch of salt</mark></p>
+                  <p>1. <mark data-x="3">Pat the chickpeas completely dry</mark></p>
+                  <p>2. <mark data-x="4">Toss with the oil, garlic and paprika</mark></p>
+                </div>
+                <div>
+                  <p class="panel-title">The card</p>
+                  <dl class="extract__fields">
+                    <div data-f="1"><dt>Dish</dt><dd>Crispy garlic chickpeas</dd></div>
+                    <div data-f="0"><dt>Time</dt><dd>15 minutes</dd></div>
+                    <div data-f="2"><dt>You need</dt><dd>Chickpeas, olive oil, garlic, paprika, salt</dd></div>
+                    <div data-f="3"><dt>First</dt><dd>Pat them completely dry</dd></div>
+                    <div data-f="4"><dt>Then</dt><dd>Toss with oil, garlic and paprika</dd></div>
+                  </dl>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="beat" id="beat-2" role="tabpanel" aria-labelledby="beat-tab-2" data-beat>
+            <div class="beat__text">
+              <h3>Ask the way you’d ask a friend.</h3>
+              <p>Munin searches your reels by words, by attention and, with a model installed, by meaning. It understands English, Hindi, Hinglish and Spanish.</p>
+              <p class="beat__note">Answers cite the reels they came from, so you can check them.</p>
+            </div>
+            <div class="beat__panel">
+              <div class="mini-ask" data-mini-ask>
+                <p class="mini-ask__q">What was that chickpea recipe?</p>
+                <p class="mini-ask__a">That was Crispy garlic chickpeas by @burntbutter.bea <sup>1</sup>. Pat a can of chickpeas dry, toss with oil, garlic and paprika, then roast at 200C for 12 minutes.</p>
+                <div class="mini-ask__src">
+                  <sup>1</sup>
+                  <div>
+                    <strong>Crispy garlic chickpeas in 15 minutes</strong>
+                    <span>@burntbutter.bea, watched 38 of 42 seconds</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap split">
+      <h3 class="block__title">What it keeps, and what it never touches.</h3>
+      <div class="two-lists">
+        <div>
+          <p class="list-head">Kept from a confirmed player</p>
+          <ul class="plain">
+            <li>The creator’s handle</li>
+            <li>The caption</li>
+            <li>How long you stayed</li>
+            <li>Whether you replayed it</li>
+            <li>The topic and details Munin works out from the caption</li>
+          </ul>
+        </div>
+        <div>
+          <p class="list-head">Never captured</p>
+          <ul class="plain plain--no">
+            <li>DMs and chats, including reels shared in them</li>
+            <li>Stories, comments and feeds</li>
+            <li>Search screens and profiles</li>
+            <li>Regular YouTube videos</li>
+            <li>Audio, and any other app</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap split">
+      <div>
+        <h3 class="block__title">Four inference modes, each with one job.</h3>
+        <p class="sub">Every AI request in Munin goes through Firebase AI Logic. The privacy router chooses the mode from what the data is, what your phone can run and the privacy mode you picked.</p>
+      </div>
+      <dl class="modes">
+        <div><dt>ONLY_ON_DEVICE</dt><dd>Your searches, answers, quizzes and Mirror notes. In Sealed mode, everything.</dd></div>
+        <div><dt>PREFER_ON_DEVICE</dt><dd>Cards and summaries from public captions. The phone goes first.</dd></div>
+        <div class="is-cloud"><dt>PREFER_IN_CLOUD</dt><dd>Translation, and captions too long for the phone. Offline, the phone takes over.</dd></div>
+        <div class="is-cloud"><dt>ONLY_IN_CLOUD</dt><dd>Chat about a public card. In Boost with no model, a reduced form of a personal request.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap split">
+      <h3 class="block__title">Locked on the phone, and yours to erase.</h3>
+      <dl class="facts">
+        <div><dt>Encrypted vault</dt><dd>Memories live in a SQLCipher database. Its key is wrapped by the Android Keystore.</dd></div>
+        <div><dt>App lock</dt><dd>Require a biometric or your screen lock before Munin opens.</dd></div>
+        <div><dt>Retention</dt><dd>Keep everything, or delete memories older than 30, 90 or 365 days.</dd></div>
+        <div><dt>Your backups</dt><dd>One file, AES-256-GCM, under a passphrase only you know.</dd></div>
+        <div><dt>Per-app switches</dt><dd>Turn Instagram or YouTube off and that app is never read.</dd></div>
+        <div><dt>No account</dt><dd>No Munin server, no analytics and no ads.</dd></div>
+      </dl>
+    </div>
+  </section>
+</div>
+
+<!-- Ask -->
+<div class="view page" id="ask">
+  <section class="ask" aria-labelledby="ask-title">
+    <div class="wrap">
+      <header class="page__head page__head--tight">
+        <h2 id="ask-title" class="page__title" tabindex="-1" data-lift>Ask your archive.</h2>
+        <p class="sub">Go on, try it. This searches <span data-reel-count>43</span> sample reels right here in your browser. What you type stays on this page.</p>
+      </header>
+
+      <form class="ask__form" data-ask-form role="search" aria-label="Search the sample reels">
+        <svg aria-hidden="true"><use href="#i-search"/></svg>
+        <label class="sr" for="ask-input">Ask about the sample reels</label>
+        <input id="ask-input" data-ask-input type="text" autocomplete="off" spellcheck="false" maxlength="120" placeholder="What was that chickpea recipe?">
+        <button class="btn btn--small" type="submit">Ask</button>
+      </form>
+
+      <div class="ask__presets" role="group" aria-label="Example questions" data-ask-presets></div>
+
+      <div class="ask__result">
+        <div class="ask__answer" role="region" aria-label="Answer" aria-live="polite" data-ask-answer></div>
+        <aside class="ask__sources" aria-label="Sources" data-ask-sources></aside>
+      </div>
+
+      <div class="ask__langs">
+        <p>Also works in other languages.</p>
+        <div role="group" aria-label="Example questions in other languages" data-ask-langs></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap split">
+      <div>
+        <h3 class="block__title">Four signals, one answer.</h3>
+        <p class="sub">Each signal ranks your reels on its own. Reciprocal Rank Fusion combines the lists, so a reel that does well on several rises to the top.</p>
+      </div>
+      <dl class="facts">
+        <div><dt>Words</dt><dd>Full-text search across captions, creators and tags.</dd></div>
+        <div><dt>Meaning</dt><dd>A vector index finds related ideas once an embedding model is installed.</dd></div>
+        <div><dt>Attention</dt><dd>Reels you stayed on or replayed count for more.</dd></div>
+        <div><dt>Connections</dt><dd>Reels by the same creator or on the same topic pull each other up.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap split">
+      <h3 class="block__title">An answer you can check.</h3>
+      <ul class="plain plain--big">
+        <li>Every answer links to the reels it came from.</li>
+        <li>Your questions stay on the device in every privacy mode unless you choose Boost on a phone with no model.</li>
+        <li>With no model at all, search still works using Munin’s built-in rules.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<!-- Night Sky -->
+<div class="view page" id="sky">
+  <section class="sky" aria-labelledby="sky-title" data-sky>
+    <div class="wrap">
+      <header class="page__head page__head--tight">
+        <h2 id="sky-title" class="page__title" tabindex="-1" data-lift>The Night Sky.</h2>
+        <p class="sub">A week of viewing as a star chart. Each star is a reel, brighter when it held you longer, and constellations join reels on the same topic. Mirror describes. It never judges.</p>
+      </header>
+
+      <div class="sky__chart">
+        <svg class="sky__svg" data-sky-svg viewBox="0 0 1000 470" role="group" aria-label="Star chart of a sample week of reels. Use the arrow keys to move between stars."></svg>
+      </div>
+      <p class="sky__hint">Swipe the chart to see earlier days.</p>
+
+      <div class="sky__foot">
+        <div class="sky__inspector" aria-live="polite" data-sky-inspector></div>
+        <div class="sky__filters" role="group" aria-label="Show one constellation" data-sky-filters></div>
+      </div>
+
+      <dl class="sky__stats">
+        <div><dt>Reels this week</dt><dd data-stat="reels">0</dd></div>
+        <div><dt>Time watched</dt><dd data-stat="time">0</dd></div>
+        <div><dt>Most watched topic</dt><dd data-stat="topic">Cooking</dd></div>
+        <div><dt>Watched again</dt><dd data-stat="again">0</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h3 class="block__title block__title--wide">What Mirror noticed about this week.</h3>
+      <div class="mirror">
+        <figure>
+          <figcaption data-mirror-title="time">Time of day</figcaption>
+          <ul class="bars" data-bars="time"></ul>
+        </figure>
+        <figure>
+          <figcaption data-mirror-title="topic">Topics</figcaption>
+          <ul class="bars" data-bars="topic"></ul>
+        </figure>
+        <figure>
+          <figcaption data-mirror-title="creator">Top creators</figcaption>
+          <ul class="bars" data-bars="creator"></ul>
+        </figure>
+      </div>
+      <p class="block__foot">Minutes watched in Munin’s sample week. The creators are fictional.</p>
+    </div>
+  </section>
+</div>
+
+<!-- Flight Board -->
+<div class="view page" id="flights">
+  <section class="board" aria-labelledby="board-title" data-board>
+    <div class="wrap">
+      <header class="page__head page__head--tight">
+        <h2 id="board-title" class="page__title" tabindex="-1" data-lift>The Flight Board.</h2>
+        <p class="sub">Every request that leaves your phone is written down first, with the exact text it carried. If Munin can’t write it down, the request doesn’t go.</p>
+      </header>
+
+      <div class="board__controls">
+        <fieldset class="seg" data-seg="mode">
+          <legend>Privacy mode</legend>
+          <label><input type="radio" name="mode" value="SEALED"><span>Sealed</span></label>
+          <label><input type="radio" name="mode" value="BALANCED" checked><span>Balanced</span></label>
+          <label><input type="radio" name="mode" value="BOOST"><span>Boost</span></label>
+        </fieldset>
+        <fieldset class="seg" data-seg="engine">
+          <legend>AI on this phone</legend>
+          <label><input type="radio" name="engine" value="gemma" checked><span>Gemma 4</span></label>
+          <label><input type="radio" name="engine" value="nano"><span>Gemini Nano</span></label>
+          <label><input type="radio" name="engine" value="none"><span>No model</span></label>
+        </fieldset>
+        <p class="board__mode" data-mode-text aria-live="polite"></p>
+      </div>
+
+      <div class="board__totals">
+        <div class="total total--hero">
+          <p class="total__num" data-total="private">0 bytes</p>
+          <p class="total__label" data-total-label="private">of your searches and watch times sent</p>
+        </div>
+        <div class="total total--left">
+          <p class="total__num" data-total="public">0</p>
+          <p class="total__label" data-total-label="public">public captions sent</p>
+        </div>
+        <div class="total">
+          <p class="total__num" data-total="stayed">0</p>
+          <p class="total__label">requests stayed on this phone</p>
+        </div>
+      </div>
+
+      <div class="board__frame">
+        <table class="flights">
+          <caption class="sr">Nine sample AI requests and where the privacy router sent them</caption>
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">Task</th>
+              <th scope="col">Engine</th>
+              <th scope="col">Destination</th>
+              <th scope="col" class="num">Sent</th>
+              <th scope="col">SHA-256</th>
+              <th scope="col"><span class="sr">Details</span></th>
+            </tr>
+          </thead>
+          <tbody data-flights></tbody>
+        </table>
+      </div>
+      <p class="board__foot">This board runs Munin’s real privacy router on nine sample requests. Change a setting and every route is decided again.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="split split--head">
+        <h3 class="block__title">Every task, in every mode.</h3>
+        <p class="sub">The same router, on all twelve kinds of AI task, for the phone you picked above.</p>
+      </div>
+      <div class="matrix__frame">
+        <table class="matrix">
+          <caption class="sr">Where each AI task runs in each privacy mode</caption>
+          <thead><tr><th scope="col">Task</th><th scope="col">Sealed</th><th scope="col">Balanced</th><th scope="col">Boost</th></tr></thead>
+          <tbody data-matrix></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap split">
+      <h3 class="block__title">Three rules the ledger never bends.</h3>
+      <dl class="facts facts--one">
+        <div><dt>Written before it leaves</dt><dd>A request that can’t be recorded is never made.</dd></div>
+        <div><dt>Images never leave</dt><dd>Frames are read in memory and discarded, in every mode.</dd></div>
+        <div><dt>Deleting means deleting</dt><dd>Delete a memory and any text it sent is cleared from the record.</dd></div>
+      </dl>
+    </div>
+  </section>
+</div>
+
+<!-- Cards -->
+<div class="view page" id="cards">
+  <section class="cards" aria-labelledby="cards-title" data-rail>
+    <div class="cards__pin">
+      <div class="wrap cards__head">
+        <div>
+          <h2 id="cards-title" class="page__title page__title--fit" tabindex="-1" data-lift>Cards you can actually read.</h2>
+          <p class="sub">No thumbnails, no autoplay. Each reel becomes a quiet index card. Turn one over to see the caption it came from.</p>
+        </div>
+        <div class="filters" role="group" aria-label="Filter cards by kind" data-card-filters></div>
+      </div>
+      <div class="rail" data-rail-view tabindex="0" role="group" aria-label="Sample cards. Scroll sideways to see more.">
+        <ul class="rail__track" data-rail-track></ul>
+      </div>
+      <div class="wrap rail__meter" aria-hidden="true"><i><b data-rail-meter></b></i><span data-rail-count></span></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap split">
+      <div>
+        <h3 class="block__title">Every card shows its work.</h3>
+        <p class="sub">Point at a part of the card to see what it’s for.</p>
+      </div>
+      <div class="anatomy" data-anatomy>
+        <article class="anatomy__card">
+          <div class="card-head" data-part="engine">
+            <span class="chip chip--stayed"><i></i>Gemma 4, on this phone</span>
+          </div>
+          <p class="anatomy__title" data-part="title">The best cheap desk lamp I have tested</p>
+          <p class="caught__by" data-part="source">@deskfinds.daily, watched 35 of 37 seconds</p>
+          <ul class="plain" data-part="fields">
+            <li>Clamp-on LED bar, warm to cool dimming</li>
+            <li>USB powered, no flicker on camera</li>
+          </ul>
+        </article>
+        <ul class="anatomy__notes">
+          <li data-note="engine"><b>Who made it</b><span>The engine that wrote this card: Nano, Gemma 4, Gemini or rules.</span></li>
+          <li data-note="title"><b>What it was</b><span>Taken from the creator’s own caption.</span></li>
+          <li data-note="source"><b>Where it came from</b><span>The creator, and how long the reel held you.</span></li>
+          <li data-note="fields"><b>What to remember</b><span>Each field carries a confidence and a source.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap split">
+      <h3 class="block__title">Six kinds of card.</h3>
+      <dl class="facts">
+        <div><dt>Recipe</dt><dd>Ingredients and steps.</dd></div>
+        <div><dt>Workout</dt><dd>The moves, in order.</dd></div>
+        <div><dt>Product</dt><dd>What it is and what it’s good for.</dd></div>
+        <div><dt>Place</dt><dd>Where it is and why it’s worth the trip.</dd></div>
+        <div><dt>Tutorial</dt><dd>The fix, step by step.</dd></div>
+        <div><dt>Opinion</dt><dd>The argument, in brief.</dd></div>
+      </dl>
+    </div>
+  </section>
+</div>
+
+<!-- Get Munin -->
+<div class="view page" id="get">
+  <header class="wrap page__head">
+    <h2 class="page__title" tabindex="-1" data-lift>Reclaim your memory from the algorithm.</h2>
+    <p class="sub">In Norse myth, Munin is the raven of memory, who flies out each day and comes back with what it saw. This one comes back to you.</p>
+  </header>
+
+  <section class="get" aria-label="Platforms">
+    <div class="wrap">
+      <ul class="platforms">
+        <li>
+          <h3>Android</h3>
+          <p>The full app. It captures Reels and Shorts, keeps them in an encrypted vault, and runs AI on the phone. Needs Android 10 or newer.</p>
+          <div class="platforms__act" data-link="android"><span class="status">Early preview</span></div>
+        </li>
+        <li>
+          <h3>Web</h3>
+          <p>Try Munin in your browser with sample reels and no sign-up. It uses your browser’s on-device model when it has one.</p>
+          <div class="platforms__act" data-link="web"><span class="status">Early preview</span></div>
+        </li>
+        <li>
+          <h3>Chrome</h3>
+          <p>A side panel that captures YouTube Shorts and Instagram Reels on your computer, with the same privacy modes. Your history stays in your browser.</p>
+          <div class="platforms__act" data-link="chrome"><span class="status">Early preview</span></div>
+        </li>
+      </ul>
+      <p class="platforms__next">Munin’s long-term goal is one memory for all short-form video. Today it goes deep on Instagram Reels and YouTube Shorts.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap split">
+      <h3 class="block__title">Your first run.</h3>
+      <ol class="steps">
+        <li><b>Install and open Munin</b><span>Finish the short onboarding. Sealed mode is on from the start.</span></li>
+        <li><b>Turn on capture</b><span>Enable Munin’s accessibility service, then press Start capture.</span></li>
+        <li><b>Watch a few reels</b><span>Use Instagram or YouTube the way you normally do.</span></li>
+        <li><b>Ask for one back</b><span>Open Munin and search for something you remember.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap split">
+      <h3 class="block__title">What you’ll need.</h3>
+      <dl class="facts">
+        <div><dt>A phone</dt><dd>Android 10 or newer.</dd></div>
+        <div><dt>An account</dt><dd>None. There’s nothing to sign up for.</dd></div>
+        <div><dt>Gemma 4, optional</dt><dd>A 2.6 GB or 3.7 GB download, checked against its exact SHA-256.</dd></div>
+        <div><dt>Gemini Nano, optional</dt><dd>On supported phones, through Android AICore.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="faq block" aria-labelledby="faq-title">
+    <div class="wrap faq__grid">
+      <h3 id="faq-title" class="block__title">Common questions, clear answers.</h3>
+      <div class="faq__list">
+        <details open>
+          <summary>Does Munin record my phone screen or microphone?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div><p>It never records audio. By default it reads only text, through Android’s accessibility service. An optional screen-reading mode can read text inside the video. That mode is off until you turn it on, asks for Android’s consent every session, and discards each frame after reading it. No image is saved.</p></div>
+        </details>
+        <details>
+          <summary>What can leave my phone?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div><p>That’s your choice. In Sealed, the default, nothing does. In Balanced, public captions of reels you watched may go to Gemini when it does the job better. In Boost, if the phone has no AI model, a reduced form of a personal request may go too: totals only, or the question you typed. Images never leave.</p><p>Cloud requests use Gemini’s free tier, where Google may use what is sent to improve its products.</p></div>
+        </details>
+        <details>
+          <summary>How can Gemma 4 run on a phone?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div><p>You choose to download it from Settings: about 2.6 GB, or 3.7 GB for the larger model. Munin checks the file against its exact size and SHA-256, then runs it on the phone’s GPU, or the CPU if the GPU can’t. With no model at all, Munin still works using its built-in rules.</p></div>
+        </details>
+        <details>
+          <summary>Why are there no video thumbnails?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div><p>Munin stores words, not video. It keeps no frames or images, so your archive is calm text you can read and search.</p></div>
+        </details>
+        <details>
+          <summary>Do I need an account?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div><p>No. Munin has no account, no server of its own, no analytics and no ads.</p></div>
+        </details>
+        <details>
+          <summary>How is my history protected?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div><p>It’s kept in a SQLCipher encrypted database, and the key is protected by the Android Keystore. You can add an app lock, set how long memories are kept, delete any of them, and make backups encrypted with a passphrase only you know.</p></div>
+        </details>
+        <details>
+          <summary>What if Instagram or YouTube changes its app?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div><p>Munin stops capturing rather than guessing. If it can’t prove a screen is a Reels or Shorts player, it reads nothing until a new build understands the change.</p></div>
+        </details>
+        <details>
+          <summary>How finished is it?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div><p>Munin is an early preview. Instagram capture and the encrypted vault have run on a real phone. YouTube capture and the on-device models still need testing on hardware.</p></div>
+        </details>
+      </div>
+    </div>
+  </section>
+</div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot__base">
+    <span class="foot__mark"><img src="img/munin.svg" alt="" width="22" height="22" loading="lazy">Munin</span>
+    <span>Built with Firebase AI Logic. <a href="https://github.com/vighriday/munin">Source on GitHub</a>, Apache License 2.0. Sample creators and places are fictional.</span>
+  </div>
+</footer>
+</body>
+</html>

@@ -34,6 +34,7 @@ import {
     reelsFromSample,
     ruleAnswer,
     ruleCard,
+    answerGrounded,
     citationsValid,
     classifyKind,
     groundSummary,
@@ -327,6 +328,28 @@ describe("grounding", () => {
         expect(citationsValid("I don't have that.", 2)).toBe(true);
         expect(citationsValid("Use toor dal [3].", 2)).toBe(false);
         expect(citationsValid("Use toor dal [0].", 2)).toBe(false);
+    });
+
+    test("an answer must say what its cited sources say", () => {
+        const sources = [
+            "@saffron.sonal: Dal tadka: 1 cup toor dal, 2 tomatoes, ghee",
+            "@fuerza.con.fer: 15 sentadillas",
+        ];
+        expect(answerGrounded("Use toor dal and ghee [1].", sources)).toBe(true);
+        expect(answerGrounded("Use 1 cup toor dal [1], then 15 sentadillas [2].", sources)).toBe(true);
+        expect(answerGrounded("I don't have that.", sources)).toBe(true);
+        // A fabricated assertion with a valid index.
+        expect(answerGrounded("The creator recommends skydiving every morning [1].", sources)).toBe(false);
+        // A quantity the source never states, cited or not.
+        expect(answerGrounded("Use 900 g toor dal [1].", sources)).toBe(false);
+        expect(answerGrounded("You need 900 g of salt.", sources)).toBe(false);
+        // A number taken from a source the sentence doesn't cite.
+        expect(answerGrounded("Do 15 squats with dal [1].", sources)).toBe(false);
+        // An English answer may cite a caption in another language through the same concept.
+        expect(answerGrounded("Use toor dal [1].", ["@saffron.sonal: दाल तड़का: 1 कप अरहर दाल, 2 टमाटर"])).toBe(true);
+        expect(answerGrounded("Use 3 cups of dal [1].", ["@saffron.sonal: दाल तड़का: 1 कप अरहर दाल, 2 टमाटर"])).toBe(
+            false,
+        );
     });
 
     test("low-confidence values are held back until asked for", () => {

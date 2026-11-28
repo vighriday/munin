@@ -32,10 +32,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.munin.R
+import app.munin.core.ui.theme.MuninShape
+import app.munin.core.ui.theme.MuninTheme
 import app.munin.core.ui.window.LocalWindowSize
 import app.munin.core.ui.window.NavigationStyle
 import app.munin.core.ui.window.navigationStyleFor
@@ -81,6 +85,7 @@ private fun BottomBarLayout(
 ) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    val line = MuninTheme.colors.line
     val inMenu =
         DESTINATIONS.any { it.route == currentRoute } &&
             PRIMARY_DESTINATIONS.none { it.route == currentRoute }
@@ -101,7 +106,16 @@ private fun BottomBarLayout(
     ) {
         Scaffold(
             bottomBar = {
-                NavigationBar(modifier = Modifier.testTag(NAV_BAR_TAG)) {
+                // The page's own canvas under a hairline, rather than a tinted, raised bar.
+                NavigationBar(
+                    modifier =
+                        Modifier
+                            .drawBehind {
+                                drawLine(line, Offset.Zero, Offset(size.width, 0f), strokeWidth = 1.dp.toPx())
+                            }.testTag(NAV_BAR_TAG),
+                    containerColor = MuninTheme.colors.canvas,
+                    tonalElevation = 0.dp,
+                ) {
                     PRIMARY_DESTINATIONS.forEach { dest ->
                         val label = stringResource(dest.label)
                         NavigationBarItem(
@@ -189,8 +203,8 @@ private fun DestinationList(
     ) {
         Text(
             text = stringResource(R.string.nav_menu_title),
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(horizontal = 28.dp, vertical = 16.dp),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(horizontal = 28.dp, vertical = 20.dp),
         )
         DESTINATIONS.forEach { dest ->
             val label = stringResource(dest.label)
@@ -199,6 +213,7 @@ private fun DestinationList(
                 icon = { Icon(dest.icon, contentDescription = null) },
                 selected = currentRoute == dest.route,
                 onClick = { onNavigate(dest.route) },
+                shape = MuninShape.control,
                 modifier =
                     Modifier
                         .padding(NavigationDrawerItemDefaults.ItemPadding)

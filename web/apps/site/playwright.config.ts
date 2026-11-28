@@ -15,11 +15,15 @@ export default defineConfig({
     expect: { timeout: 15_000 },
     use: { ...devices["Desktop Chrome"], trace: "retain-on-failure", serviceWorkers: "block" },
     projects: [
-        { name: "no-cloud", testMatch: /no-cloud\.spec\.ts/, use: { baseURL: `http://localhost:${String(PLAIN)}` } },
+        {
+            name: "no-cloud",
+            testMatch: /no-cloud\.spec\.ts/,
+            use: { baseURL: `http://localhost:${String(PLAIN)}/app/` },
+        },
         {
             name: "stubbed-cloud",
             testMatch: /stubbed-cloud\.spec\.ts/,
-            use: { baseURL: `http://localhost:${String(STUBBED)}` },
+            use: { baseURL: `http://localhost:${String(STUBBED)}/app/` },
         },
     ],
     webServer: [

@@ -1,22 +1,21 @@
 package app.munin.feature.observability
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,14 +33,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.munin.core.model.SourceApp
 import app.munin.core.model.WatchSpan
+import app.munin.core.ui.component.MuninTopBar
 import app.munin.core.ui.component.SampleChip
+import app.munin.core.ui.theme.MuninShape
+import app.munin.core.ui.theme.MuninTheme
 import app.munin.vault.CaptureSession
 import java.time.Instant
 import java.time.LocalDate
@@ -63,7 +65,6 @@ fun ConsumedScreen(viewModel: ConsumedViewModel = hiltViewModel()) {
     ConsumedContent(state)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ConsumedContent(state: ConsumedUiState) {
     // The SET of session ids whose expand/collapse the user has FLIPPED from the default (newest
@@ -72,13 +73,14 @@ internal fun ConsumedContent(state: ConsumedUiState) {
     var flipped by rememberSaveable { mutableStateOf(emptySet<String>()) }
     val formats = rememberConsumedFormats()
 
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.consumed_title)) }) }) { padding ->
+    Scaffold(topBar = { MuninTopBar(stringResource(R.string.consumed_title)) }) { padding ->
         if (state.groups.isEmpty()) {
             EmptyState(Modifier.padding(padding))
             return@Scaffold
         }
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp),
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             state.groups.forEach { app ->
@@ -151,10 +153,9 @@ private fun AppHeader(
 ) {
     Text(
         text = pluralStringResource(R.plurals.consumed_app_header, totalReels, app, totalReels),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.headlineSmall,
         // A real heading, so a screen reader can jump app-to-app instead of through every reel.
-        modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
     )
 }
 
@@ -170,8 +171,10 @@ private fun SessionHeader(
         stringResource(
             if (isCollapsed) R.string.consumed_session_collapsed else R.string.consumed_session_expanded,
         )
-    Card(
-        shape = RoundedCornerShape(8.dp),
+    Surface(
+        shape = MuninShape.control,
+        color = if (isCollapsed) MuninTheme.colors.surface else MuninTheme.colors.well,
+        border = BorderStroke(1.dp, MuninTheme.colors.line),
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -183,7 +186,7 @@ private fun SessionHeader(
                 .testTag(sessionTag(s.id.value)),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -203,6 +206,7 @@ private fun SessionHeader(
                         group.reels.size,
                     ),
                 style = MaterialTheme.typography.labelMedium,
+                color = MuninTheme.colors.inkFaint,
             )
         }
     }
@@ -214,10 +218,15 @@ private fun ReelRow(
     formats: ConsumedFormats,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 2.dp, bottom = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, top = 4.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(text = formats.time.format(reel.enterAt.atZone(ZoneId.systemDefault())))
+        Text(
+            text = formats.time.format(reel.enterAt.atZone(ZoneId.systemDefault())),
+            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+            color = MuninTheme.colors.inkFaint,
+            modifier = Modifier.padding(top = 2.dp),
+        )
         Column(modifier = Modifier.fillMaxWidth()) {
             val title =
                 listOfNotNull(reel.creatorHandle, reel.captionText)
@@ -232,6 +241,7 @@ private fun ReelRow(
             Text(
                 text = reelStats(reel),
                 style = MaterialTheme.typography.labelSmall,
+                color = MuninTheme.colors.inkFaint,
             )
             if (reel.sourceApp == SourceApp.SAMPLE) {
                 SampleChip(modifier = Modifier.padding(top = 2.dp).testTag(sampleChipTag(reel.id.value)))
@@ -244,17 +254,20 @@ private fun ReelRow(
 private fun EmptyState(modifier: Modifier) {
     Column(
         modifier = modifier.fillMaxSize().padding(24.dp).testTag(EMPTY_TAG),
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             stringResource(R.string.consumed_empty_title),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
         Text(
             stringResource(R.string.consumed_empty_body),
             style = MaterialTheme.typography.bodyMedium,
+            color = MuninTheme.colors.inkSoft,
+            textAlign = TextAlign.Center,
         )
     }
 }

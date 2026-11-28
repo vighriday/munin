@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cpSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import { RUNTIME_CACHE, RUNTIME_PATH } from "../../packages/ai/src/bridge/runtime-files.ts";
 import { fontLicenses } from "../extension/tools/font-licenses.ts";
@@ -128,8 +128,18 @@ function landingPage(): Plugin {
             if (outDir === APP_DIR) rmSync(HOSTING_DIR, { recursive: true, force: true });
         },
         closeBundle() {
-            if (outDir === APP_DIR)
-                cpSync(fileURLToPath(new URL("landing", import.meta.url)), HOSTING_DIR, { recursive: true });
+            if (outDir !== APP_DIR) return;
+            cpSync(fileURLToPath(new URL("landing", import.meta.url)), HOSTING_DIR, { recursive: true });
+            // The Chrome extension, when built first (npm run build:hosting), is offered for download under a fixed name,
+            // so the landing page can link to it.
+            const extension = fileURLToPath(new URL("../extension/dist", import.meta.url));
+            const zip = existsSync(extension)
+                ? readdirSync(extension).find((file) => /^munin-extension-.+\.zip$/u.test(file))
+                : undefined;
+            if (zip !== undefined) {
+                mkdirSync(join(HOSTING_DIR, "downloads"), { recursive: true });
+                copyFileSync(join(extension, zip), join(HOSTING_DIR, "downloads", "munin-extension.zip"));
+            }
         },
     };
 }

@@ -190,7 +190,7 @@ In recent Chrome builds, open `chrome://flags`, enable **Prompt API for Gemini N
 1. Download **`munin-judge.apk`** from the [latest release](https://github.com/vighriday/munin/releases/latest) and install it. Android may ask you to allow installs from your browser or file manager.
 2. Complete onboarding and choose **Try with sample reels** to fill every screen without capturing anything.
 3. In **Settings**, set the privacy mode to **Balanced**. Sealed, the default, keeps everything on the phone.
-4. Open a Hindi or Spanish card and tap **Translate**. Its chip reads *Gemini · cloud · creator's caption*, and **Settings → Flights** shows what was sent.
+4. Open a Hindi or Spanish card and tap **Translate**. Its chip reads *Gemini · cloud · creator's caption*. In **Settings**, **See what left your phone** opens Flights with exactly what was sent.
 5. Open a card about a health topic: it stays on the phone in every mode, and its chip says why.
 6. On a phone with Gemini Nano 4 (a recent Pixel, for example), on-device answers name **Gemini Nano**. On other phones, **Settings → On-device AI** installs Gemma 4, and the same answers name **Gemma 4**.
 

@@ -327,6 +327,7 @@ Every task keeps its deterministic fallback, so no screen is ever empty because 
 
 ### 5.9 Shared cards (Firestore and Authentication)
 
+- **Status.** Not in the submitted build; on the roadmap (section 9, delivery status).
 - **Sharing.** "Share card" signs in anonymously and writes the card's public fields to Firestore (`shared_cards/{id}`): kind, title, fields, creator handle, source label, language, created and expiry time, owner uid. It never writes watch history, timestamps of viewing or sensitivity data. The share link opens on the hosted web app at `/c/{id}`.
 - **Security rules.**
   - Create: the signed-in owner only, validated fields, an expiry within 31 days.
@@ -339,7 +340,7 @@ Every task keeps its deterministic fallback, so no screen is ever empty because 
 
 ### 5.9a Sample reels on Android
 
-- **Loading.** "Try with sample reels" (the last onboarding step, and Settings) loads `shared/sample-memory.json`, bundled as an asset, into the vault: about 40 original, synthetic reels with captions in English, Hindi, Hinglish and Spanish, written for Munin.
+- **Loading.** "Try with sample reels" (the last onboarding step, and Settings) loads `shared/sample-memory.json`, bundled as an asset, into the vault: 43 original, synthetic reels with captions in English, Hindi, Hinglish and Spanish, written for Munin.
 - **Marking.** Each is a normal memory whose source app is `SAMPLE` and which carries a "Sample" chip. The router treats them exactly like captured reels, so every AI feature can be tried without capturing anything.
 - **Removal.** "Remove sample reels" deletes them, with all their dependents, through the normal delete path.
 
@@ -493,6 +494,13 @@ Every user-facing claim of "no internet" or "nothing leaves your phone" is rewri
   23. Phone import and shared-card pages.
   24. Documentation rewrite.
   25. Judge build and release workflow.
+- **Delivery status, as submitted.**
+  - **Shipped in full:** items 1–11, 15, 16, 18–22, 24 and 25. The judge build is published by hand as a GitHub Release.
+  - **Item 12:** Mirror, the Recall Challenge, topic digests and What Changed shipped. Memory Graph v2 and the repository views (the music line, visible counts, the graph and activity views) are on the roadmap.
+  - **Item 13:** card chat shipped in the web app. On Android the router and Flights already know the task, but there is no chat screen yet. Shared cards are on the roadmap, so the submitted build uses neither Firestore nor Authentication.
+  - **Item 14:** the screen-reading tier isn't offered. Capture reads the player's text through the accessibility service only, and the router still keeps every image on the device.
+  - **Item 17:** the backlog fixes shipped. Full-graph backups (backup v2) and the re-embed job are on the roadmap.
+  - **Item 23:** phone import and shared-card pages are on the roadmap, with shared cards.
 - **Schedule.**
   - Build complete by 2026-11-27.
   - Device verification and filming on 2026-11-28.
@@ -518,6 +526,8 @@ Every user-facing claim of "no internet" or "nothing leaves your phone" is rewri
   | 2:00–2:25 | Mirror and the Recall Challenge |
   | 2:25–2:50 | Chrome: the extension capturing Shorts, the hosted app, and a shared card opening from the phone |
   | 2:50–3:00 | Close: "Memory stays home. Only thought flies." |
+
+  As submitted, shared cards didn't ship, so the desktop beat shows the landing page, the hosted app and the extension.
 
   Only the entrant's own test posts appear. The video shows no third-party logos, trademarks, ads or content, and any non-English text carries English subtitles.
 

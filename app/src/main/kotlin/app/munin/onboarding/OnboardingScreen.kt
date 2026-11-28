@@ -4,21 +4,21 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -32,11 +32,14 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.munin.R
 import app.munin.capture.rememberAccessibilityGranted
+import app.munin.core.ui.component.PrimaryButton
+import app.munin.core.ui.component.QuietButton
+import app.munin.core.ui.component.SecondaryButton
+import app.munin.core.ui.theme.MuninTheme
 
 /**
  * First-run onboarding. Before this, a cold install dropped the user straight onto Home
@@ -83,15 +86,19 @@ internal fun OnboardingContent(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp)
+                .safeDrawingPadding()
+                .padding(start = 24.dp, end = 24.dp, top = 32.dp, bottom = 32.dp)
                 .testTag(ONBOARDING_TAG),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        Text(
-            text = stringResource(R.string.onboarding_step, step + 1, STEP_COUNT),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            StepBar(step)
+            Text(
+                text = stringResource(R.string.onboarding_step, step + 1, STEP_COUNT),
+                style = MaterialTheme.typography.labelMedium,
+                color = MuninTheme.colors.inkFaint,
+            )
+        }
 
         when (step) {
             0 -> WhatItDoes()
@@ -100,21 +107,24 @@ internal fun OnboardingContent(
             else -> AllSet(granted = granted)
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        ) {
             if (step > 0) {
-                OutlinedButton(onClick = { step-- }) { Text(stringResource(R.string.onboarding_action_back)) }
+                SecondaryButton(onClick = { step-- }) { Text(stringResource(R.string.onboarding_action_back)) }
             }
             if (step < STEP_COUNT - 1) {
-                Button(onClick = { step++ }) { Text(stringResource(R.string.onboarding_action_next)) }
+                PrimaryButton(onClick = { step++ }) { Text(stringResource(R.string.onboarding_action_next)) }
             } else {
-                Button(onClick = onFinished) { Text(stringResource(R.string.onboarding_action_start)) }
+                PrimaryButton(onClick = onFinished) { Text(stringResource(R.string.onboarding_action_start)) }
             }
         }
 
         // An escape hatch at every step: nobody is trapped in onboarding. Skipping leaves capture off,
         // which is the truthful default — it can be granted later from Home or Settings.
         if (step < STEP_COUNT - 1) {
-            TextButton(onClick = onFinished) { Text(stringResource(R.string.onboarding_action_skip)) }
+            QuietButton(onClick = onFinished) { Text(stringResource(R.string.onboarding_action_skip)) }
         }
     }
 }
@@ -154,7 +164,7 @@ private fun GrantAccessibility(granted: Boolean) {
         }
         Body(stringResource(R.string.onboarding_grant_why))
         Body(stringResource(R.string.onboarding_grant_how))
-        Button(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) {
+        PrimaryButton(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) {
             Text(stringResource(R.string.onboarding_grant_open_settings))
         }
 
@@ -163,7 +173,7 @@ private fun GrantAccessibility(granted: Boolean) {
         // otherwise looks like the app is simply broken. This is that fix.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Body(stringResource(R.string.onboarding_grant_restricted))
-            OutlinedButton(
+            SecondaryButton(
                 onClick = {
                     context.startActivity(
                         Intent(
@@ -209,29 +219,43 @@ private fun Section(
     announceChanges: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                modifier =
-                    Modifier.semantics {
+    // Open on the page rather than boxed: first run is the one place the type gets room, as on the web.
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(
+            modifier =
+                Modifier
+                    .padding(bottom = 6.dp)
+                    .semantics {
                         heading()
                         if (announceChanges) liveRegion = LiveRegionMode.Polite
                     },
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            content()
-        }
+            text = title,
+            style = MaterialTheme.typography.displaySmall,
+        )
+        content()
     }
 }
 
 @Composable
 private fun Body(text: String) {
-    Text(text = text, style = MaterialTheme.typography.bodyMedium)
+    Text(text = text, style = MaterialTheme.typography.bodyLarge, color = MuninTheme.colors.inkSoft)
+}
+
+/** The four steps as rules: the ones behind in ink, this one faint, the rest a hairline. */
+@Composable
+private fun StepBar(step: Int) {
+    val colors = MuninTheme.colors
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+        repeat(STEP_COUNT) { i ->
+            val tone =
+                when {
+                    i < step -> colors.ink
+                    i == step -> colors.inkFaint
+                    else -> colors.line
+                }
+            Box(Modifier.weight(1f).height(3.dp).background(tone))
+        }
+    }
 }
 
 private const val STEP_COUNT = 4

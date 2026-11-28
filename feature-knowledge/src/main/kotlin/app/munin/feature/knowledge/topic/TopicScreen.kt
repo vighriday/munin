@@ -7,21 +7,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.munin.core.model.Asserted
 import app.munin.core.model.TopicPage
+import app.munin.core.ui.component.Hairline
+import app.munin.core.ui.component.MuninTopBar
+import app.munin.core.ui.component.SectionHeading
+import app.munin.core.ui.theme.MuninTheme
 import app.munin.feature.knowledge.R
 import app.munin.feature.knowledge.ui.LabelChips
 import app.munin.feature.knowledge.ui.MemoryRow
@@ -40,17 +41,16 @@ fun TopicScreen(
     TopicContent(state, onOpenCard)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TopicContent(
     state: TopicUiState,
     onOpenCard: (String) -> Unit,
 ) {
     val title = state.page?.topic ?: "Topic"
-    Scaffold(topBar = { TopAppBar(title = { Text(title) }) }) { padding ->
+    Scaffold(topBar = { MuninTopBar(title) }) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).padding(start = 20.dp, end = 20.dp, top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             when {
                 state.loading -> Hint(stringResource(R.string.knowledge_loading))
@@ -71,7 +71,7 @@ private fun TopicBody(
     if (page.memories.isEmpty()) {
         Hint(stringResource(R.string.topic_empty))
     } else {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn {
             items(page.memories, key = { it.id.value }) { memory ->
                 MemoryRow(memory = memory, onClick = { onOpenCard(memory.id.value) })
             }
@@ -85,7 +85,7 @@ private fun TopicHeader(page: TopicPage) {
         Text(
             text = "${page.memoryCount} memories",
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MuninTheme.colors.inkFaint,
         )
         if (page.creators.isNotEmpty()) {
             LabelChips(labels = page.creators, modifier = Modifier.fillMaxWidth())
@@ -100,18 +100,18 @@ private fun TopicHeader(page: TopicPage) {
 @Composable
 private fun Digest(digest: List<Asserted<String>>) {
     val fragments = digest.mapNotNull { it.value }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = "What you've learned",
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Hairline()
+        SectionHeading("What you've learned", modifier = Modifier.padding(top = 8.dp))
         if (fragments.isEmpty()) {
             Hint(stringResource(R.string.topic_primer_pending))
         } else {
             fragments.forEach { fragment ->
-                Text(text = "• $fragment", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = "• $fragment",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MuninTheme.colors.inkSoft,
+                )
             }
         }
     }
@@ -121,7 +121,7 @@ private fun Digest(digest: List<Asserted<String>>) {
 private fun Hint(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MuninTheme.colors.inkSoft,
     )
 }

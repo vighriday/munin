@@ -193,6 +193,22 @@ def social(t: dict) -> str:
 """
 
 
+def thumbnail(t: dict) -> str:
+    """Devpost's 3:2 gallery card: large enough to read at thumbnail size."""
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1000" width="1500" height="1000">
+  <rect width="1500" height="1000" fill="#FAF9FB"/>{mark(120, 150, 300, t)}
+  <text x="500" y="320" font-family="{SERIF}" font-size="176" font-weight="600" letter-spacing="-3" fill="{t['ink']}">Munin</text>
+  <text x="508" y="412" font-family="{SANS}" font-size="52" fill="{t['muted']}">Your scroll, remembered.</text>
+  <text x="120" y="600" font-family="{SANS}" font-size="54" font-weight="700" fill="{t['ink']}">Private memory for short-form video</text>
+  <rect x="120" y="680" width="600" height="104" rx="52" fill="{t['blue']}"/>
+  <text x="420" y="747" font-family="{SANS}" font-size="40" font-weight="700" fill="#FFFFFF" text-anchor="middle">Gemini Nano 4 on device</text>
+  <rect x="750" y="680" width="630" height="104" rx="52" fill="none" stroke="{t['amber']}" stroke-width="5" stroke-dasharray="14 10"/>
+  <text x="1065" y="747" font-family="{SANS}" font-size="40" font-weight="700" fill="{t['amber']}" text-anchor="middle">Cloud only for public words</text>
+  <text x="120" y="900" font-family="{MONO}" font-size="40" fill="{t['blue']}">Firebase AI Logic · Android · Web · Chrome</text>
+</svg>
+"""
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for name, t in THEMES.items():
@@ -200,6 +216,7 @@ def main() -> None:
         (OUT / f"hero-{name}.svg").write_text(hero(t), encoding="utf-8", newline="\n")
         (OUT / f"flights-{name}.svg").write_text(flights(t), encoding="utf-8", newline="\n")
     (OUT / "social-preview.svg").write_text(social(THEMES["light"]), encoding="utf-8", newline="\n")
+    (OUT / "devpost-thumbnail.svg").write_text(thumbnail(THEMES["light"]), encoding="utf-8", newline="\n")
     print("wrote", sorted(p.name for p in OUT.glob("*.svg")))
 
 

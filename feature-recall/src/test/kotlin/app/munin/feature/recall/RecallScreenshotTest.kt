@@ -12,7 +12,6 @@ import app.munin.core.model.MemoryId
 import app.munin.core.model.MemoryObject
 import app.munin.core.model.SourceApp
 import app.munin.core.ui.theme.MuninTheme
-import app.munin.vault.RankedMemory
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test

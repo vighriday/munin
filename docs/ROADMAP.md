@@ -12,7 +12,7 @@ The long-term goal is one memory for all short-form video. Today, all of Munin's
 | --- | --- | --- |
 | Instagram Reels | Focus | Captured on a real phone |
 | YouTube Shorts | Focus | Built and unit-tested; phone test pending |
-| Chrome extension | In development | Captures YouTube Shorts on desktop |
+| Chrome extension | Built | Captures YouTube Shorts and Instagram Reels on the desktop sites, in a side panel with the web app; unit-tested, not yet on the Chrome Web Store |
 
 Mastering a platform means:
 
@@ -92,14 +92,20 @@ Once more platforms are connected, `repost_of` and `same_content_as` let Munin r
 
 ## Order of work
 
-**For the #BuildHybridAI submission**
+**In the #BuildHybridAI submission**
 
-1. Gemini Nano 4 and hybrid inference behind every AI feature, through Firebase AI Logic.
-2. Reels and Shorts mastery, as defined above.
-3. Memory Graph v2: store the music line and visible counts, write every relationship the data supports, and add the graph view on Android and the web.
-4. Repository views: the activity calendar, topic digests and a clear path into What Changed.
-5. The Chrome extension and shared cards.
-6. Full verification on real devices, last.
+1. Gemini Nano 4 and hybrid inference behind every AI feature, through Firebase AI Logic. Done on Android and the web.
+2. Reels and Shorts mastery, as defined above. Watch time, capture survival and reel identity are done; the schema that stores loops, the music line, visible counts and ads is next.
+3. The web app, hosted on Firebase Hosting, and the Chrome extension. Done.
+4. Full verification on real devices, last.
+
+**Not in the submission, and next**
+
+1. Memory Graph v2: store the music line and visible counts, write every relationship the data supports, and add the graph view on Android and the web.
+2. Repository views: the activity calendar, topic digests and a clear path into What Changed.
+3. Shared cards: a card shared as a link that opens on the web, with Firebase Authentication and Firestore.
+4. Backups that carry the whole graph. Today a backup carries memories with their provenance.
+5. The screen-reading tier, once on-device OCR can run without a telemetry transport.
 
 **After that**
 

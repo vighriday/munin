@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build, defaultClientConditions, defineConfig, loadEnv, type InlineConfig, type Plugin } from "vite";
 import { buildManifest, ICON_SIZES } from "./src/manifest.ts";
+import { fontLicenses } from "./tools/font-licenses.ts";
 import { assertNoRemoteCode, writeIcons, writeZip } from "./tools/package.ts";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -60,7 +61,7 @@ function packageExtension(mode: string): Plugin {
 export default defineConfig(({ mode }) => ({
     root: here,
     base: "",
-    plugins: [packageExtension(mode)],
+    plugins: [fontLicenses(import.meta.url), packageExtension(mode)],
     resolve: { conditions },
     oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
     build: { outDir, emptyOutDir: true, target: "es2022", assetsInlineLimit: 0 },

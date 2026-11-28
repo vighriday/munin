@@ -1,0 +1,14 @@
+{
+  // Opens the web workspace with its dependencies installed, so the app and its tests run in the browser.
+  "name": "Munin web",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  "postCreateCommand": "cd web && npm ci && npx playwright install --with-deps chromium",
+  "forwardPorts": [5173],
+  "portsAttributes": {
+    "5173": { "label": "Munin web app (open /app/)", "onAutoForward": "openPreview" }
+  },
+  "customizations": {
+    "codespaces": { "openFiles": ["README.md", "web/README.md"] },
+    "vscode": { "extensions": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode", "bierner.markdown-mermaid"] }
+  }
+}

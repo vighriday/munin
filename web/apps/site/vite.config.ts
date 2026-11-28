@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import { RUNTIME_CACHE, RUNTIME_PATH } from "../../packages/ai/src/bridge/runtime-files.ts";
+import { fontLicenses } from "../extension/tools/font-licenses.ts";
 
 function serviceWorkerSource(shell: string, precache: readonly string[], base: string): string {
     return `// Generated at build time. Keeps the app and the Gemma runtime available offline.
@@ -152,7 +153,7 @@ const securityHeaders = Object.fromEntries(hosting.hosting.headers[0]?.headers.m
 
 export default defineConfig({
     base: APP_BASE,
-    plugins: [serviceWorker(), landingPage()],
+    plugins: [serviceWorker(), landingPage(), fontLicenses(import.meta.url)],
     oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
     build: { outDir: "dist/app", target: "es2022", assetsInlineLimit: 0 },
     preview: { headers: securityHeaders },

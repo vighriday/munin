@@ -1,0 +1,52 @@
+name: Bug report
+description: Something in Munin doesn't work as described.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please don't include real captions, usernames or messages: describe them instead.
+        For a security or privacy problem, use private vulnerability reporting (see SECURITY.md) instead.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where did it happen?
+      options:
+        - Android app
+        - Web app (munin-01.web.app/app)
+        - Chrome extension
+        - Landing page
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Privacy mode
+      options:
+        - Sealed
+        - Balanced
+        - Boost
+        - Not sure
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Start with the sample reels\n2. Ask …\n3. …"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and version
+      placeholder: "Pixel 9, Android 15, Munin 0.1.0-judge · or Chrome 140 on Windows 11"
+  - type: textarea
+    id: engine
+    attributes:
+      label: Engine chip and Flights entry, if any
+      description: The chip under the answer names the engine; Privacy → Flights shows what left the device.

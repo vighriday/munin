@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { MuninAi, type LanguageModelProvider } from "@munin/ai";
 import { MemoryStore, type SampleFile } from "@munin/memory";
 import { PrivacyMode, Route } from "@munin/router";
-import { AppModel, catchUpOrder, parseScreen, suggestedQuestions, type AppChannel } from "../src/index.ts";
+import { AppModel, catchUpOrder, parseScreen, setAppBase, suggestedQuestions, type AppChannel } from "../src/index.ts";
 
 const SAMPLE = JSON.parse(
     readFileSync(new URL("../../../../shared/sample-memory.json", import.meta.url), "utf8"),
@@ -801,5 +801,17 @@ describe("addresses", () => {
 
     test("a question in a query string is ignored, so no link can carry one", () => {
         expect(parseScreen("/", "#/ask?q=my%20question", null)).toEqual({ name: "ask", query: "" });
+    });
+
+    test("under a base path the app answers only there, and the landing page keeps the root", () => {
+        setAppBase("/app");
+        try {
+            expect(parseScreen("/app/", "#/cards", null)).toEqual({ name: "cards", kind: null });
+            expect(parseScreen("/app/index.html", "", null)).toEqual({ name: "home" });
+            expect(parseScreen("/", "#/cards", null)).toEqual({ name: "not-found" });
+            expect(parseScreen("/app/no/such/page", "", null)).toEqual({ name: "not-found" });
+        } finally {
+            setAppBase("/");
+        }
     });
 });

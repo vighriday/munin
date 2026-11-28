@@ -1,5 +1,7 @@
 package app.munin.recorder
 
+import app.munin.core.model.SourceApp
+
 /** What surface a snapshot was taken on. Only [REEL_PLAYER] is ever capturable. */
 enum class Surface {
     REEL_PLAYER,
@@ -24,7 +26,7 @@ enum class Surface {
  *  1. comment-sheet markers  → [Surface.DENIED_COMMENTS]
  *  2. chat/DM/inbox markers   → [Surface.DENIED_CHAT]
  *  3. story-viewer markers    → [Surface.DENIED_STORY]
- *  4. chat *value-shape*       → [Surface.DENIED_CHAT]   (name: text / trailing relative-time / "seen")
+ *  4. chat *value-shape*       → [Surface.DENIED_CHAT]   (a status node, a chat time, two name: text lines)
  *  5. feed markers            → [Surface.DENIED_FEED]
  *  6. positive player proof    → [Surface.REEL_PLAYER]
  *  7. anything else           → [Surface.UNKNOWN]        (default deny)
@@ -39,25 +41,40 @@ enum class Surface {
  * fixtures, no device. Total: never throws; unrecognised structure falls through to [Surface.UNKNOWN].
  */
 object SurfaceClassifier {
-    fun classify(snapshot: CaptureSnapshot): Surface = classify(snapshot.fields)
+    fun classify(snapshot: CaptureSnapshot): Surface = classify(snapshot.fields, snapshot.sourceApp)
 
-    fun classify(fields: List<NodeField>): Surface {
+    /**
+     * [sourceApp] scopes the rules that belong to one app: Instagram's story ids are not applied to
+     * YouTube, and YouTube's comment-box phrases are not applied to Instagram, whose player shows a
+     * resting comment field. A caller that does not know the app passes null and gets every rule.
+     */
+    fun classify(
+        fields: List<NodeField>,
+        sourceApp: SourceApp? = null,
+    ): Surface {
         if (fields.isEmpty()) return Surface.UNKNOWN
 
         if (fields.anyIdContains(COMMENT_ID_FRAGMENTS)) return Surface.DENIED_COMMENTS
         if (fields.anyIdContains(CHAT_ID_FRAGMENTS)) return Surface.DENIED_CHAT
-        if (fields.anyIdContains(STORY_ID_FRAGMENTS) || fields.anyValueMatches(::looksLikeStory)) {
-            return Surface.DENIED_STORY
-        }
-        if (fields.anyValueMatches(::looksLikeChat)) return Surface.DENIED_CHAT
+        val storyIds = sourceApp != SourceApp.YOUTUBE_SHORTS && fields.anyIdContains(STORY_ID_FRAGMENTS)
+        if (storyIds || fields.anyValueMatches(::looksLikeStory)) return Surface.DENIED_STORY
+        // One "name: text" line is an ordinary caption ("Sam: see you there"); two are a conversation.
+        val messageLines = fields.count { field -> field.value?.let(::isNameColonLine) == true }
+        if (fields.anyValueMatches(::looksLikeChat) || messageLines >= 2) return Surface.DENIED_CHAT
         if (fields.anyIdContains(FEED_ID_FRAGMENTS)) return Surface.DENIED_FEED
 
         // YouTube surfaces are recognised by content-description text (ids are null on YT). The
         // negative gates run first here too: a comments sheet or the regular watch page (which
         // reuses player-ish widgets) is denied before any positive Shorts proof is considered, so
         // the SAME deny-first discipline holds across both apps — one gate, not IG-only.
-        if (fields.anyValueMatches(::looksLikeYouTubeComments)) return Surface.DENIED_COMMENTS
-        if (fields.anyValueMatches(::looksLikeYouTubeFeed)) return Surface.DENIED_FEED
+        // The comment-box phrases are YouTube's. Instagram's reel player shows a resting "Add a comment…"
+        // field, so on an Instagram screen they apply only if a Shorts player is somehow on it too.
+        val shortsPlayerShown = fields.anyIdContains(YT_PLAYER_ID_FRAGMENTS)
+        val youTubeRules = sourceApp != SourceApp.INSTAGRAM_REELS || shortsPlayerShown
+        if (youTubeRules && fields.anyValueMatches(::looksLikeYouTubeComments)) return Surface.DENIED_COMMENTS
+        // The nav bar ("Home", "Shorts", "Subscriptions") sits beside every Short on the Shorts tab, so
+        // the browse labels mean a browse surface only when no Shorts player is on screen.
+        if (!shortsPlayerShown && fields.anyValueMatches(::looksLikeYouTubeFeed)) return Surface.DENIED_FEED
         // Locale-independent compose-box deny. The English hint lists above fail OPEN in
         // every other language — which only became reachable once the Shorts allow-gate stopped being
         // English-locked, because before that a non-English phone captured nothing at all and so could
@@ -76,11 +93,12 @@ object SurfaceClassifier {
     }
 
     /**
-     * True if [value] has the shape of a private message / chat line (name: text, a trailing
-     * relative-time token, or a chat status word). Exposed so adapters reject such strings as
-     * caption/music candidates — the SAME definition the surface gate uses, one source of truth.
+     * True if [value] has the shape of a private message or chat line, so adapters never take it as a
+     * caption or music line: a chat status, a trailing chat time, or a message from a username
+     * ("friendone: see you later"). A capitalised or multi-word lead-in ("Ingredients: …",
+     * "Plot twist: …", "Chef John: …") reads as a caption, not a username.
      */
-    fun isChatShaped(value: String): Boolean = looksLikeChat(value)
+    fun isChatShaped(value: String): Boolean = looksLikeChat(value) || isUsernameMessage(value.trim())
 
     /**
      * Positive proof of a full-screen Reels PLAYER. Requires a clips media/video container AND the
@@ -126,13 +144,16 @@ object SurfaceClassifier {
 
     // --- value-shape detectors (chat/story text signatures, id-independent) ---
 
+    /**
+     * A single node that marks a chat on its own: a status that is the whole of a short node ("Seen",
+     * "Seen 2h ago", "Typing…", "You sent a reel"), or a line ending in a chat time ("· 5m"). A status
+     * word inside a caption ("The best pasta I've ever seen") is not a status.
+     */
     private fun looksLikeChat(value: String): Boolean {
         val v = value.trim()
         if (v.isEmpty()) return false
-        if (CHAT_VALUE_PATTERNS.any { it.containsMatchIn(v) }) return true
-        if (isHandleColonMessage(v)) return true
-        if (RELATIVE_TIME_END.containsMatchIn(v)) return true
-        return false
+        if (v.length <= STATUS_NODE_MAX && CHAT_STATUS_NODE.matches(v)) return true
+        return RELATIVE_TIME_END.containsMatchIn(v)
     }
 
     /**
@@ -148,8 +169,8 @@ object SurfaceClassifier {
      * gate and the CHAT_VALUE_HINTS "sent/seen/delivered" gate, which are the primary lines of defense;
      * this value-shape rule is a secondary net that must not over-fire.)
      */
-    private fun isHandleColonMessage(value: String): Boolean {
-        val match = HANDLE_COLON_TEXT.find(value) ?: return false
+    private fun isNameColonLine(value: String): Boolean {
+        val match = HANDLE_COLON_TEXT.find(value.trim()) ?: return false
         val prefix = match.groupValues[1].trim().lowercase()
         // Reject the whole phrase OR its first token as a hook word — so "Day 5", "Part 3", "Week 4",
         // "Step 2" (hook word + number) are all recognised as captions, not chat handles.
@@ -159,9 +180,22 @@ object SurfaceClassifier {
         return true
     }
 
+    /**
+     * One name: text line, as a caption candidate. A lone line no longer refuses a screen (a caption
+     * like "Sam: see you there" is ordinary), so as a candidate it is rejected only when the name has
+     * the shape of a username: a single lower-case token such as `friendone` or `rahul_99`.
+     */
+    private fun isUsernameMessage(value: String): Boolean {
+        if (!isNameColonLine(value)) return false
+        val name = HANDLE_COLON_TEXT.find(value)?.groupValues?.get(1) ?: return false
+        return USERNAME_TOKEN.matches(name)
+    }
+
+    /** The story surfaces' own wording ("name's story, 1 of 27"), not any mention of a story. */
     private fun looksLikeStory(value: String): Boolean {
         val v = value.trim()
-        return STORY_VALUE_HINTS.any { v.contains(it, ignoreCase = true) }
+        if (STORY_VIEWER_DESC.containsMatchIn(v)) return true
+        return v.trimEnd('.', '…', ' ').lowercase() in STORY_WHOLE_NODES
     }
 
     // --- helpers ---
@@ -228,28 +262,44 @@ object SurfaceClassifier {
     private val YT_FEED_HINTS =
         listOf("Search YouTube", "Trending", "Subscriptions", "Your videos", "Watch later")
 
-    private val CHAT_VALUE_HINTS =
-        listOf(
-            "active now", "seen", "delivered", "sent", "typing",
-            "send message", "message…", "you sent", "replied to you",
+    /** A chat status is short: the status, perhaps who saw it and when. */
+    private const val STATUS_NODE_MAX = 32
+
+    private const val NAME_CHARS = """[\p{L}\p{M}\p{N}._]"""
+
+    /**
+     * A node that is a chat status and nothing else: "Seen", "Seen by sam", "Seen 2h ago", "Sent",
+     * "Delivered!", "Typing…", "Active now", "Active 5m ago", "Message…", "Send message",
+     * "You sent a reel", "sam replied to you".
+     */
+    private val CHAT_STATUS_NODE =
+        Regex(
+            """(?:seen|sent|delivered|typing|message(?:…|\.\.\.)|send message""" +
+                """|active now|active \p{N}+\s?[mhd] ago""" +
+                """|(?:you )?sent (?:you )?(?:a|an) [\p{L}\p{M}]+(?: [\p{L}\p{M}]+)?""" +
+                """|$NAME_CHARS{1,24} replied to you)""" +
+                """(?:\s+(?:by $NAME_CHARS{1,24}|just now|now|yesterday|\p{N}+\s?[smhdw](?: ago)?))?""" +
+                """[\s.!…·]*""",
+            RegexOption.IGNORE_CASE,
         )
 
-    // A status word is a token, not a substring of a caption or username ("presenting", "sent_recipe").
-    // Unicode boundaries preserve the deny for punctuation-delimited status labels in every script.
-    private val CHAT_VALUE_PATTERNS =
-        CHAT_VALUE_HINTS.map { hint ->
-            Regex("(?<![\\p{L}\\p{N}_])${Regex.escape(hint)}(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE)
-        }
+    /** The story viewer's and the story tray's descriptions. */
+    private val STORY_VIEWER_DESC =
+        Regex("""['’]s story,\s*(?:\p{N}+ of \p{N}+|unseen|seen)""", RegexOption.IGNORE_CASE)
 
-    private val STORY_VALUE_HINTS =
-        listOf("'s story,", "s story,", "add to your story", "unseen.", ", unseen", "your story")
+    /** Story labels that are a whole node on the story surfaces. */
+    private val STORY_WHOLE_NODES = setOf("your story", "add to your story")
 
     /**
      * "friendone: sent a reel" / "Sam: see you…" — a HANDLE-shaped prefix (handle chars, optionally
      * a two-word display name) followed by ": " and a body. Handle-shaped so a hook caption like
      * "POV: he proposed" is NOT matched by shape alone; the hook-word exclusion below catches the rest.
+     * Unicode letter classes, not `\w`, so a phone and a JVM test read a Hindi name the same way.
      */
-    private val HANDLE_COLON_TEXT = Regex("""^([\w][\w._]{0,28}(?: [\w._]{1,28})?): .+""")
+    private val HANDLE_COLON_TEXT = Regex("""^([\p{L}\p{M}\p{N}_]$NAME_CHARS{0,28}(?: $NAME_CHARS{1,28})?): .+""")
+
+    /** A username: one lower-case token of letters, digits, dots and underscores. */
+    private val USERNAME_TOKEN = Regex("""[\p{Ll}\p{N}._]*\p{Ll}[\p{Ll}\p{N}._]*""")
 
     /**
      * Common short-form caption LEAD-IN words that legitimately precede a colon in a reel caption.
@@ -261,11 +311,16 @@ object SurfaceClassifier {
             "part", "step", "steps", "how to", "howto", "watch", "note", "warning", "fact", "facts",
             "reminder", "update", "new", "hack", "hacks", "diy", "outfit", "grwm", "before", "after",
             "q", "a", "question", "answer", "week", "workout", "meal", "breakfast", "lunch", "dinner",
+            "ingredients", "ingredient", "method", "instructions", "directions", "serves", "prep", "result",
+            "results", "verdict", "rating", "spoiler", "price", "location", "song", "music", "audio",
+            "credit", "credits", "goal", "goals", "mood", "level", "round", "episode", "ep", "chapter",
+            "lesson", "rule", "myth", "truth", "plot twist", "fun fact", "pro tip", "life hack",
+            "receta", "ingredientes", "paso", "pasos", "consejo", "consejos", "truco", "nota", "parte", "día",
         )
 
     /** A trailing relative-time token that is part of a CHAT/inbox timestamp — requires a leading
      *  separator ("· 5m", ", 2h") so it does NOT deny real captions that merely end in a duration or
      *  distance ("watch till the end 3s", "link expires in 2w"). The "now" arm already
      *  required a separator. */
-    private val RELATIVE_TIME_END = Regex("""[·,]\s*\d+\s?[smhdwy]$|[·,]\s*now$""")
+    private val RELATIVE_TIME_END = Regex("""[·,]\s*\p{N}+\s?[smhdwy]$|[·,]\s*now$""")
 }

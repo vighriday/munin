@@ -1,6 +1,7 @@
 package app.munin.recorder.service
 
 import android.accessibilityservice.AccessibilityService
+import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -24,6 +25,7 @@ import app.munin.observability.reportIdentity
 import app.munin.recorder.A11yEventType
 import app.munin.recorder.CaptureAppPolicy
 import app.munin.recorder.CaptureSnapshot
+import app.munin.recorder.NodeBounds
 import app.munin.recorder.NodeField
 import app.munin.recorder.RecorderRepository
 import app.munin.recorder.SourceAppResolver
@@ -297,7 +299,30 @@ class MuninAccessibilityService : AccessibilityService() {
             scheduleTrailingHarvest(packageName)
             return
         }
-        harvestAndQueue(packageName, eventType)
+        val pagerIndex = if (eventType == A11yEventType.SCROLLED) settledPage(event) else null
+        harvestAndQueue(packageName, eventType, pagerIndex)
+    }
+
+    /**
+     * MAIN THREAD: the page a reel pager settled on, read from a scroll event's item range. The source
+     * node is fetched only for its height, which tells the full-screen pager from a list in a sheet.
+     */
+    private fun settledPage(event: AccessibilityEvent): Int? {
+        if (event.fromIndex < 0 || event.fromIndex != event.toIndex) return null
+        val source = event.source ?: return null
+        val bounds = Rect()
+        try {
+            source.getBoundsInScreen(bounds)
+        } finally {
+            recycleQuietly(source)
+        }
+        return PagerSignal.settledPage(
+            fromIndex = event.fromIndex,
+            toIndex = event.toIndex,
+            itemCount = event.itemCount,
+            sourceHeightPx = bounds.height(),
+            screenHeightPx = resources.displayMetrics.heightPixels,
+        )
     }
 
     /** MAIN THREAD: after a dropped content change, read the settled screen once [HarvestThrottle] says so. */
@@ -312,6 +337,7 @@ class MuninAccessibilityService : AccessibilityService() {
     private fun harvestAndQueue(
         packageName: String,
         eventType: A11yEventType,
+        pagerIndex: Int? = null,
     ) {
         // A trailing harvest runs after its event, so the capture switch and the per-app switch are
         // checked again here: the user may have stopped capture or turned this app off since.
@@ -328,11 +354,19 @@ class MuninAccessibilityService : AccessibilityService() {
             try {
                 val root = CaptureEventGate.rootToWalk(activeRoot, activeRoot.packageName, packageName) ?: return
                 harvest(root)
+            } catch (e: Exception) {
+                // A node can change or vanish mid-walk. A failed walk is a refused screen, never a crash
+                // that ends capture.
+                logger.w(TAG, "tree walk failed; screen refused", e)
+                null
             } finally {
                 recycleQuietly(activeRoot)
             }
-        val fields = harvested.fields
-        if (fields.isEmpty()) return
+        // A walk that failed or was cut short may have stopped before a deny marker. It is queued with
+        // nothing read, which the gate refuses, so the open reel pauses instead of being read past it.
+        val whole = harvested?.takeUnless { it.budget.cutShort }
+        val fields = whole?.fields.orEmpty()
+        if (whole != null && fields.isEmpty()) return
 
         val snapshot =
             CaptureSnapshot(
@@ -347,7 +381,8 @@ class MuninAccessibilityService : AccessibilityService() {
                 timestampMs = clock.now().toEpochMilli(),
                 // Seed only — the consumer (single owner of SessionTracker) assigns the real id.
                 sessionId = placeholderSessionId,
-                controls = harvested.controls,
+                pagerIndex = pagerIndex,
+                controls = whole?.controls.orEmpty(),
             )
         channel.trySend(CaptureInput.Snapshot(snapshot, pipeline.generation))
     }
@@ -429,6 +464,21 @@ class MuninAccessibilityService : AccessibilityService() {
     private class Harvest {
         val fields = mutableListOf<NodeField>()
         val controls = mutableListOf<ProbedNode>()
+
+        /** Reused for every node's bounds on one walk. */
+        val rect = Rect()
+
+        /** Bounds the walk; a walk cut short is refused, not read. */
+        val budget = WalkBudget()
+    }
+
+    /** The node's visible on-screen rectangle, which tells two reels apart while a swipe is held. */
+    private fun boundsOf(
+        node: AccessibilityNodeInfo,
+        rect: Rect,
+    ): NodeBounds {
+        node.getBoundsInScreen(rect)
+        return NodeBounds(rect.left, rect.top, rect.right, rect.bottom)
     }
 
     /**
@@ -448,7 +498,8 @@ class MuninAccessibilityService : AccessibilityService() {
         out: Harvest = Harvest(),
         parentControl: Int? = null,
     ): Harvest {
-        if (node == null || depth > MAX_DEPTH || out.fields.size > MAX_NODES) return out
+        if (node == null || depth > MAX_DEPTH) return out
+        if (out.budget.cutShort || !out.budget.visit()) return out
         val text = node.text?.toString()?.takeIf { it.isNotBlank() }
         val desc = node.contentDescription?.toString()?.takeIf { it.isNotBlank() }
         val visible = node.isVisibleToUser
@@ -458,7 +509,8 @@ class MuninAccessibilityService : AccessibilityService() {
         // nodes makes the gate judge what's on screen. We still RECURSE into an invisible container (a
         // visible child can live under a container the framework marks invisible), we just don't record
         // the invisible node itself.
-        if ((text != null || desc != null) && visible) {
+        val hasLabel = text != null || desc != null
+        if (hasLabel && visible && out.budget.mayRecord(out.fields.size)) {
             out.fields +=
                 NodeField(
                     viewId = node.viewIdResourceName,
@@ -466,6 +518,8 @@ class MuninAccessibilityService : AccessibilityService() {
                     contentDesc = desc,
                     className = node.className?.toString(),
                     visibleToUser = true,
+                    showingHint = node.isShowingHintText,
+                    bounds = boundsOf(node, out.rect),
                 )
         }
 
@@ -612,7 +666,6 @@ class MuninAccessibilityService : AccessibilityService() {
     private companion object {
         const val TAG = "MuninA11y"
         const val MAX_DEPTH = 40
-        const val MAX_NODES = 600
 
         /**
          * Ceiling on controls reported per walk. A reel player exposes a handful; a number far above

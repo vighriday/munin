@@ -13,6 +13,7 @@ import app.munin.observability.model.ComponentType
 import app.munin.observability.reportIdentity
 import app.munin.recorder.AdapterRegistry
 import app.munin.recorder.CaptureSnapshot
+import app.munin.recorder.ReelIdentityTracker
 import app.munin.recorder.Surface
 import app.munin.recorder.SurfaceClassifier
 import app.munin.recorder.action.ActionInventoryProbe
@@ -58,8 +59,9 @@ sealed interface CaptureInput {
 
 /**
  * What capture does with each harvested screen, with no Android in it: session tracking, the
- * fail-closed surface gates, adapter dispatch, the observation to RawEvent bridge, the Segmenter and the
- * hand-off of every closed reel. The accessibility service only harvests and queues; this class decides.
+ * fail-closed surface gates, adapter dispatch, reel identity, the observation to RawEvent bridge, the
+ * Segmenter and the hand-off of every closed reel. The accessibility service only harvests and queues;
+ * this class decides.
  *
  * Watch time is the time the player was on screen. A screen the gates refuse, or a presence tick that
  * finds another app (or the shade, or a call) in front, tells the Segmenter the player left, which
@@ -103,6 +105,7 @@ class CapturePipeline(
     private val mutex = Mutex()
     private val sessions = SessionTracker()
     private val bridge = ObservationToRawEvent()
+    private val identity = ReelIdentityTracker()
     private val sittingState = MutableStateFlow(false)
     private val generationCounter = AtomicLong(0)
     private var staleSessionsClosed = false
@@ -115,6 +118,14 @@ class CapturePipeline(
 
     /** The package that last showed the player: the one a presence tick must find in front. */
     private var playerPackage: String? = null
+
+    /**
+     * The app whose last refused screen was a chat. A reel opened full-screen from a chat can show no
+     * chat marker at all, so after a chat the player is refused until the user moves to another reel,
+     * or until it shows the very reel that was open before the chat (the user came back to it). At
+     * worst one reel is missed; a reel from a private chat is never captured.
+     */
+    private var chatTaintedPackage: String? = null
 
     /** True while a sitting is open. The service runs the presence tick only then. */
     val sittingOpen: StateFlow<Boolean> = sittingState.asStateFlow()
@@ -190,6 +201,7 @@ class CapturePipeline(
             "gate ${snapshot.packageName} -> ${surface.name} (n=${snapshot.fields.size}, ${snapshot.eventType})",
         )
         if (surface != Surface.REEL_PLAYER) {
+            if (surface == Surface.DENIED_CHAT) chatTaintedPackage = snapshot.packageName
             reportDeniedSurface(surface)
             refused(snapshot.timestampMs)
             return
@@ -197,6 +209,14 @@ class CapturePipeline(
         // Fail-closed gate 2 (SECONDARY): even on a player, a password/OTP/keyboard field ⇒ deny.
         if (SensitiveSurfaceGuard.isSensitive(snapshot)) {
             logger.d(TAG, "gate ${snapshot.packageName} -> REEL_PLAYER but SENSITIVE field ⇒ denied")
+            refused(snapshot.timestampMs)
+            return
+        }
+        // Gate 3: the player straight after a chat may be the chat's reel. A move to another reel lifts
+        // this (that move's own reading, taken mid-swipe, is refused with the rest), and so does the
+        // reel that was open before the chat coming back.
+        if (chatTaintedPackage == snapshot.packageName && !leavesChat(snapshot)) {
+            logger.d(TAG, "gate ${snapshot.packageName} -> REEL_PLAYER right after a chat ⇒ denied")
             refused(snapshot.timestampMs)
             return
         }
@@ -250,7 +270,10 @@ class CapturePipeline(
             return
         }
 
-        val events = bridge.toEvents(observation, snapshot.eventType)
+        // Which reel this is comes from pager moves and creator changes, not from the longest text on
+        // screen; the tracker also holds the caption fixed against anything drawn over the player.
+        val identified = identity.identify(observation, snapshot.eventType, snapshot.pagerIndex)
+        val events = bridge.toEvents(identified, snapshot.eventType)
         if (events.any { it is RawEvent.PlayerSeen }) {
             playerOnScreen = true
             playerPackage = snapshot.packageName
@@ -263,6 +286,17 @@ class CapturePipeline(
         }
 
         maybeHeartbeat(snapshot.sourceApp.name)
+    }
+
+    /** Whether [snapshot], the first player after a chat, ends the chat's hold on the player. */
+    private fun leavesChat(snapshot: CaptureSnapshot): Boolean {
+        if (identity.isPagerMove(snapshot.eventType, snapshot.pagerIndex)) {
+            chatTaintedPackage = null
+            return false
+        }
+        val back = registry.adapterFor(snapshot.sourceApp)?.observe(snapshot)?.let(identity::showsOpenReel) == true
+        if (back) chatTaintedPackage = null
+        return back
     }
 
     /**
@@ -298,6 +332,7 @@ class CapturePipeline(
         session: SessionTracker.Active,
         atMs: Long,
     ) {
+        identity.playerLost()
         if (!playerOnScreen) return
         playerOnScreen = false
         segmenter
@@ -324,6 +359,7 @@ class CapturePipeline(
         closed?.let { ingest(it) }
         val endedAtMs = maxOf(ended.lastEventAtMs, closed?.exitAt?.toEpochMilli() ?: ended.lastEventAtMs)
         sessionRepository.end(ended.id, endedAtMs)
+        identity.reset()
         playerOnScreen = false
         playerPackage = null
         sittingState.value = sessions.current != null

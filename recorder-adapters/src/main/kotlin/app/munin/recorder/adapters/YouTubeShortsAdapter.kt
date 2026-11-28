@@ -40,7 +40,9 @@ class YouTubeShortsAdapter
             // Locale-independent channel reference: an @handle or any known localized
             // lead-in. Matching only the English "Go to channel " meant a non-English phone produced
             // NO observation at all, in a method whose gate is otherwise language-agnostic.
-            val channelDesc = snapshot.fields.map { it.value }.firstOrNull { YouTubeSignals.isChannelReference(it) }
+            // The most certain reference wins (a lead-in, then a bare handle), so an @mention drawn above
+            // the channel button never becomes the creator.
+            val channelDesc = YouTubeSignals.channelReferenceIn(snapshot.fields.mapNotNull { it.value })
             // Redundant with the classifier's Shorts-player proof, but kept as a local invariant:
             // the Shorts PLAYER requires BOTH the reel_progress_bar AND a channel reference.
             if (!snapshot.hasAnyViewId(ID_PROGRESS) || channelDesc == null) return null
@@ -69,26 +71,49 @@ class YouTubeShortsAdapter
             )
         }
 
-        /** Caption = a descriptive text node that isn't a known UI label, channel, or count line. */
+        /**
+         * Caption = a descriptive text node that isn't a control, a channel reference, a readout or a
+         * known UI label. Controls are rejected by class (a Button in any language), readouts by shape.
+         * This is still "the longest remaining text", so what keeps a menu or a comment sheet opened
+         * later from becoming the caption is the caption lock in [app.munin.recorder.ReelIdentityTracker].
+         */
         private fun extractCaption(
             snapshot: CaptureSnapshot,
             creator: String?,
         ): String? =
             snapshot.fields
+                .filterNot { it.className?.contains(BUTTON_CLASS, ignoreCase = true) == true }
+                // The progress bar's own label ("Video progress", in the phone's language) is chrome.
+                .filterNot { it.viewId?.substringAfterLast('/') == ID_PROGRESS }
                 .mapNotNull { it.value?.trim() }
                 .filter { it.length >= MIN_CAPTION_LEN }
                 // Locale-independent chrome rejection: a channel reference in ANY language, and the
-                // creator itself, are never the caption. The English label filters below still help on
-                // an English device but are no longer what keeps chrome out.
+                // creator itself, are never the caption. A caption that merely mentions an @handle is
+                // not a channel reference and is kept.
                 .filterNot { YouTubeSignals.isChannelReference(it) }
                 .filterNot { it.startsWith("Subscribe") }
                 .filterNot { it.startsWith("like this video") || it.startsWith("View ") }
                 .filterNot { it == creator || it in UI_NOISE }
-                // Playback progress is a duration readout in every language — reject by shape (digits
-                // plus separators only), not by the English " seconds of ".
-                .filterNot { it.contains(" seconds of ") || DURATION_SHAPED.matches(it) }
+                // Playback progress is a duration readout in every language — reject by shape.
+                .filterNot { DURATION_SHAPED.matches(it) || isPlaybackReadout(it) }
                 .filterNot { SurfaceClassifier.isChatShaped(it) } // never a comment/message body
                 .maxByOrNull { it.length }
+
+        /**
+         * A spoken playback position in any language: "0 minutes 1 second of 0 minutes 32 seconds",
+         * "0 minutos 1 segundo de 0 minutos 32 segundos", "0 मिनट 1 सेकंड में से 0 मिनट 32 सेकंड".
+         * Number-and-unit pairs joined by at most two short words, with a unit that repeats.
+         */
+        private fun isPlaybackReadout(text: String): Boolean {
+            val pairs = NUMBER_UNIT.findAll(text).toList()
+            if (pairs.size < 2) return false
+            val joiners = NUMBER_UNIT.replace(text, " ").split(WHITESPACE).filter { it.isNotBlank() }
+            if (joiners.size > MAX_JOINERS || joiners.any { it.length > MAX_JOINER_LEN }) return false
+            val units = pairs.map { it.groupValues[2].lowercase() }
+            return units.indices.any { i ->
+                (i + 1 until units.size).any { j -> units[i].startsWith(units[j]) || units[j].startsWith(units[i]) }
+            }
+        }
 
         private fun parseLikes(snapshot: CaptureSnapshot): Int? {
             val desc = snapshot.byValuePrefix(LIKE_PREFIX)?.value ?: return null
@@ -106,10 +131,12 @@ class YouTubeShortsAdapter
             return COMMENT_NUM.find(desc)?.groupValues?.getOrNull(1)?.replace(",", "")?.toIntOrNull()
         }
 
-        /** Parse "0 minutes 5 seconds of 0 minutes 32 seconds" → (watchedSecs, totalSecs). */
+        /** Parse "0 minutes 5 seconds of 0 minutes 32 seconds" (or "1 second of") → (watchedSecs, totalSecs). */
         private fun extractProgress(snapshot: CaptureSnapshot): Pair<Int, Int>? {
             val desc =
-                snapshot.fields.mapNotNull { it.value }.firstOrNull { it.contains(" seconds of ") }
+                snapshot.fields
+                    .mapNotNull { it.value }
+                    .firstOrNull { it.contains(" of ") && SEC_RE.containsMatchIn(it) }
                     ?: return null
             val parts = desc.split(" of ")
             if (parts.size != 2) return null
@@ -132,12 +159,17 @@ class YouTubeShortsAdapter
             const val LIKE_PREFIX = "like this video"
 
             /** A bare timecode/duration readout ("0:15", "1:02 / 0:59") — chrome in every language. */
-            val DURATION_SHAPED = Regex("""[\d:.\s/–-]{3,}""")
+            val DURATION_SHAPED = Regex("""[\p{N}:.\s/–-]{3,}""")
+            val NUMBER_UNIT = Regex("""(\p{N}+)\s*([\p{L}\p{M}]+)""")
+            val WHITESPACE = Regex("""\s+""")
+            const val MAX_JOINERS = 2
+            const val MAX_JOINER_LEN = 8
+            const val BUTTON_CLASS = "Button"
             const val MIN_CAPTION_LEN = 6
-            val LIKE_NUM = Regex("along with ([\\d,]+)")
-            val COMMENT_NUM = Regex("View ([\\d,]+) comment")
-            val MIN_RE = Regex("(\\d+)\\s*minute")
-            val SEC_RE = Regex("(\\d+)\\s*second")
+            val LIKE_NUM = Regex("""along with ([\p{Nd},]+)""")
+            val COMMENT_NUM = Regex("""View ([\p{Nd},]+) comment""")
+            val MIN_RE = Regex("""(\p{Nd}+)\s*minute""")
+            val SEC_RE = Regex("""(\p{Nd}+)\s*second""")
             val UI_NOISE = setOf("Search", "More", "Home", "Shorts", "Create", "Subscriptions", "You", "Remix")
         }
     }

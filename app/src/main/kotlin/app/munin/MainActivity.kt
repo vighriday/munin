@@ -2,9 +2,11 @@ package app.munin
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -66,7 +68,13 @@ class MainActivity : FragmentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        // Content draws under both bars. The status bar stays clear over the canvas; where the system
+        // keeps a navigation-bar scrim (three-button navigation), it is the canvas color, not grey.
+        // `auto` reads the system's dark setting, the same one the theme follows.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(LIGHT_BAR_SCRIM, DARK_BAR_SCRIM),
+        )
         super.onCreate(savedInstanceState)
         // Every screen in this single-activity app renders vault content (memories, reels,
         // attention signals), so the window is FLAG_SECURE for its whole lifetime: no
@@ -171,3 +179,7 @@ class MainActivity : FragmentActivity() {
         if (!granted) requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }
+
+// The canvas at 90%, light and dark: the scrim the system draws behind three-button navigation.
+private const val LIGHT_BAR_SCRIM = 0xE6FAF9FB.toInt()
+private const val DARK_BAR_SCRIM = 0xE6141517.toInt()

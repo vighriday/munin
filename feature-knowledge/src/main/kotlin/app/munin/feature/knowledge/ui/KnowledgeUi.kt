@@ -1,64 +1,58 @@
 package app.munin.feature.knowledge.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.munin.core.model.MemoryObject
+import app.munin.core.ui.component.ListRow
+import app.munin.core.ui.component.Tag
+import app.munin.core.ui.theme.MuninShape
+import app.munin.core.ui.theme.MuninTheme
 import app.munin.feature.knowledge.R
 
 // Shared presentational helpers for the Creator / Topic / Entity pages — a tappable memory row and a
 // wrapping chip row. Styling stays on MaterialTheme; no hardcoded colors or fonts.
 
-/** A single memory rendered as a tappable card; the tap drills into that memory's Card. */
+/** A single memory rendered as a tappable, hairline-ruled row; the tap drills into that memory's Card. */
 @Composable
 fun MemoryRow(
     memory: MemoryObject,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier.fillMaxWidth(), onClick = onClick) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+    ListRow(onClick = onClick, modifier = modifier) {
+        Text(
+            text = memoryTitle(memory),
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        val subtitle = memorySubtitle(memory)
+        if (subtitle != null) {
             Text(
-                text = memoryTitle(memory),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                text = subtitle,
+                style = MaterialTheme.typography.labelMedium,
+                color = MuninTheme.colors.inkFaint,
             )
-            val subtitle = memorySubtitle(memory)
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }
 
 /**
- * A wrapping row of read-only chips (topics, creators) — no action, just context.
+ * A wrapping row of read-only tags (topics, creators) — no action, just context.
  *
- * These are `enabled = false` rather than chips with an empty `onClick`. A chip that takes a click
+ * These are plain text on a well rather than chips with an empty `onClick`. A chip that takes a click
  * handler is announced as a button whatever the handler does, so an empty one invites a screen-reader
  * user to activate something that has never done anything.
  */
@@ -71,10 +65,9 @@ fun LabelChips(
     FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        labels.forEach { label ->
-            SuggestionChip(onClick = {}, enabled = false, label = { Text(label) })
-        }
+        labels.forEach { label -> Tag(label) }
     }
 }
 
@@ -93,8 +86,10 @@ fun ClickableChips(
         labels.forEach { label ->
             AssistChip(
                 onClick = { onClick(label) },
-                label = { Text(label) },
-                border = AssistChipDefaults.assistChipBorder(enabled = true),
+                label = { Text(label, style = MaterialTheme.typography.labelLarge) },
+                shape = MuninShape.control,
+                colors = AssistChipDefaults.assistChipColors(labelColor = MuninTheme.colors.ink),
+                border = BorderStroke(1.dp, MuninTheme.colors.lineStrong),
             )
         }
     }

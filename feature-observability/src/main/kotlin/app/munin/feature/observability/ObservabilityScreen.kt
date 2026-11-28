@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,8 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -22,7 +21,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,11 +39,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.munin.core.ui.component.Panel
+import app.munin.core.ui.component.QuietButton
+import app.munin.core.ui.theme.MuninTheme
+import app.munin.core.ui.theme.MuninType
 import app.munin.observability.DeviceVitals
 import app.munin.observability.model.AuditRecord
 import app.munin.observability.model.ComponentStatus
@@ -120,6 +124,7 @@ internal fun ObservabilityContent(
                         HealthDot(overall, size = 12)
                         Text(
                             text = stringResource(R.string.god_view_title),
+                            style = MaterialTheme.typography.headlineSmall,
                             // Padding, not a leading space in the string: `start` mirrors under a
                             // right-to-left layout and a space does not, so the RTL version of this
                             // bar would have put the gap on the wrong side of the title.
@@ -128,13 +133,18 @@ internal fun ObservabilityContent(
                     }
                 },
                 actions = {
-                    androidx.compose.material3.TextButton(
+                    QuietButton(
                         onClick = onExport,
                         modifier = Modifier.testTag(EXPORT_TAG),
                     ) {
                         Text(stringResource(R.string.god_view_action_export))
                     }
                 },
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = MuninTheme.colors.canvas,
+                        scrolledContainerColor = MuninTheme.colors.canvas,
+                    ),
             )
         },
     ) { padding ->
@@ -142,9 +152,9 @@ internal fun ObservabilityContent(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(padding),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 40.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (!liveSignals) {
                 item { WaitingForTelemetry() }
@@ -187,10 +197,10 @@ internal fun ObservabilityContent(
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleLarge,
         // A real heading, so a screen reader can jump between panel sections instead of listening
         // through every component row and audit line in order.
-        modifier = Modifier.padding(top = 4.dp).semantics { heading() },
+        modifier = Modifier.padding(top = 12.dp).semantics { heading() },
     )
 }
 
@@ -203,48 +213,43 @@ private fun VitalsCard(vitals: DeviceVitals) {
     val context = LocalContext.current
     LocalConfiguration.current
 
-    Card(shape = RoundedCornerShape(10.dp)) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            KeyValue(
-                context.getString(R.string.god_view_vitals_capture),
-                context.bool(
-                    vitals.capturing,
-                    R.string.god_view_vitals_capturing,
-                    R.string.god_view_vitals_capture_idle,
-                ),
-            )
-            KeyValue(
-                context.getString(R.string.god_view_vitals_thermal),
-                context.getString(
-                    R.string.god_view_vitals_thermal_value,
-                    context.temp(vitals.cpuTempC),
-                    context.temp(vitals.gpuTempC),
-                    context.temp(vitals.socTempC),
-                ),
-            )
-            KeyValue(
-                context.getString(R.string.god_view_vitals_throttling),
-                context.bool(
-                    vitals.throttling,
-                    R.string.god_view_vitals_throttling_yes,
-                    R.string.god_view_vitals_throttling_no,
-                ),
-            )
-            KeyValue(
-                context.getString(R.string.god_view_vitals_app_memory),
-                context.getString(
-                    R.string.god_view_vitals_app_memory_value,
-                    context.mb(vitals.appPssMb),
-                    context.mb(vitals.appJavaHeapMb),
-                    context.mb(vitals.appNativeHeapMb),
-                ),
-            )
-            KeyValue(context.getString(R.string.god_view_vitals_device_ram), context.ram(vitals))
-            KeyValue(context.getString(R.string.god_view_vitals_battery), context.battery(vitals))
-        }
+    Panel(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        KeyValue(
+            context.getString(R.string.god_view_vitals_capture),
+            context.bool(
+                vitals.capturing,
+                R.string.god_view_vitals_capturing,
+                R.string.god_view_vitals_capture_idle,
+            ),
+        )
+        KeyValue(
+            context.getString(R.string.god_view_vitals_thermal),
+            context.getString(
+                R.string.god_view_vitals_thermal_value,
+                context.temp(vitals.cpuTempC),
+                context.temp(vitals.gpuTempC),
+                context.temp(vitals.socTempC),
+            ),
+        )
+        KeyValue(
+            context.getString(R.string.god_view_vitals_throttling),
+            context.bool(
+                vitals.throttling,
+                R.string.god_view_vitals_throttling_yes,
+                R.string.god_view_vitals_throttling_no,
+            ),
+        )
+        KeyValue(
+            context.getString(R.string.god_view_vitals_app_memory),
+            context.getString(
+                R.string.god_view_vitals_app_memory_value,
+                context.mb(vitals.appPssMb),
+                context.mb(vitals.appJavaHeapMb),
+                context.mb(vitals.appNativeHeapMb),
+            ),
+        )
+        KeyValue(context.getString(R.string.god_view_vitals_device_ram), context.ram(vitals))
+        KeyValue(context.getString(R.string.god_view_vitals_battery), context.battery(vitals))
     }
 }
 
@@ -297,48 +302,43 @@ private fun IdentityCard(identity: DeviceSessionIdentity) {
     LocalConfiguration.current
     val unknown = stringResource(R.string.god_view_value_unknown)
 
-    Card(shape = RoundedCornerShape(10.dp)) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            // The VALUES here are machine tokens — model, id, session — and stay verbatim. Only the
-            // labels are localized.
-            KeyValue(stringResource(R.string.god_view_identity_device), identity.deviceModel ?: unknown)
-            KeyValue(stringResource(R.string.god_view_identity_device_id), identity.deviceId ?: unknown)
-            KeyValue(stringResource(R.string.god_view_identity_android), identity.androidRelease ?: unknown)
-            KeyValue(stringResource(R.string.god_view_identity_session), identity.sessionId ?: unknown)
-            KeyValue(
-                stringResource(R.string.god_view_identity_foreground),
-                identity.foregroundApp?.let {
-                    context.getString(
-                        R.string.god_view_identity_foreground_value,
-                        it,
-                        identity.foregroundPackage ?: context.getString(R.string.god_view_value_unknown_short),
-                    )
-                } ?: unknown,
-            )
-            KeyValue(
-                stringResource(R.string.god_view_identity_adapter),
-                identity.activeAdapter?.let {
-                    context.getString(
-                        R.string.god_view_identity_adapter_value,
-                        it,
-                        identity.adapterVersion ?: context.getString(R.string.god_view_value_unknown_short),
-                    )
-                } ?: unknown,
-            )
-            if (identity.grants.isNotEmpty()) {
-                KeyValue(
-                    stringResource(R.string.god_view_identity_grants),
-                    identity.grants.entries.joinToString(stringResource(R.string.god_view_grant_separator)) {
-                        // `.toString()` is not redundant: grants are Map<String, Boolean>, and handing a
-                        // Boolean to a %s only works because Java's Formatter falls back to toString.
-                        // Converting here keeps the call honest about what the format string expects.
-                        context.getString(R.string.god_view_metric_pair, it.key, it.value.toString())
-                    },
+    Panel(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        // The VALUES here are machine tokens — model, id, session — and stay verbatim. Only the
+        // labels are localized.
+        KeyValue(stringResource(R.string.god_view_identity_device), identity.deviceModel ?: unknown)
+        KeyValue(stringResource(R.string.god_view_identity_device_id), identity.deviceId ?: unknown)
+        KeyValue(stringResource(R.string.god_view_identity_android), identity.androidRelease ?: unknown)
+        KeyValue(stringResource(R.string.god_view_identity_session), identity.sessionId ?: unknown)
+        KeyValue(
+            stringResource(R.string.god_view_identity_foreground),
+            identity.foregroundApp?.let {
+                context.getString(
+                    R.string.god_view_identity_foreground_value,
+                    it,
+                    identity.foregroundPackage ?: context.getString(R.string.god_view_value_unknown_short),
                 )
-            }
+            } ?: unknown,
+        )
+        KeyValue(
+            stringResource(R.string.god_view_identity_adapter),
+            identity.activeAdapter?.let {
+                context.getString(
+                    R.string.god_view_identity_adapter_value,
+                    it,
+                    identity.adapterVersion ?: context.getString(R.string.god_view_value_unknown_short),
+                )
+            } ?: unknown,
+        )
+        if (identity.grants.isNotEmpty()) {
+            KeyValue(
+                stringResource(R.string.god_view_identity_grants),
+                identity.grants.entries.joinToString(stringResource(R.string.god_view_grant_separator)) {
+                    // `.toString()` is not redundant: grants are Map<String, Boolean>, and handing a
+                    // Boolean to a %s only works because Java's Formatter falls back to toString.
+                    // Converting here keeps the call honest about what the format string expects.
+                    context.getString(R.string.god_view_metric_pair, it.key, it.value.toString())
+                },
+            )
         }
     }
 }
@@ -351,9 +351,9 @@ private fun CountersRow(
     val data = snapshot.counters["data.total"] ?: 0L
     val lifecycle = snapshot.counters["kind.LIFECYCLE"] ?: 0L
     val stages = snapshot.counters["kind.STAGE"] ?: 0L
-    Card(shape = RoundedCornerShape(10.dp)) {
+    Panel {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Counter(stringResource(R.string.god_view_counter_data), data)
@@ -366,14 +366,13 @@ private fun CountersRow(
 
 @Composable
 private fun WaitingForTelemetry() {
-    Card(shape = RoundedCornerShape(10.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.god_view_waiting_title), style = MaterialTheme.typography.titleSmall)
-            Text(
-                stringResource(R.string.god_view_waiting_body),
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
+    Panel(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.god_view_waiting_title), style = MaterialTheme.typography.titleSmall)
+        Text(
+            stringResource(R.string.god_view_waiting_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = MuninTheme.colors.inkSoft,
+        )
     }
 }
 
@@ -420,66 +419,65 @@ private fun Counter(
         modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = spoken },
     ) {
         Text(text = value.toString(), style = MaterialTheme.typography.titleLarge)
-        Text(text = label, style = MaterialTheme.typography.labelSmall)
+        Text(text = label, style = MaterialTheme.typography.labelSmall, color = MuninTheme.colors.inkFaint)
     }
 }
 
 @Composable
 private fun ComponentCard(status: ComponentStatus) {
-    Card(shape = RoundedCornerShape(10.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                // Spacing via the layout rather than leading spaces inside each string: the old form
-                // did not mirror under RTL and left translators with padding baked into their copy.
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                HealthDot(status.health, size = 10)
-                Text(
-                    text = status.component.name,
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Text(
-                    text = SEPARATOR,
-                    style = MaterialTheme.typography.labelMedium,
-                )
-                Text(
-                    text = status.health.name,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = healthColor(status.health),
-                )
-            }
-            status.lastMessage?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (status.metrics.isNotEmpty()) {
-                val pair = stringResource(R.string.god_view_metric_pair)
-                Text(
-                    text =
-                        status.metrics.entries.joinToString(stringResource(R.string.god_view_metric_separator)) {
-                            pair.format(it.key, it.value)
-                        },
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = FontFamily.Monospace,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+    Panel {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            // Spacing via the layout rather than leading spaces inside each string: the old form
+            // did not mirror under RTL and left translators with padding baked into their copy.
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            HealthDot(status.health, size = 10)
             Text(
-                text =
-                    pluralStringResource(
-                        R.plurals.god_view_component_events,
-                        status.eventCount.toInt(),
-                        status.eventCount,
-                    ),
-                style = MaterialTheme.typography.labelSmall,
+                text = status.component.name,
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                text = SEPARATOR,
+                style = MaterialTheme.typography.labelMedium,
+            )
+            Text(
+                text = status.health.name,
+                style = MaterialTheme.typography.labelMedium,
+                color = healthColor(status.health),
             )
         }
+        status.lastMessage?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (status.metrics.isNotEmpty()) {
+            val pair = stringResource(R.string.god_view_metric_pair)
+            Text(
+                text =
+                    status.metrics.entries.joinToString(stringResource(R.string.god_view_metric_separator)) {
+                        pair.format(it.key, it.value)
+                    },
+                // Counts and byte totals: the one place the mono face belongs.
+                style = MuninType.code,
+                color = MuninTheme.colors.inkSoft,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(
+            text =
+                pluralStringResource(
+                    R.plurals.god_view_component_events,
+                    status.eventCount.toInt(),
+                    status.eventCount,
+                ),
+            style = MaterialTheme.typography.labelSmall,
+        )
     }
 }
 
@@ -502,7 +500,6 @@ private fun AuditRow(record: AuditRecord) {
         Text(
             text = record.component.name,
             style = MaterialTheme.typography.labelSmall,
-            fontFamily = FontFamily.Monospace,
         )
         Text(
             text = record.message ?: record.label,
@@ -557,21 +554,29 @@ private const val SEPARATOR = "·"
 
 internal const val EXPORT_TAG = "god_view_export"
 
-/** Deliberately vivid, non-theme colors — this panel must read health at a glance. */
+/**
+ * Health in Munin's neutral scale: ink for healthy, the danger color for anything wrong, faint for
+ * idle or unknown. Blue and amber are kept for where data went, so they never mark health. The state
+ * is also spelled out beside every dot, so color is never the only signal.
+ */
+@Composable
+@ReadOnlyComposable
 private fun healthColor(health: HealthState): Color =
     when (health) {
-        HealthState.HEALTHY -> Color(0xFF2E7D32)
-        HealthState.IDLE -> Color(0xFF9E9E9E)
-        HealthState.DEGRADED -> Color(0xFFF9A825)
-        HealthState.FAILED -> Color(0xFFC62828)
-        HealthState.STOPPED -> Color(0xFF6A1B9A)
-        HealthState.UNKNOWN -> Color(0xFFBDBDBD)
+        HealthState.HEALTHY -> MuninTheme.colors.ink
+        HealthState.IDLE -> MuninTheme.colors.inkFaint
+        HealthState.DEGRADED -> MuninTheme.colors.danger
+        HealthState.FAILED -> MuninTheme.colors.danger
+        HealthState.STOPPED -> MuninTheme.colors.inkSoft
+        HealthState.UNKNOWN -> MuninTheme.colors.lineStrong
     }
 
+@Composable
+@ReadOnlyComposable
 private fun severityColor(severity: Severity): Color =
     when (severity) {
-        Severity.DEBUG -> Color(0xFF90A4AE)
-        Severity.INFO -> Color(0xFF42A5F5)
-        Severity.WARN -> Color(0xFFF9A825)
-        Severity.ERROR -> Color(0xFFC62828)
+        Severity.DEBUG -> MuninTheme.colors.lineStrong
+        Severity.INFO -> MuninTheme.colors.inkFaint
+        Severity.WARN -> MuninTheme.colors.ink
+        Severity.ERROR -> MuninTheme.colors.danger
     }

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,13 +20,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.munin.core.ai.ondevice.GemmaDownloadStart
 import app.munin.core.ai.ondevice.GemmaState
 import app.munin.core.ai.ondevice.NanoStatus
 import app.munin.core.ml.provision.InstallOutcome
 import app.munin.core.ml.provision.ModelStatus
+import app.munin.core.ui.component.SecondaryButton
+import app.munin.core.ui.theme.MuninTheme
 
 /**
  * The on-device AI models. Gemini Nano is managed by Android (AICore): this card shows its state and can
@@ -94,12 +94,11 @@ internal fun ModelCard(
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = model.fileName,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.titleSmall,
                     )
                     Body(stringResource(model.status.labelRes()))
                 }
-                OutlinedButton(
+                SecondaryButton(
                     enabled = !state.busy,
                     onClick = {
                         pendingFileName = model.fileName
@@ -113,7 +112,13 @@ internal fun ModelCard(
             }
         }
 
-        if (state.busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        if (state.busy) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = MuninTheme.colors.ink,
+                trackColor = MuninTheme.colors.line,
+            )
+        }
 
         outcome?.let {
             Text(
@@ -121,9 +126,9 @@ internal fun ModelCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color =
                     if (it == InstallOutcome.INSTALLED) {
-                        MaterialTheme.colorScheme.onSurface
+                        MuninTheme.colors.ink
                     } else {
-                        MaterialTheme.colorScheme.error
+                        MuninTheme.colors.danger
                     },
             )
         }
@@ -144,18 +149,17 @@ private fun NanoRow(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = stringResource(R.string.nano_name),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.titleSmall,
             )
             Text(
                 text = nanoLabel(state, sealed),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MuninTheme.colors.inkSoft,
                 modifier = Modifier.testTag(NANO_STATUS_TAG),
             )
         }
         if (state.status == NanoStatus.DOWNLOADABLE && !state.downloading && !sealed) {
-            OutlinedButton(onClick = onDownload) {
+            SecondaryButton(onClick = onDownload) {
                 Text(stringResource(R.string.nano_action_download))
             }
         }
@@ -165,16 +169,22 @@ private fun NanoRow(
             LinearProgressIndicator(
                 progress = { (state.downloadedBytes.toFloat() / state.totalBytes).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(),
+                color = MuninTheme.colors.ink,
+                trackColor = MuninTheme.colors.line,
             )
         } else {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = MuninTheme.colors.ink,
+                trackColor = MuninTheme.colors.line,
+            )
         }
     }
     if (state.failed) {
         Text(
             text = stringResource(R.string.nano_download_failed),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
+            color = MuninTheme.colors.danger,
         )
     }
 }
@@ -225,27 +235,28 @@ private fun GemmaRow(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = stringResource(R.string.gemma_name),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.titleSmall,
             )
             Text(
                 text = gemmaLabel(state, sealed),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MuninTheme.colors.inkSoft,
                 modifier = Modifier.testTag(GEMMA_STATUS_TAG),
             )
         }
         when {
             model is GemmaState.NotInstalled && !sealed ->
-                OutlinedButton(onClick = onDownload) { Text(stringResource(R.string.gemma_action_download)) }
+                SecondaryButton(onClick = onDownload) { Text(stringResource(R.string.gemma_action_download)) }
             model is GemmaState.Downloading ->
-                OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.gemma_action_cancel)) }
+                SecondaryButton(onClick = onCancel) { Text(stringResource(R.string.gemma_action_cancel)) }
         }
     }
     if (model is GemmaState.Downloading && !model.waitingForNetwork) {
         LinearProgressIndicator(
             progress = { (model.downloadedBytes.toFloat() / model.totalBytes).coerceIn(0f, 1f) },
             modifier = Modifier.fillMaxWidth(),
+            color = MuninTheme.colors.ink,
+            trackColor = MuninTheme.colors.line,
         )
     }
     if (model is GemmaState.NotInstalled && model.lastAttemptFailed) GemmaError(stringResource(R.string.gemma_failed))
@@ -269,7 +280,7 @@ private fun GemmaError(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.error,
+        color = MuninTheme.colors.danger,
     )
 }
 

@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +21,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import app.munin.core.ui.component.PrimaryButton
+import app.munin.core.ui.component.SecondaryButton
+import app.munin.core.ui.component.muninFieldColors
+import app.munin.core.ui.theme.MuninShape
+import app.munin.core.ui.theme.MuninTheme
 
 /** The minimum passphrase we will seal an archive with. Short passphrases make PBKDF2 pointless. */
 private const val MIN_PASSPHRASE = 8
@@ -89,16 +92,18 @@ internal fun BackupCard(
             supportingText = { Text(stringResource(R.string.backup_passphrase_hint, MIN_PASSPHRASE)) },
             enabled = !state.busy,
             modifier = Modifier.fillMaxWidth(),
+            shape = MuninShape.control,
+            colors = muninFieldColors(),
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
+            PrimaryButton(
                 onClick = { createFile.launch(DEFAULT_FILE_NAME) },
                 enabled = !state.busy && passphrase.length >= MIN_PASSPHRASE,
             ) {
                 Text(stringResource(R.string.backup_action_export))
             }
-            OutlinedButton(
+            SecondaryButton(
                 onClick = { openFile.launch(arrayOf("*/*")) },
                 enabled = !state.busy && passphrase.isNotEmpty(),
             ) {
@@ -109,7 +114,11 @@ internal fun BackupCard(
         Body(stringResource(R.string.backup_merge_note))
 
         if (state.busy) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = MuninTheme.colors.ink,
+                trackColor = MuninTheme.colors.line,
+            )
             Body(stringResource(R.string.backup_working))
         }
 
@@ -119,9 +128,9 @@ internal fun BackupCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color =
                     if (state.isError) {
-                        MaterialTheme.colorScheme.error
+                        MuninTheme.colors.danger
                     } else {
-                        MaterialTheme.colorScheme.onSurface
+                        MuninTheme.colors.ink
                     },
             )
         }

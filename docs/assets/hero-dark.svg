@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-labelledby="ht hd">
+  <title id="ht">How Munin decides where AI runs</title>
+  <desc id="hd">A reel you watched goes to the privacy router. Your searches, history, sensitive topics and images stay on the device with Gemini Nano 4 or Gemma 4. Only a creator's public words may go to Gemini in the cloud through Firebase AI Logic, and only after the ledger has recorded them.</desc>
+  <style>
+    .t { font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif; fill: #ECEDEF; }
+    .m { font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif; fill: #A6A9B0; }
+    .c { font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; }
+    .flow { animation: dash 1.6s linear infinite; }
+    @keyframes dash { to { stroke-dashoffset: -24; } }
+    @media (prefers-reduced-motion: reduce) { .flow { animation: none; } .dot { display: none; } }
+  </style>
+  <defs>
+    <path id="p-in" d="M262 210 C320 210 340 210 420 210"/>
+    <path id="p-device" d="M660 196 C730 196 740 112 836 112"/>
+    <path id="p-cloud" d="M660 224 C700 224 704 312 760 312 C790 312 806 312 836 312"/>
+  </defs>
+
+  <!-- the reel -->
+  <rect x="40" y="96" width="222" height="228" rx="22" fill="#17191C" stroke="#30343B" stroke-width="1.5"/>
+  <rect x="60" y="116" width="182" height="104" rx="12" fill="#1E2125"/>
+  <path d="M141 152 l26 16 -26 16 Z" fill="#7D8088"/>
+  <text x="60" y="248" class="t" font-size="17" font-weight="600">A reel you watched</text>
+  <rect x="60" y="262" width="164" height="8" rx="4" fill="#30343B"/>
+  <rect x="60" y="278" width="120" height="8" rx="4" fill="#30343B"/>
+  <text x="60" y="308" class="m" font-size="13">creator · caption · your attention</text>
+
+  <!-- the router -->
+  <rect x="420" y="150" width="240" height="120" rx="20" fill="#17191C" stroke="#ECEDEF" stroke-width="2"/>
+  <text x="540" y="198" class="t" font-size="20" font-weight="700" text-anchor="middle">Privacy router</text>
+  <text x="540" y="224" class="m" font-size="13.5" text-anchor="middle">whose data? how sensitive?</text>
+  <text x="540" y="244" class="m" font-size="13.5" text-anchor="middle">which mode? which engines?</text>
+
+  <!-- on this device -->
+  <rect x="836" y="40" width="324" height="144" rx="20" fill="#1B2350" stroke="#6F86FF" stroke-width="2"/>
+  <text x="860" y="78" class="t" font-size="19" font-weight="700" fill="#6F86FF">On this device</text>
+  <text x="860" y="106" class="t" font-size="15.5">Gemini Nano 4 · Gemma 4</text>
+  <text x="860" y="134" class="m" font-size="13.5">your searches · history · habits</text>
+  <text x="860" y="156" class="m" font-size="13.5">sensitive topics · every image</text>
+
+  <!-- the cloud -->
+  <rect x="836" y="240" width="324" height="144" rx="20" fill="#3A2610" stroke="#F0A04B" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="860" y="278" class="t" font-size="19" font-weight="700" fill="#F0A04B">Gemini in the cloud</text>
+  <text x="860" y="306" class="t" font-size="15.5">through Firebase AI Logic + App Check</text>
+  <text x="860" y="334" class="m" font-size="13.5">only a creator's public words,</text>
+  <text x="860" y="356" class="m" font-size="13.5">only when you allow it</text>
+
+  <!-- flows -->
+  <use href="#p-in" fill="none" stroke="#7D8088" stroke-width="2.5"/>
+  <use href="#p-device" fill="none" stroke="#6F86FF" stroke-width="3" stroke-dasharray="8 4" class="flow"/>
+  <use href="#p-cloud" fill="none" stroke="#F0A04B" stroke-width="2.5" stroke-dasharray="3 9" class="flow"/>
+  <text x="700" y="96" class="c" font-size="12.5" fill="#6F86FF">ONLY_ON_DEVICE</text>
+  <text x="694" y="356" class="c" font-size="12.5" text-anchor="end" fill="#F0A04B">PREFER_IN_CLOUD</text>
+
+  <!-- the ledger: written before anything leaves -->
+  <rect x="724" y="296" width="104" height="32" rx="16" fill="#17191C" stroke="#F0A04B" stroke-width="1.5"/>
+  <text x="776" y="317" class="c" font-size="12" text-anchor="middle" fill="#F0A04B">ledger first</text>
+
+  <!-- moving thoughts -->
+  <circle class="dot" r="6" fill="#ECEDEF"><animateMotion dur="2.4s" repeatCount="indefinite"><mpath href="#p-in"/></animateMotion></circle>
+  <circle class="dot" r="6" fill="#6F86FF" opacity="0"><set attributeName="opacity" to="1" begin="1.2s"/><animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite"><mpath href="#p-device"/></animateMotion></circle>
+  <circle class="dot" r="6" fill="#6F86FF" opacity="0"><set attributeName="opacity" to="1" begin="2.4s"/><animateMotion dur="2.4s" begin="2.4s" repeatCount="indefinite"><mpath href="#p-device"/></animateMotion></circle>
+  <circle class="dot" r="5" fill="#F0A04B" opacity="0"><set attributeName="opacity" to="1" begin="3s"/><animateMotion dur="4.8s" begin="3s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.5;1" calcMode="linear"><mpath href="#p-cloud"/></animateMotion></circle>
+</svg>

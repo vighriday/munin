@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 150" width="560" height="150" role="img" aria-labelledby="t d">
+  <title id="t">Munin</title>
+  <desc id="d">A white raven on a blue square, and the word Munin. Your scroll, remembered.</desc>
+  <g transform="translate(12 22) scale(0.9643)">
+    <rect width="112" height="112" rx="30" fill="#1C41E2"/>
+    <path fill="#FFFFFF" fill-rule="evenodd" transform="translate(-1 -4.9) scale(1.28)" d="M62,30 C71,29 81,33 86,40 C82,41.5 75,42 70,43.5 L69,46 L67.5,45.8 L68.5,48.5 L66.8,48.4 L67.6,51 C73,56 72,64 66,70 C61,75 54,77 47,77 L31,85.5 L25.5,82.5 L29,79 L38,70 C40,58 44,44 51,36 C54,30.5 57,29 62,30 Z M62.7,35.5 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0 Z M58,48 C60.5,59 54.5,68.5 42,74.5 C52.5,66.5 57,58.5 56.4,48.4 Z M54,76 h2.4 v9 h-2.4 Z M59.5,75 h2.4 v10 h-2.4 Z M38,85 h36 a1.4,1.4 0 0,1 0,2.8 h-36 a1.4,1.4 0 0,1 0,-2.8 Z"/>
+    <path d="M100 24 C112 10 124 6 136 8" fill="none" stroke="#A84B05" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 7"/>
+    <circle cx="140" cy="8" r="6" fill="#A84B05"/>
+  </g>
+  <text x="162" y="92" font-family="Newsreader, 'Iowan Old Style', Georgia, 'Times New Roman', serif" font-size="72" font-weight="600" letter-spacing="-1" fill="#18191B">Munin</text>
+  <text x="165" y="126" font-family="'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="20" fill="#5B5E66">Your scroll, remembered.</text>
+</svg>

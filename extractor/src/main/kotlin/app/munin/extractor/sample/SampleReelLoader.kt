@@ -11,6 +11,7 @@ import app.munin.extractor.catchup.CatchUpQueue
 import app.munin.recorder.service.SpanOutcome
 import app.munin.recorder.service.SpanPipeline
 import app.munin.segmenter.AttentionScorer
+import app.munin.segmenter.SegmenterConfig
 import app.munin.vault.MemoryRepository
 import app.munin.vault.RetentionEngine
 import app.munin.vault.SampleReels
@@ -57,7 +58,6 @@ class SampleReelLoader internal constructor(
         pipeline: SpanPipeline,
         retention: RetentionEngine,
         catchUp: CatchUpQueue,
-        scorer: AttentionScorer,
         clock: MuninClock,
         logger: MuninLogger,
     ) : this(
@@ -68,7 +68,7 @@ class SampleReelLoader internal constructor(
         pipeline = pipeline,
         retention = retention,
         onLoaded = catchUp::wake,
-        sittings = SampleSittings(scorer, ZoneId.systemDefault()),
+        sittings = SampleSittings(AttentionScorer(SegmenterConfig.DEFAULT), ZoneId.systemDefault()),
         clock = clock,
         logger = logger,
     )

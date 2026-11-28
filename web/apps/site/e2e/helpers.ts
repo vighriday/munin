@@ -26,7 +26,7 @@ export function failOnPageErrors(page: Page): string[] {
 
 /** Goes through first run in the given mode and lands on Home with the sample reels. */
 export async function startApp(page: Page, mode: "Sealed" | "Balanced" | "Boost" = "Balanced"): Promise<void> {
-    await page.goto("/");
+    await page.goto("./");
     await page.getByRole("radio", { name: new RegExp(`^${mode}`) }).check();
     await page.getByRole("button", { name: "Start with the sample reels" }).click();
     await expect(page.getByRole("heading", { name: "Recently watched" })).toBeVisible();

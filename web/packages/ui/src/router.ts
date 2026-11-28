@@ -19,8 +19,18 @@ function questionIn(state: unknown): string {
     return typeof state.question === "string" ? state.question : "";
 }
 
+let base = "/";
+
+/**
+ * Sets the directory the app is served from: "/app/" on the hosted site, where the landing page owns "/". The
+ * extension and the tests keep the default, "/".
+ */
+export function setAppBase(path: string): void {
+    base = path.endsWith("/") ? path : `${path}/`;
+}
+
 export function parseScreen(pathname: string, hash: string, state: unknown = null): Screen {
-    if (pathname !== "/" && pathname !== "/index.html") return { name: "not-found" };
+    if (pathname !== base && pathname !== `${base}index.html`) return { name: "not-found" };
     const [path = "/", search = ""] = hash.replace(/^#/u, "").split("?");
     const parts = path.split("/").filter((part) => part !== "");
     const [first, second] = parts;
@@ -57,9 +67,10 @@ export function arrivedByNavigation(): boolean {
     return navigated;
 }
 
-/** The page that holds the app: "/" on the site, and "/index.html" in the extension, which has no directory index. */
+/** The page that holds the app: its directory on the site, and "/index.html" in the extension, which has no directory index. */
 export function appRoot(): string {
-    return typeof location !== "undefined" && location.pathname === "/index.html" ? "/index.html" : "/";
+    const page = `${base}index.html`;
+    return typeof location !== "undefined" && location.pathname === page ? page : base;
 }
 
 /** The real URL of an in-app path. */

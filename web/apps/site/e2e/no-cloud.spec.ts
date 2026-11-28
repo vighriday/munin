@@ -15,7 +15,7 @@ import {
 
 test.describe("with no cloud and no model", () => {
     test("first run explains the modes and starts on Balanced", async ({ page }) => {
-        await page.goto("/");
+        await page.goto("./");
         await expect(page.getByRole("heading", { name: "Your scroll, remembered." })).toBeVisible();
         await expect(page.getByRole("radio", { name: /^Balanced/ })).toBeChecked();
         await expect(page.getByText("This build has no cloud connected")).toBeVisible();
@@ -112,7 +112,7 @@ test.describe("with no cloud and no model", () => {
 
     test("a card about a sensitive topic says it stays here", async ({ page }) => {
         await startApp(page);
-        await page.goto("/#/cards/sample-40");
+        await page.goto("./#/cards/sample-40");
         await expect(page.getByText("every AI task on it stays on this device")).toBeVisible();
     });
 
@@ -133,7 +133,7 @@ test.describe("with no cloud and no model", () => {
 
     test("translation says plainly that no engine is available", async ({ page }) => {
         await startApp(page);
-        await page.goto("/#/cards/sample-01");
+        await page.goto("./#/cards/sample-01");
         await page.getByRole("button", { name: "Translate from Hindi" }).click();
         await expect(page.getByText("No AI engine can translate this right now.")).toBeVisible();
     });
@@ -176,7 +176,7 @@ test.describe("with no cloud and no model", () => {
                 input.value = "core workout";
                 input.dispatchEvent(new Event("input", { bubbles: true }));
             }).observe(document.body, { childList: true, subtree: true });
-            document.querySelector<HTMLAnchorElement>('nav a[href="/#/ask"]')?.click();
+            document.querySelector<HTMLAnchorElement>('nav a[href="/app/#/ask"]')?.click();
         });
         // The title is set after the first paint, so by now nothing is left to take the words or the focus back.
         await expect(page).toHaveTitle("Ask Munin");
@@ -189,7 +189,7 @@ test.describe("with no cloud and no model", () => {
 
     test("the skip link moves focus without leaving the screen", async ({ page }) => {
         await startApp(page);
-        await page.goto("/#/mirror");
+        await page.goto("./#/mirror");
         await page.reload();
         // The load event comes before the memory has opened, and the opening screen has nothing to focus.
         await expect(page.getByRole("heading", { name: "Mirror", exact: true })).toBeVisible();
@@ -202,7 +202,7 @@ test.describe("with no cloud and no model", () => {
 
     test("an unknown address has a way back", async ({ page }) => {
         await startApp(page);
-        await page.goto("/no/such/page");
+        await page.goto("./no/such/page");
         await expect(page.getByRole("heading", { name: "There's nothing at this address" })).toBeVisible();
         await page.getByRole("link", { name: "Go to Home" }).click();
         await expect(page.getByRole("heading", { name: "Recently watched" })).toBeVisible();
@@ -210,7 +210,7 @@ test.describe("with no cloud and no model", () => {
 
     test("a deleted card explains itself", async ({ page }) => {
         await startApp(page);
-        await page.goto("/#/cards/not-a-reel");
+        await page.goto("./#/cards/not-a-reel");
         await expect(page.getByRole("heading", { name: "This card is gone" })).toBeVisible();
     });
 
@@ -328,7 +328,7 @@ test.describe("with an on-device model and no cloud", () => {
     test("reads a reel on the device and drops what isn't grounded", async ({ page, baseURL }) => {
         const external = watchExternalRequests(page, baseURL ?? "");
         await startApp(page);
-        await page.goto("/#/cards/sample-02");
+        await page.goto("./#/cards/sample-02");
         await page.getByRole("button", { name: "Read with AI" }).click();
         await expect(page.getByText("Crispy garlic chickpeas, roasted on this device.")).toBeVisible();
         // The model's card had nothing the caption says, so the rules' ingredients stay.

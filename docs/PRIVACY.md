@@ -36,26 +36,27 @@ Inside the two apps, every screen is off-limits unless Munin can prove it is loo
 
 1. Comment-sheet markers: denied.
 2. Chat, DM and inbox markers: denied. This covers a reel shared inside a DM, which reuses the player's widgets.
-3. Story markers: denied.
-4. Text shaped like a chat line (a name followed by a message, a trailing relative time, words such as "seen" or "sent"): denied.
-5. Feed markers: denied.
-6. On YouTube, an open text-input field next to the Shorts player: treated as a comment sheet and denied.
+3. Story markers: denied. On Instagram these are the story viewer's ids; in either app, the story viewer's own wording ("name's story, 1 of 27"). A caption that merely mentions a story is not a marker.
+4. Text shaped like chat: a node that is only a chat status ("Seen", "Seen 2h ago", "Typing…", "You sent a reel"), a line ending in a chat time ("· 5m"), or two "name: message" lines. A status word inside a caption, or a single caption like "Ingredients: 2 eggs", is not chat.
+5. Feed markers: denied. YouTube's browse labels ("Subscriptions", "Search YouTube") count only when no Shorts player is on screen, because the Shorts tab shows the nav bar beside every Short.
+6. On YouTube, an open text-input field or comment-box wording next to the Shorts player: treated as a comment sheet and denied.
 7. Positive proof of a player. On Instagram that is the clips media container plus the clips author component; on YouTube, the Shorts progress bar plus a channel reference. Only this passes.
 8. Anything else: denied.
 
 Because the deny checks come first, a screen showing both a player and a chat marker is denied. The same classifier runs twice, once in the service and again inside each app's adapter.
 
-Two more rules apply on top of the classifier:
+More rules apply on top of the classifier:
 
 - Only nodes the system reports as **visible** are considered. Instagram keeps its other tabs, including the inbox, mounted off-screen, and those are ignored.
-- Even on a confirmed player, the window is skipped if any field is a password field, a keyboard or a text-entry widget, or contains words such as "password", "OTP", "card number" or "CVV".
+- Even on a confirmed player, the window is skipped if any field is a password field, a keyboard or a text-entry widget, or contains the words "password", "OTP" or "CVV" (as whole words, so "hotpot" is not a code) or phrases such as "card number". Instagram's resting comment box, which shows only its hint until you type, does not count as a text-entry widget; once anything is typed in it, the window is skipped.
+- After a chat screen, the player is refused until you swipe to another reel, because a reel opened full-screen from a chat may show no chat marker. At worst one reel is missed.
 
 ### What it takes from a reel
 
 From a confirmed player, the app's adapter takes:
 
 - the creator's handle,
-- the caption,
+- the caption, fixed within the reel's first two seconds; after that it can only grow into the fuller text you reveal behind "… more", so a comment sheet or menu opened over the reel never becomes its caption,
 - the music line,
 - visible counts such as likes and comments,
 

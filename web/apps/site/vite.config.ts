@@ -1,15 +1,18 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { cpSync, readFileSync, rmSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import { RUNTIME_CACHE, RUNTIME_PATH } from "../../packages/ai/src/bridge/runtime-files.ts";
 import { fontLicenses } from "../extension/tools/font-licenses.ts";
 
-function serviceWorkerSource(shell: string, precache: readonly string[]): string {
+function serviceWorkerSource(shell: string, precache: readonly string[], base: string): string {
     return `// Generated at build time. Keeps the app and the Gemma runtime available offline.
 const SHELL = ${JSON.stringify(shell)};
 const RUNTIME = ${JSON.stringify(RUNTIME_CACHE)};
 const RUNTIME_PATH = ${JSON.stringify(RUNTIME_PATH)};
 const PRECACHE = ${JSON.stringify(precache)};
+const BASE = ${JSON.stringify(base)};
 
 self.addEventListener("install", (event) => {
     event.waitUntil(
@@ -49,10 +52,10 @@ async function pageFromNetwork(request) {
     const cache = await caches.open(SHELL);
     try {
         const response = await fetch(request);
-        if (response.ok) await cache.put("/", response.clone());
+        if (response.ok) await cache.put(BASE, response.clone());
         return response;
     } catch (error) {
-        const shell = await cache.match("/", { ignoreVary: true });
+        const shell = await cache.match(BASE, { ignoreVary: true });
         if (shell) return shell;
         throw error;
     }
@@ -73,7 +76,7 @@ self.addEventListener("fetch", (event) => {
         );
     } else if (request.mode === "navigate") {
         event.respondWith(pageFromNetwork(request));
-    } else if (url.pathname.startsWith("/assets/")) {
+    } else if (url.pathname.startsWith(BASE + "assets/")) {
         event.respondWith(cacheFirst(SHELL, request));
     }
 });
@@ -98,8 +101,35 @@ function serviceWorker(): Plugin {
             this.emitFile({
                 type: "asset",
                 fileName: "sw.js",
-                source: serviceWorkerSource(`munin-shell-${version}`, ["/", ...assets]),
+                source: serviceWorkerSource(`munin-shell-${version}`, [APP_BASE, ...assets], APP_BASE),
             });
+        },
+    };
+}
+
+/**
+ * The hosted site: the landing page at "/", the app under APP_BASE. The landing page is static and copied as it is
+ * into the root of the hosting folder, around the app's own build. A build to any other folder (the cloud-stub build
+ * for the end-to-end tests) leaves it out.
+ */
+const APP_BASE = "/app/";
+const HOSTING_DIR = fileURLToPath(new URL("dist", import.meta.url));
+const APP_DIR = fileURLToPath(new URL("dist/app", import.meta.url));
+
+function landingPage(): Plugin {
+    let outDir = "";
+    return {
+        name: "munin-landing-page",
+        apply: "build",
+        configResolved(config) {
+            outDir = resolve(config.root, config.build.outDir);
+        },
+        buildStart() {
+            if (outDir === APP_DIR) rmSync(HOSTING_DIR, { recursive: true, force: true });
+        },
+        closeBundle() {
+            if (outDir === APP_DIR)
+                cpSync(fileURLToPath(new URL("landing", import.meta.url)), HOSTING_DIR, { recursive: true });
         },
     };
 }
@@ -112,8 +142,9 @@ const hosting = JSON.parse(readFileSync(new URL("firebase.json", import.meta.url
 const securityHeaders = Object.fromEntries(hosting.hosting.headers[0]?.headers.map((h) => [h.key, h.value]) ?? []);
 
 export default defineConfig({
-    plugins: [serviceWorker(), fontLicenses(import.meta.url)],
+    base: APP_BASE,
+    plugins: [serviceWorker(), landingPage(), fontLicenses(import.meta.url)],
     oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
-    build: { target: "es2022", assetsInlineLimit: 0 },
+    build: { outDir: "dist/app", target: "es2022", assetsInlineLimit: 0 },
     preview: { headers: securityHeaders },
 });

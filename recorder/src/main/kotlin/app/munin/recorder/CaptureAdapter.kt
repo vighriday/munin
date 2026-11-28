@@ -56,9 +56,24 @@ data class NodeField(
      * Defaults true so pure-fixture tests (which don't set it) behave as "on screen".
      */
     val visibleToUser: Boolean = true,
+    /** A text box showing its hint rather than typed text ("Add a comment…" before anything is typed). */
+    val showingHint: Boolean = false,
+    /** Where the node sits on screen, clipped to what is visible; null when the harvest did not record it. */
+    val bounds: NodeBounds? = null,
 ) {
     /** The most meaningful string this node carries (text preferred, else content-description). */
     val value: String? get() = text?.takeIf { it.isNotBlank() } ?: contentDesc?.takeIf { it.isNotBlank() }
+}
+
+/** A node's on-screen rectangle in pixels, as the framework reports it (clipped to the visible area). */
+data class NodeBounds(
+    val left: Int,
+    val top: Int,
+    val right: Int,
+    val bottom: Int,
+) {
+    val height: Int get() = bottom - top
+    val centerY: Int get() = top + height / 2
 }
 
 /**
@@ -73,6 +88,12 @@ data class CaptureSnapshot(
     val fields: List<NodeField>,
     val timestampMs: Long,
     val sessionId: SessionId,
+    /**
+     * On a scroll, the page a full-screen reel pager settled on; null on other events, mid-swipe, and
+     * for scrolls of anything that is not the pager. A change of page is a new reel whatever the text
+     * on screen says.
+     */
+    val pagerIndex: Int? = null,
     /**
      * Interactive nodes seen on the same walk, for the read-only action inventory the God View shows.
      *
@@ -121,4 +142,10 @@ data class ReelObservation(
     val totalSeconds: Int? = null,
     /** Adapter-flagged sensitive surface (e.g. a DM/comment overlay slipped in) — suppress capture. */
     val isSensitive: Boolean = false,
+    /**
+     * The reel instance [ReelIdentityTracker] assigned this reading to. When set, it is what tells the
+     * open reel from a different one, and [boundaryKey] is only the content fingerprint (null when the
+     * reel is too weakly identified to match any other watch). Adapters leave it null.
+     */
+    val reelId: String? = null,
 )

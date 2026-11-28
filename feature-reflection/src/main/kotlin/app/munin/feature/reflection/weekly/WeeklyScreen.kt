@@ -72,23 +72,21 @@ internal fun WeeklyContent(state: WeeklyUiState) {
 private fun StoryCard(state: WeeklyUiState) {
     val story = state.story
     if (story == null && !state.writingStory) return
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SectionTitle(stringResource(R.string.weekly_story_title))
-            if (story == null) {
-                Text(
-                    text = stringResource(R.string.weekly_story_writing),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Text(
-                    text = story.text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.testTag(WEEKLY_STORY_TAG),
-                )
-                ProvenanceChip(story.source)
-            }
+    Panel(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SectionTitle(stringResource(R.string.weekly_story_title))
+        if (story == null) {
+            Text(
+                text = stringResource(R.string.weekly_story_writing),
+                style = MaterialTheme.typography.bodySmall,
+                color = MuninTheme.colors.inkFaint,
+            )
+        } else {
+            Text(
+                text = story.text,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag(WEEKLY_STORY_TAG),
+            )
+            ProvenanceChip(story.source)
         }
     }
 }

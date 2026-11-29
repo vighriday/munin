@@ -19,8 +19,7 @@
     <string name="mirror_rabbit_holes_title">Espirales de contenido</string>
     <string name="mirror_creators_title">Dominio de creadores</string>
     <string name="mirror_dwell_title">Distribución del tiempo</string>
-    <string name="mirror_topics_title">Dominio de temas</string>
-    <string name="mirror_topics_unavailable">El desglose por temas necesita la extracción en el dispositivo, que aún no está funcionando. Esto permanecerá vacío hasta entonces: el Espejo no se inventa temas.</string>
+    <string name="mirror_topics_title">Temas</string>
 
     <plurals name="mirror_in_a_row">
         <item quantity="one">%1$d seguido · %2$s</item>
@@ -46,4 +45,14 @@
     <string name="format_duration_hours_minutes">%1$d h %2$d min</string>
     <string name="format_duration_minutes">%1$d min</string>
     <string name="format_duration_seconds">%1$d s</string>
+    <string name="mirror_this_week_title">Esta semana</string>
+    <string name="mirror_this_week_writing">Poniendo tu semana en palabras…</string>
+    <string name="mirror_this_week_none">No se vio nada en los últimos siete días.</string>
+    <string name="mirror_open_weekly">Qué cambió desde la semana pasada</string>
+    <string name="mirror_week_rules">Esta semana: %1$d reels en %2$d minutos, de %3$d creadores. Vueltos a ver: %4$d. Después de medianoche: %5$d. Guardados como recuerdos: %6$d.</string>
+    <string name="mirror_topics_note">Temas que Munin guardó para los reels de arriba. Toca uno para ver lo que has aprendido sobre él.</string>
+    <plurals name="mirror_topic_reels">
+        <item quantity="one">%1$d reel</item>
+        <item quantity="other">%1$d reels</item>
+    </plurals>
 </resources>

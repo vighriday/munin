@@ -13,7 +13,7 @@ fun NavGraphBuilder.observabilityScreen() {
     composable(OBSERVABILITY_ROUTE) { ObservabilityScreen() }
 }
 
-/** Registers the "Consumed" (app → session → reels) destination. */
-fun NavGraphBuilder.consumedScreen() {
-    composable(CONSUMED_ROUTE) { ConsumedScreen() }
+/** Registers the "Consumed" (app → session → reels) destination. [onReplaySession] replays a session. */
+fun NavGraphBuilder.consumedScreen(onReplaySession: (String) -> Unit) {
+    composable(CONSUMED_ROUTE) { ConsumedScreen(onReplaySession = onReplaySession) }
 }

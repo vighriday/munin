@@ -2,6 +2,7 @@ package app.munin.feature.reflection.replay
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -19,7 +20,7 @@ import org.robolectric.annotation.Config
  *
  * A pager is the control that tells a screen reader least: every page is simply "the screen", with no
  * sense of how many there are or which one you are on. It is also the surface where an unbuilt feature
- * is most tempting to fake, so the frame placeholder is pinned as a placeholder.
+ * is most tempting to fake, so the absence of any frame or frame promise is pinned.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -92,14 +93,18 @@ class ReplayAccessibilityTest {
         assertThat(node.config.contains(SemanticsProperties.LiveRegion)).isTrue()
     }
 
-    // --- The unbuilt feature is shown as unbuilt ---
+    // --- No frame is stored, so none is promised ---
 
     @Test
-    fun `the frame placeholder is honest copy, not a fake image`() {
-        // Keyframes are deferred to the pixel tier. The placeholder used to be a hardcoded English
-        // literal carrying a box glyph that a screen reader read out by name.
+    fun `a page promises no frame it does not have`() {
         content(ready(page()))
-        compose.onNodeWithText("Frame preview arrives with visual capture").assertIsDisplayed()
+        compose.onNodeWithText("Frame preview", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the replay opens on the reel the person came from`() {
+        content(ready(page(), page(id = "m2")).copy(startPage = 1))
+        compose.onNodeWithTag(REPLAY_POSITION_TAG).assertTextEquals("2 of 2")
     }
 
     // --- The page's content ---

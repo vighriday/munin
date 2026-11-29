@@ -48,6 +48,8 @@ val CAPTURABLE_APPS: List<SourceApp> = listOf(SourceApp.INSTAGRAM_REELS, SourceA
 /** Everything the Settings screen renders. Each field maps to a real, enforced setting. */
 data class SettingsUiState(
     val appLockEnabled: Boolean = false,
+    /** Off by default: the window stays FLAG_SECURE. See `MainActivity`. */
+    val screenCaptureAllowed: Boolean = false,
     val personalContextEnabled: Boolean = false,
     val disabledApps: Set<String> = emptySet(),
     /** null = keep everything, the default. See [RetentionCard]. */
@@ -89,9 +91,11 @@ class SettingsViewModel
                     settings.personalContextExportEnabled,
                     settings.disabledSourceApps,
                     settings.retentionDays,
-                ) { appLock, personalContext, disabled, retention ->
+                    settings.screenCaptureAllowed,
+                ) { appLock, personalContext, disabled, retention, screenCapture ->
                     SettingsUiState(
                         appLockEnabled = appLock,
+                        screenCaptureAllowed = screenCapture,
                         personalContextEnabled = personalContext,
                         disabledApps = disabled,
                         retentionDays = retention,
@@ -103,6 +107,8 @@ class SettingsViewModel
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
         fun setAppLockEnabled(enabled: Boolean) = edit { settings.setAppLockEnabled(enabled) }
+
+        fun setScreenCaptureAllowed(allowed: Boolean) = edit { settings.setScreenCaptureAllowed(allowed) }
 
         fun setPersonalContextEnabled(enabled: Boolean) = edit { settings.setPersonalContextExportEnabled(enabled) }
 

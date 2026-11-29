@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import app.munin.core.database.entity.MemoryFtsEntity
 import app.munin.core.database.entity.MemoryObjectEntity
+import app.munin.core.database.entity.TopicCountRow
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -76,13 +77,17 @@ interface MemoryDao {
     )
 
     /**
-     * Lexical FTS4 MATCH over the indexed text columns, best match first. Returns memory ids only;
-     * the caller hydrates. `bm25`-style ranking isn't available on FTS4, so we order by the built-in
-     * `matchinfo`-free `rank`-equivalent (offsets length) — good enough for the fusion leg, which
-     * re-ranks by reciprocal rank anyway.
+     * Lexical FTS4 MATCH over the indexed text columns, most matches first. Returns memory ids only;
+     * the caller hydrates. FTS4 has no `bm25`, so rows are ordered by how many matching term
+     * occurrences `offsets()` reports: four numbers per occurrence, so the count is its spaces.
+     * Ordering before the LIMIT matters. Unordered, a common word returned whichever matches the
+     * index happened to hold first, and Recall's fusion ranks by position in this list. Ties come
+     * back in no particular order; the fusion's other rankings break them.
      */
     @Query(
-        "SELECT memory_id FROM memory_object_fts WHERE memory_object_fts MATCH :query LIMIT :limit",
+        "SELECT memory_id FROM memory_object_fts WHERE memory_object_fts MATCH :query " +
+            "ORDER BY length(offsets(memory_object_fts)) - " +
+            "length(replace(offsets(memory_object_fts), ' ', '')) DESC LIMIT :limit",
     )
     suspend fun searchFts(
         query: String,
@@ -192,6 +197,21 @@ interface MemoryDao {
             "ORDER BY creator_handle LIMIT :limit",
     )
     suspend fun distinctCreators(limit: Int): List<String>
+
+    /**
+     * How many of the memories [ids] carry each stored topic, most first. Sensitivity-gated like the
+     * other knowledge reads, so a gated memory's topic never reaches a summary surface.
+     */
+    @Query(
+        "SELECT topic, COUNT(*) AS memories FROM memory_object WHERE id IN (:ids) " +
+            "AND topic IS NOT NULL AND topic != '' " +
+            "AND sensitivity_category NOT IN ('HEALTH','FINANCIAL','SEXUAL','MINOR') " +
+            "GROUP BY topic ORDER BY memories DESC, topic LIMIT :limit",
+    )
+    suspend fun topicCountsFor(
+        ids: List<String>,
+        limit: Int,
+    ): List<TopicCountRow>
 
     @Query(
         "SELECT DISTINCT topic FROM memory_object WHERE topic IS NOT NULL " +

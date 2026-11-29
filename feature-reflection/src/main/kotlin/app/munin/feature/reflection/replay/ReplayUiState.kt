@@ -1,6 +1,6 @@
 package app.munin.feature.reflection.replay
 
-/** One page of the replay — the knowledge overlay for a single reel. Frame is 📝 (see [ReplayScreen]). */
+/** One page of the replay — what Munin kept from a single reel. */
 data class ReplayPage(
     val memoryId: String?,
     val creator: String?,
@@ -12,6 +12,8 @@ data class ReplayPage(
 data class ReplayUiState(
     val loading: Boolean = true,
     val pages: List<ReplayPage> = emptyList(),
+    /** The page to open on: the reel the person came from, or the first. */
+    val startPage: Int = 0,
     /**
      * True when the session could not be read at all.
      *

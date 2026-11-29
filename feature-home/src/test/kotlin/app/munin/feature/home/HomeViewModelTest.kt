@@ -113,7 +113,6 @@ class HomeViewModelTest {
                 0,
                 emptyList(),
                 emptyList(),
-                emptyList(),
             )
 
         override suspend fun observeCreators(limit: Int): List<String> = emptyList()

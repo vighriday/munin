@@ -44,14 +44,17 @@ import app.munin.core.model.Card as CardModel
  * HIGH values read plain, MEDIUM values read soft with an "inferred" chip, LOW values
  * are quarantined behind an expandable "low confidence" disclosure (never inline), and SUPPRESSED
  * values are dropped defensively. A [ProvenanceChip] says what made the card and where it ran, and a
- * [ProvenanceLink] at the bottom taps back to the source memory, so every claim keeps a receipt.
+ * [ProvenanceLink] at the bottom taps back to where the reel was watched, so every claim keeps a receipt.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KnowledgeCard(
     card: CardModel,
-    onOpenSource: (MemoryId) -> Unit,
+    /** Opens the card's source. Null shows no link, for a card whose source can't be opened. */
+    onOpenSource: ((MemoryId) -> Unit)?,
     modifier: Modifier = Modifier,
+    /** The link's words, saying where it goes. */
+    sourceLabel: String? = null,
     /**
      * Reject one extracted value as wrong (the user can always confirm or reject a value).
      * Null (the default) renders the Card read-only, so the surfaces that merely display a Card
@@ -96,7 +99,13 @@ fun KnowledgeCard(
             TranslateAction(translate)
         }
 
-        ProvenanceLink(onClick = { onOpenSource(card.memoryId) }, modifier = Modifier.offset(x = (-12).dp))
+        if (onOpenSource != null) {
+            ProvenanceLink(
+                onClick = { onOpenSource(card.memoryId) },
+                modifier = Modifier.offset(x = (-12).dp),
+                label = sourceLabel ?: stringResource(R.string.provenance_from_this_reel),
+            )
+        }
     }
 }
 

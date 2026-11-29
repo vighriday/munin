@@ -19,10 +19,7 @@
 
     <string name="topic_none_selected">No hay ningún tema seleccionado.</string>
     <string name="topic_empty">Todavía no hay recuerdos sobre este tema.</string>
-    <string name="topic_primer_pending">Mira más contenido sobre esto y Munin preparará un resumen.</string>
 
-    <string name="entity_none_selected">No hay ninguna entidad seleccionada.</string>
-    <string name="entity_pending">Los detalles de entidades están en camino. Cuando Munin enlace reels con esto, aparecerán aquí.</string>
 
     <string name="revisit_title">Revisar</string>
     <string name="revisit_loading">Buscando reels que merecen una segunda mirada…</string>
@@ -47,4 +44,17 @@
         <item quantity="other">%1$d valores ocultos porque los marcaste como incorrectos.</item>
     </plurals>
     <string name="card_restore_rejected">Volver a mostrarlos</string>
+    <string name="card_replay_session">Volver a ver la sesión en la que viste esto</string>
+    <string name="topic_title">Tema</string>
+    <plurals name="topic_memory_count">
+        <item quantity="one">%1$d recuerdo</item>
+        <item quantity="other">%1$d recuerdos</item>
+    </plurals>
+    <string name="topic_learned_title">Lo que has aprendido</string>
+    <string name="topic_learning">Reuniendo lo que te enseñaron estos reels…</string>
+    <string name="topic_point">• %1$s (%2$s)</string>
+    <plurals name="topic_point_sources">
+        <item quantity="one">de %1$d reel</item>
+        <item quantity="other">de %1$d reels</item>
+    </plurals>
 </resources>

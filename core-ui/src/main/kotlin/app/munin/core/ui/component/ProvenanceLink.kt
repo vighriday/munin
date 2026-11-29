@@ -5,7 +5,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
+import app.munin.core.ui.R
 import app.munin.core.ui.theme.MuninShape
 import app.munin.core.ui.theme.MuninTheme
 
@@ -19,7 +21,7 @@ import app.munin.core.ui.theme.MuninTheme
 fun ProvenanceLink(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    label: String = "From this reel",
+    label: String = stringResource(R.string.provenance_from_this_reel),
 ) {
     TextButton(onClick = onClick, modifier = modifier, shape = MuninShape.control) {
         Text(

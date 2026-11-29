@@ -3,6 +3,12 @@ package app.munin.feature.mirror
 import app.munin.core.model.DwellBucket
 import app.munin.core.model.SourceApp
 
+/** A stored topic and how many of the window's reels carry it. */
+data class TopicShare(
+    val topic: String,
+    val reels: Int,
+)
+
 /** A creator's share of the user's attention. */
 data class CreatorShare(
     val handle: String,
@@ -24,9 +30,8 @@ data class RabbitHole(
 
 /**
  * The Mirror's honest, descriptive picture of a window of attention. Contains only measured
- * aggregates; no inferred mood/topic. [topicsAvailable] is false until on-device topic
- * extraction ships, so the UI shows a truthful "topics need extraction" state rather than a
- * fabricated breakdown.
+ * aggregates; no inferred mood. [topics] are the topics extraction stored on the reels in this window,
+ * counted, never guessed: empty when none of them has one, and the screen then shows no topic section.
  */
 data class MirrorReport(
     val spanCount: Int,
@@ -47,8 +52,8 @@ data class MirrorReport(
     val rabbitHoles: List<RabbitHole> = emptyList(),
     /** Fraction of watched reels that produced a persisted Memory Object (knowledge yield). */
     val knowledgeYieldRate: Float = 0f,
-    /** Topic dominance is a documented gap until extraction runs — never faked. */
-    val topicsAvailable: Boolean = false,
+    /** The stored topics of the reels in this window, most common first. */
+    val topics: List<TopicShare> = emptyList(),
 ) {
     val isEmpty: Boolean get() = spanCount == 0
 

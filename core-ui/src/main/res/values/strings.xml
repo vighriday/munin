@@ -53,6 +53,8 @@
     <string name="reason_screen_before_cloud">Checked on this phone before anything could be sent</string>
     <string name="reason_rules_no_model">Basic rules: no AI model available</string>
     <string name="reason_deferred_to_foreground">Will finish when you open Munin</string>
+    <!-- The default words of a link back to the reel a piece of knowledge came from. -->
+    <string name="provenance_from_this_reel">From this reel</string>
     <!-- A sample reel: synthetic, loaded to try Munin. -->
     <string name="sample_chip">Sample</string>
     <string name="sample_reel_description">Sample reel. %1$s</string>

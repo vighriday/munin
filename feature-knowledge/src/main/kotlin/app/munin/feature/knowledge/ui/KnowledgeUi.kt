@@ -21,7 +21,7 @@ import app.munin.core.ui.theme.MuninShape
 import app.munin.core.ui.theme.MuninTheme
 import app.munin.feature.knowledge.R
 
-// Shared presentational helpers for the Creator / Topic / Entity pages — a tappable memory row and a
+// Shared presentational helpers for the Creator and Topic pages — a tappable memory row and a
 // wrapping chip row. Styling stays on MaterialTheme; no hardcoded colors or fonts.
 
 /** A single memory rendered as a tappable, hairline-ruled row; the tap drills into that memory's Card. */

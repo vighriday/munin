@@ -1,5 +1,6 @@
 package app.munin.feature.mirror
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,15 +20,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.munin.core.model.DwellBucket
 import app.munin.core.ui.component.Hairline
 import app.munin.core.ui.component.MuninTopBar
+import app.munin.core.ui.component.ProvenanceChip
 import app.munin.core.ui.theme.MuninTheme
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
@@ -34,31 +39,47 @@ import kotlin.math.roundToInt
 /**
  * The Attention Mirror — "what your feed is doing to you". Descriptive, honest
  * aggregates over the attention signals Munin actually records: creator dominance, time-of-day
- * pattern, rewatch rate, late-night share. It deliberately does NOT invent mood or topic charts —
- * topic dominance shows a truthful "needs extraction" state (the under-claim rule).
+ * pattern, rewatch rate, late-night share. It deliberately does NOT invent mood or topic charts:
+ * topics are the ones extraction stored on these reels, counted, and the section is left out when
+ * there are none. "This week" opens the screen in words, and leads to What Changed.
  */
 @Composable
-fun MirrorScreen(viewModel: MirrorViewModel = hiltViewModel()) {
+fun MirrorScreen(
+    onOpenWeekly: () -> Unit,
+    onOpenTopic: (String) -> Unit,
+    viewModel: MirrorViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    MirrorContent(state)
+    val story by viewModel.story.collectAsStateWithLifecycle()
+    MirrorContent(state, story, onOpenWeekly, onOpenTopic)
 }
 
 /** State-hoisted body. `internal` so the accessibility tests can drive every state. */
 @Composable
-internal fun MirrorContent(state: MirrorUiState) {
+internal fun MirrorContent(
+    state: MirrorUiState,
+    story: WeekStoryState = WeekStoryState.None,
+    onOpenWeekly: () -> Unit = {},
+    onOpenTopic: (String) -> Unit = {},
+) {
     Scaffold(topBar = { MuninTopBar(stringResource(R.string.mirror_title)) }) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(start = 20.dp, end = 20.dp, top = 8.dp)) {
             when (state) {
                 MirrorUiState.Loading -> Hint(stringResource(R.string.mirror_loading))
                 MirrorUiState.Empty -> Hint(stringResource(R.string.mirror_empty))
-                is MirrorUiState.Ready -> ReportBody(state.report)
+                is MirrorUiState.Ready -> ReportBody(state.report, story, onOpenWeekly, onOpenTopic)
             }
         }
     }
 }
 
 @Composable
-private fun ReportBody(report: MirrorReport) {
+private fun ReportBody(
+    report: MirrorReport,
+    story: WeekStoryState,
+    onOpenWeekly: () -> Unit,
+    onOpenTopic: (String) -> Unit,
+) {
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(28.dp),
         contentPadding = PaddingValues(bottom = 40.dp),
@@ -66,6 +87,7 @@ private fun ReportBody(report: MirrorReport) {
         // not compose what is off screen, so the later cards cannot otherwise be asserted at all.
         modifier = Modifier.testTag(MIRROR_LIST_TAG),
     ) {
+        item { ThisWeek(story, onOpenWeekly) }
         item {
             MetricCard(stringResource(R.string.mirror_window_title)) {
                 Stat(stringResource(R.string.mirror_stat_reels_watched), report.spanCount.toString())
@@ -148,16 +170,70 @@ private fun ReportBody(report: MirrorReport) {
                 }
             }
         }
-        item {
-            MetricCard(stringResource(R.string.mirror_topics_title)) {
-                // Honest gap, not a fabricated chart: topic breakdown needs on-device extraction
-                // (not yet running). Shown truthfully rather than faked.
+        if (report.topics.isNotEmpty()) {
+            item {
+                MetricCard(stringResource(R.string.mirror_topics_title)) {
+                    Text(
+                        text = stringResource(R.string.mirror_topics_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    report.topics.forEach { share ->
+                        val reels = pluralStringResource(R.plurals.mirror_topic_reels, share.reels, share.reels)
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable(role = Role.Button, onClick = { onOpenTopic(share.topic) })
+                                    .padding(vertical = 4.dp)
+                                    .semantics(mergeDescendants = true) {}
+                                    .testTag(topicTag(share.topic)),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(share.topic, style = MaterialTheme.typography.bodyMedium)
+                            Text(reels, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The week in a few sentences, with what wrote them, and the way into What Changed. While the
+ * narrative is being written the button is already there, so the screen never waits on a model.
+ */
+@Composable
+private fun ThisWeek(
+    story: WeekStoryState,
+    onOpenWeekly: () -> Unit,
+) {
+    MetricCard(stringResource(R.string.mirror_this_week_title)) {
+        when (story) {
+            WeekStoryState.Writing ->
                 Text(
-                    text = stringResource(R.string.mirror_topics_unavailable),
+                    text = stringResource(R.string.mirror_this_week_writing),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MuninTheme.colors.inkFaint,
                 )
+            WeekStoryState.None ->
+                Text(
+                    text = stringResource(R.string.mirror_this_week_none),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            is WeekStoryState.Ready -> {
+                Text(
+                    text = story.story.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.testTag(MIRROR_STORY_TAG),
+                )
+                ProvenanceChip(story.story.source)
             }
+        }
+        OutlinedButton(onClick = onOpenWeekly, modifier = Modifier.testTag(MIRROR_WEEKLY_TAG)) {
+            Text(stringResource(R.string.mirror_open_weekly))
         }
     }
 }
@@ -281,3 +357,7 @@ private const val MINUTES_PER_HOUR = 60
 
 /** Test handle for the metric list. */
 internal const val MIRROR_LIST_TAG = "mirror_list"
+internal const val MIRROR_STORY_TAG = "mirror_story"
+internal const val MIRROR_WEEKLY_TAG = "mirror_open_weekly"
+
+internal fun topicTag(topic: String) = "mirror_topic_$topic"

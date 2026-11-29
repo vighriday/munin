@@ -459,7 +459,7 @@ class FakeKnowledge(
         creator ?: CreatorPage(handle, null, 0, emptyList(), emptyList())
 
     override suspend fun topicPage(topic: String): TopicPage =
-        this.topic ?: TopicPage(topic, 0, emptyList(), emptyList(), emptyList())
+        this.topic ?: TopicPage(topic, 0, emptyList(), emptyList())
 
     override suspend fun observeCreators(limit: Int): List<String> = creators
 

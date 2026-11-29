@@ -22,6 +22,8 @@ android {
 dependencies {
     // Features depend on subsystem DOMAIN surfaces only.
     implementation(project(":vault"))
+    // The "This week" narrative runs through the hybrid inference layer.
+    implementation(project(":core-ai"))
 
     // Compose UI tests on the JVM via Robolectric — same harness as :feature-settings and :app.
     testImplementation(platform(lib("compose-bom")))

@@ -45,6 +45,7 @@ import app.munin.core.ui.theme.MuninTheme
 @Composable
 fun SettingsScreen(
     appLockSupported: Boolean,
+    onOpenFlights: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
     samplesViewModel: SampleReelsViewModel = hiltViewModel(),
 ) {
@@ -74,6 +75,7 @@ fun SettingsScreen(
         onGemmaMobileData = viewModel::setGemmaMobileData,
         appLockSupported = appLockSupported,
         onAppLockChange = viewModel::setAppLockEnabled,
+        onScreenCaptureChange = viewModel::setScreenCaptureAllowed,
         onPersonalContextChange = viewModel::setPersonalContextEnabled,
         onAppCaptureChange = viewModel::setAppCaptureEnabled,
         onExport = viewModel::export,
@@ -87,6 +89,7 @@ fun SettingsScreen(
         onConfirmErase = viewModel::confirmErase,
         onInstallModel = viewModel::installModel,
         onPrivacyModeChange = viewModel::setPrivacyMode,
+        onOpenFlights = onOpenFlights,
         samples = samples,
         onLoadSamples = samplesViewModel::load,
         onRemoveSamples = samplesViewModel::remove,
@@ -121,6 +124,8 @@ internal fun SettingsContent(
     onDownloadGemma: () -> Unit = {},
     onCancelGemma: () -> Unit = {},
     onGemmaMobileData: (Boolean) -> Unit = {},
+    onScreenCaptureChange: (Boolean) -> Unit = {},
+    onOpenFlights: (() -> Unit)? = null,
     samples: SampleReelsUiState = SampleReelsUiState(),
     onLoadSamples: () -> Unit = {},
     onRemoveSamples: () -> Unit = {},
@@ -144,6 +149,7 @@ internal fun SettingsContent(
                     mode = state.privacyMode,
                     cloudStatus = state.cloudStatus,
                     onSelect = onPrivacyModeChange,
+                    onOpenFlights = onOpenFlights,
                 )
             }
 
@@ -222,6 +228,12 @@ internal fun SettingsContent(
                         checked = state.appLockEnabled,
                         enabled = appLockSupported,
                         onCheckedChange = onAppLockChange,
+                    )
+                    SettingRow(
+                        title = stringResource(R.string.settings_screen_capture_title),
+                        description = stringResource(R.string.settings_screen_capture_description),
+                        checked = state.screenCaptureAllowed,
+                        onCheckedChange = onScreenCaptureChange,
                     )
                 }
             }

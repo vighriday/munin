@@ -1,5 +1,6 @@
 package app.munin.feature.knowledge.topic
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,15 +14,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.munin.core.model.Asserted
 import app.munin.core.model.TopicPage
-import app.munin.core.ui.component.Hairline
 import app.munin.core.ui.component.MuninTopBar
-import app.munin.core.ui.component.SectionHeading
+import app.munin.core.ui.component.ProvenanceChip
 import app.munin.core.ui.theme.MuninTheme
 import app.munin.feature.knowledge.R
 import app.munin.feature.knowledge.ui.LabelChips
@@ -29,8 +34,8 @@ import app.munin.feature.knowledge.ui.MemoryRow
 
 /**
  * Topic — a subject clustered across many reels. Header (topic, memory count, contributing creators),
- * a "what you've learned" digest (high-confidence fragments — or an honest Hint when there's nothing
- * assembled yet), then the memory list. Tapping a memory drills into its Card via [onOpenCard].
+ * "What you've learned" (points written from these reels, each citing the reels it came from, with what
+ * wrote them), then the memory list. Tapping a memory or a point drills into its Card via [onOpenCard].
  */
 @Composable
 fun TopicScreen(
@@ -46,7 +51,7 @@ private fun TopicContent(
     state: TopicUiState,
     onOpenCard: (String) -> Unit,
 ) {
-    val title = state.page?.topic ?: "Topic"
+    val title = state.page?.topic ?: stringResource(R.string.topic_title)
     Scaffold(topBar = { MuninTopBar(title) }) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).padding(start = 20.dp, end = 20.dp, top = 8.dp),
@@ -55,7 +60,7 @@ private fun TopicContent(
             when {
                 state.loading -> Hint(stringResource(R.string.knowledge_loading))
                 state.page == null -> Hint(stringResource(R.string.topic_none_selected))
-                else -> TopicBody(state.page, onOpenCard)
+                else -> TopicBody(state.page, state, onOpenCard)
             }
         }
     }
@@ -64,10 +69,11 @@ private fun TopicContent(
 @Composable
 private fun TopicBody(
     page: TopicPage,
+    state: TopicUiState,
     onOpenCard: (String) -> Unit,
 ) {
     TopicHeader(page)
-    Digest(page.digest)
+    Learned(state, onOpenCard)
     if (page.memories.isEmpty()) {
         Hint(stringResource(R.string.topic_empty))
     } else {
@@ -83,7 +89,7 @@ private fun TopicBody(
 private fun TopicHeader(page: TopicPage) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "${page.memoryCount} memories",
+            text = pluralStringResource(R.plurals.topic_memory_count, page.memoryCount, page.memoryCount),
             style = MaterialTheme.typography.labelMedium,
             color = MuninTheme.colors.inkFaint,
         )
@@ -94,28 +100,47 @@ private fun TopicHeader(page: TopicPage) {
 }
 
 /**
- * "What you've learned" — the assembled primer. Renders each digest fragment that carries a value; an
- * empty digest is an honest absence, surfaced as a Hint rather than a fabricated summary.
+ * "What you've learned": each point cites the reels it came from and opens the first of them. Left out
+ * when none of the topic's reels has a takeaway, rather than showing an empty primer.
  */
 @Composable
-private fun Digest(digest: List<Asserted<String>>) {
-    val fragments = digest.mapNotNull { it.value }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Hairline()
-        SectionHeading("What you've learned", modifier = Modifier.padding(top = 8.dp))
-        if (fragments.isEmpty()) {
-            Hint(stringResource(R.string.topic_primer_pending))
-        } else {
-            fragments.forEach { fragment ->
-                Text(
-                    text = "• $fragment",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MuninTheme.colors.inkSoft,
-                )
-            }
+private fun Learned(
+    state: TopicUiState,
+    onOpenCard: (String) -> Unit,
+) {
+    val learned = state.learned
+    if (learned == null && !state.learning) return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.testTag(TOPIC_LEARNED_TAG)) {
+        Text(
+            text = stringResource(R.string.topic_learned_title),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MuninTheme.colors.inkFaint,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (learned == null) {
+            Hint(stringResource(R.string.topic_learning))
+            return@Column
         }
+        learned.points.forEach { point ->
+            val sources =
+                pluralStringResource(R.plurals.topic_point_sources, point.sourceIds.size, point.sourceIds.size)
+            Text(
+                text = stringResource(R.string.topic_point, point.text, sources),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button) { onOpenCard(point.sourceIds.first()) }
+                        .padding(vertical = 2.dp),
+            )
+        }
+        ProvenanceChip(learned.source)
     }
 }
+
+/** Test handle for the "What you've learned" section. */
+internal const val TOPIC_LEARNED_TAG = "topic_learned"
 
 @Composable
 private fun Hint(text: String) {

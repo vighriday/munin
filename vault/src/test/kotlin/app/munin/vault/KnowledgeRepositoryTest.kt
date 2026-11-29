@@ -9,6 +9,7 @@ import app.munin.core.database.entity.CardFieldEntity
 import app.munin.core.database.entity.FieldRedactionEntity
 import app.munin.core.database.entity.MemoryFtsEntity
 import app.munin.core.database.entity.MemoryObjectEntity
+import app.munin.core.database.entity.TopicCountRow
 import app.munin.core.model.CardKind
 import app.munin.core.model.MemoryId
 import app.munin.vault.internal.KnowledgeRepositoryImpl
@@ -333,6 +334,27 @@ class KnowledgeRepositoryTest {
         provCapturedAt = 100L,
     )
 
+    @Test
+    fun `topic tally counts stored topics on the given memories and skips gated ones`() =
+        runTest {
+            val dao =
+                FakeMemoryDao().apply {
+                    seed(
+                        memoryRow("m1", "a", "cooking"),
+                        memoryRow("m2", "b", "cooking"),
+                        memoryRow("m3", "c", "fitness"),
+                        memoryRow("m4", "d", "money", sensitivity = "FINANCIAL"),
+                        memoryRow("m5", "e", "travel"),
+                    )
+                }
+            val tally = app.munin.vault.internal.TopicTallyImpl(dao, dispatchers)
+
+            val topics = tally.topicsOf(listOf("m1", "m2", "m3", "m4").map(::MemoryId))
+
+            assertThat(topics).containsExactly(TopicCount("cooking", 2), TopicCount("fitness", 1)).inOrder()
+            assertThat(tally.topicsOf(emptyList())).isEmpty()
+        }
+
     private fun memoryRow(
         id: String,
         handle: String,
@@ -449,6 +471,19 @@ class FakeMemoryDao : MemoryDao {
 
     override suspend fun distinctCreators(limit: Int): List<String> =
         rows.values.filter { visible(it) }.mapNotNull { it.creatorHandle }.distinct().sorted().take(limit)
+
+    override suspend fun topicCountsFor(
+        ids: List<String>,
+        limit: Int,
+    ): List<TopicCountRow> =
+        ids
+            .mapNotNull { rows[it] }
+            .filter { visible(it) && !it.topic.isNullOrEmpty() }
+            .groupingBy { it.topic.orEmpty() }
+            .eachCount()
+            .map { (topic, count) -> TopicCountRow(topic, count) }
+            .sortedWith(compareByDescending<TopicCountRow> { it.memories }.thenBy { it.topic })
+            .take(limit)
 
     override suspend fun distinctTopics(limit: Int): List<String> =
         rows.values.filter { visible(it) }.mapNotNull { it.topic }.distinct().sorted().take(limit)

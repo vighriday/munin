@@ -17,8 +17,8 @@ import javax.inject.Inject
 
 /**
  * Replays a past session as an annotated feed. Reads the session's spans in enter order and layers the
- * knowledge overlay (caption, creator, extracted takeaway, dwell) on each. Frames are 📝 — no keyframe
- * is persisted yet, so pages carry text/metadata only (see [ReplayScreen]).
+ * knowledge overlay (caption, creator, extracted takeaway, dwell) on each. No frame is stored, so pages
+ * carry text and metadata only (see [ReplayScreen]). With a `reel` argument it opens on that reel.
  */
 @HiltViewModel
 class ReplayViewModel
@@ -29,6 +29,7 @@ class ReplayViewModel
         savedStateHandle: SavedStateHandle,
     ) : ViewModel() {
         private val sessionId: String = savedStateHandle.get<String>(ARG_SESSION_ID).orEmpty()
+        private val startReel: String? = savedStateHandle.get<String>(ARG_REEL)?.takeIf { it.isNotBlank() }
 
         private val _uiState = MutableStateFlow(ReplayUiState())
         val uiState: StateFlow<ReplayUiState> = _uiState.asStateFlow()
@@ -64,7 +65,8 @@ class ReplayViewModel
                                     dwellMs = span.dwellMs,
                                 )
                             }
-                        ReplayUiState(loading = false, pages = pages)
+                        val start = pages.indexOfFirst { it.memoryId == startReel }.coerceAtLeast(0)
+                        ReplayUiState(loading = false, pages = pages, startPage = start)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -77,5 +79,6 @@ class ReplayViewModel
 
         companion object {
             const val ARG_SESSION_ID = "sessionId"
+            const val ARG_REEL = "reel"
         }
     }

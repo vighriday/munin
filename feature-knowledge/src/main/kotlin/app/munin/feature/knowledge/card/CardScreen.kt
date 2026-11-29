@@ -41,13 +41,15 @@ import app.munin.feature.knowledge.R
 /**
  * Card — a single reel's typed knowledge rendered via the shared [KnowledgeCard] (under-claim
  * discipline lives in that component). Honest states: loading, load failure, not-found (no persisted
- * fields yet), and the Card itself. Tapping a provenance link calls [onOpenSource] with the source memory id.
+ * fields yet), and the Card itself. The source link calls [onOpenSource] with the session the reel was
+ * watched in, so it replays that feed at this reel instead of reopening this same card. A memory with no
+ * recorded session shows no link.
  *
  * This is also where a memory can be deleted.
  */
 @Composable
 fun CardScreen(
-    onOpenSource: (MemoryId) -> Unit,
+    onOpenSource: (CardSource) -> Unit,
     viewModel: CardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -68,7 +70,7 @@ fun CardScreen(
 @Composable
 internal fun CardContent(
     state: CardUiState,
-    onOpenSource: (MemoryId) -> Unit,
+    onOpenSource: (CardSource) -> Unit,
     onRejectValue: (String, String) -> Unit = { _, _ -> },
     onRestoreRejected: () -> Unit = {},
     onRequestDelete: () -> Unit = {},
@@ -117,7 +119,11 @@ internal fun CardContent(
                 state.card != null ->
                     KnowledgeCard(
                         card = state.card,
-                        onOpenSource = onOpenSource,
+                        onOpenSource =
+                            state.card.sessionId?.let { session ->
+                                { memory: MemoryId -> onOpenSource(CardSource(session.value, memory.value)) }
+                            },
+                        sourceLabel = stringResource(R.string.card_replay_session),
                         onRejectValue = onRejectValue,
                         translate =
                             state.translatableLanguage?.let {
@@ -230,3 +236,9 @@ internal const val CARD_DELETE_ERROR_TAG = "card_delete_error"
 internal const val CARD_REJECTED_COUNT_TAG = "card_rejected_count"
 internal const val CARD_RESTORE_TAG = "card_restore"
 internal const val CARD_SAMPLE_TAG = "card_sample"
+
+/** Where a card's reel was watched: its viewing session and the memory itself. */
+data class CardSource(
+    val sessionId: String,
+    val memoryId: String,
+)

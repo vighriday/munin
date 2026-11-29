@@ -4,10 +4,9 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import app.munin.core.model.MemoryId
 import app.munin.feature.knowledge.card.CardScreen
+import app.munin.feature.knowledge.card.CardSource
 import app.munin.feature.knowledge.creator.CreatorScreen
-import app.munin.feature.knowledge.entity.EntityScreen
 import app.munin.feature.knowledge.index.KnowledgeIndexScreen
 import app.munin.feature.knowledge.revisit.RevisitScreen
 import app.munin.feature.knowledge.topic.TopicScreen
@@ -22,7 +21,6 @@ const val CARD_ROUTE = "card/{memoryId}"
 const val CREATOR_ROUTE = "creator/{handle}"
 const val TOPIC_ROUTE = "topic/{topic}"
 const val REVISIT_ROUTE = "revisit"
-const val ENTITY_ROUTE = "entity/{label}"
 
 /** The top-level Knowledge index tab: creator + topic chips that drill into their pages. */
 fun NavGraphBuilder.knowledgeScreen(
@@ -39,8 +37,8 @@ fun NavGraphBuilder.knowledgeScreen(
     }
 }
 
-/** The Card drill-down (`card/{memoryId}`) — the source-linked provenance tap fires [onOpenSource]. */
-fun NavGraphBuilder.cardScreen(onOpenSource: (MemoryId) -> Unit) {
+/** The Card drill-down (`card/{memoryId}`) — its source link fires [onOpenSource] with where it was watched. */
+fun NavGraphBuilder.cardScreen(onOpenSource: (CardSource) -> Unit) {
     composable(
         route = CARD_ROUTE,
         arguments = listOf(navArgument("memoryId") { type = NavType.StringType }),
@@ -66,16 +64,6 @@ fun NavGraphBuilder.topicScreen(onOpenCard: (String) -> Unit) {
         arguments = listOf(navArgument("topic") { type = NavType.StringType }),
     ) {
         TopicScreen(onOpenCard = onOpenCard)
-    }
-}
-
-/** The Entity drill-down (`entity/{label}`) — tapping a memory fires [onOpenCard] (memory id). */
-fun NavGraphBuilder.entityScreen(onOpenCard: (String) -> Unit) {
-    composable(
-        route = ENTITY_ROUTE,
-        arguments = listOf(navArgument("label") { type = NavType.StringType }),
-    ) {
-        EntityScreen(onOpenCard = onOpenCard)
     }
 }
 

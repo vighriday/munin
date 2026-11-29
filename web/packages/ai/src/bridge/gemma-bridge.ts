@@ -74,6 +74,9 @@ export async function probeWebGpu(navigatorLike: {
     }
 }
 
+/** How long Chrome gets to say whether its built-in model is there. */
+const BUILT_IN_CHECK_LIMIT_MS = 3000;
+
 export class GemmaBridge {
     private readonly deps: GemmaBridgeDeps;
     private readonly parts: GemmaParts | null;
@@ -149,6 +152,8 @@ export class GemmaBridge {
      * Reads every engine's state and puts the right `LanguageModel` in place. `useBuiltIn` is false when Remote Config
      * has switched Gemini Nano off; the built-in model is then hidden, so no SDK fallback can reach it either.
      */
+    private builtInStalled = false;
+
     async refresh(useBuiltIn: boolean = this.useBuiltIn): Promise<EngineSnapshot> {
         this.useBuiltIn = useBuiltIn;
         if (this.parts === null) {
@@ -255,17 +260,32 @@ export class GemmaBridge {
         await this.refresh();
     }
 
+    /**
+     * Chrome's answer, or "unavailable" if it gives none within BUILT_IN_CHECK_LIMIT_MS. A Chrome whose component
+     * updates are switched off (some managed machines) can leave `availability()` pending forever; the model is then
+     * hidden, so neither Munin nor the Firebase SDK waits on it.
+     */
     private async readBuiltIn(): Promise<BuiltInStatus> {
         if (this.builtInProvider === null) return "absent";
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const limit = new Promise<"stalled">((resolve) => {
+            timer = setTimeout(() => {
+                resolve("stalled");
+            }, BUILT_IN_CHECK_LIMIT_MS);
+        });
         try {
-            return await this.builtInProvider.availability(TEXT_ONLY);
+            const status = await Promise.race([this.builtInProvider.availability(TEXT_ONLY), limit]);
+            this.builtInStalled = status === "stalled";
+            return status === "stalled" ? "unavailable" : status;
         } catch {
             return "unavailable";
+        } finally {
+            clearTimeout(timer);
         }
     }
 
     private fallbackProvider(): LanguageModelProvider | null {
-        return this.useBuiltIn ? this.builtInProvider : null;
+        return this.useBuiltIn && !this.builtInStalled ? this.builtInProvider : null;
     }
 
     /** Makes `provider` the page's `LanguageModel`, the global the Firebase SDK reads. */

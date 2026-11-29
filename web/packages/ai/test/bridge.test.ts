@@ -341,6 +341,25 @@ describe("GemmaBridge", () => {
         },
     );
 
+    test("treats Chrome's model as unavailable, and hides it, when it never answers", async () => {
+        vi.useFakeTimers();
+        try {
+            const builtIn = {
+                ...chromeModel("available"),
+                availability: vi.fn(() => new Promise<never>(() => undefined)),
+            };
+            const { bridge, scope } = bridgeWith({ builtIn });
+            const pending = bridge.refresh();
+            await vi.advanceTimersByTimeAsync(3000);
+            const snapshot = await pending;
+            expect(snapshot.builtIn).toBe("unavailable");
+            expect(snapshot.active).toBeNull();
+            expect(scope.LanguageModel).toBeUndefined();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     test("doesn't wake the GPU when Chrome's model already serves", async () => {
         const hasWebGpu = vi.fn(() => Promise.resolve(true));
         const { store } = storeWith(new Uint8Array(4), vi.fn());

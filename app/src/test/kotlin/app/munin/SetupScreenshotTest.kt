@@ -1,5 +1,6 @@
 package app.munin
 
+import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -25,10 +26,15 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Renders first run and the setup console in both themes for review. Opt-in: `-Pmunin.screenshots`. */
+/**
+ * Renders first run and the setup console in both themes for review. Opt-in: `-Pmunin.screenshots`.
+ *
+ * Runs on a plain [Application]: the screens are stateless composables, and Munin's own application
+ * builds the Hilt graph, whose key vault needs the AndroidKeyStore that Robolectric doesn't provide.
+ */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w393dp-h851dp-hdpi")
+@Config(sdk = [34], qualifiers = "w393dp-h851dp-hdpi", application = Application::class)
 class SetupScreenshotTest {
     @get:Rule val compose = createComposeRule()
 

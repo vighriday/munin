@@ -28,7 +28,9 @@ class SuggestionEngine
                     out +=
                         Suggestion(
                             kind = SuggestionKind.REWATCHED_CREATOR,
-                            text = "You keep coming back to @$handle ($count×). Open their page?",
+                            // Handles arrive with or without their @ (the sample reels keep it), so name
+                            // the creator with exactly one.
+                            text = "You keep coming back to @${handle.removePrefix("@")} ($count×). Open their page?",
                             actionRoute = "creator/$handle",
                         )
                 }

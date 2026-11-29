@@ -99,8 +99,8 @@ android {
 
     defaultConfig {
         applicationId = "app.munin"
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
 
         buildConfigField("String", "FIREBASE_API_KEY", literal(firebaseApiKey))
         buildConfigField("String", "FIREBASE_APP_ID", literal(firebaseAppId))

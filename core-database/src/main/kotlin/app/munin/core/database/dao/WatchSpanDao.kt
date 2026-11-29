@@ -69,4 +69,21 @@ interface WatchSpanDao {
 
     @Query("DELETE FROM watch_span WHERE id = :id")
     suspend fun deleteById(id: String)
+
+    /**
+     * Spans of the memories whose summary no model has written, newest first: a summary from Munin's
+     * rules, or none, keeps no model id. A memory with several spans appears once per span.
+     */
+    @Query(
+        "SELECT ws.id AS spanId, ws.memory_id AS memoryId FROM watch_span ws " +
+            "JOIN memory_object mo ON mo.id = ws.memory_id " +
+            "WHERE mo.summary_prov_model_id IS NULL ORDER BY ws.enter_at DESC",
+    )
+    suspend fun spansOfRulesOnlyMemories(): List<SpanOfMemory>
 }
+
+/** A span and the memory it is linked to. */
+data class SpanOfMemory(
+    val spanId: String,
+    val memoryId: String,
+)

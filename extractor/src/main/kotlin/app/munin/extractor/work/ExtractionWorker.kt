@@ -137,7 +137,6 @@ class ExtractionWorker
                     Tier2Upgrader.Outcome.UPGRADED,
                     Tier2Upgrader.Outcome.ALREADY_UPGRADED,
                     Tier2Upgrader.Outcome.NO_TEXT,
-                    Tier2Upgrader.Outcome.NO_MEMORY,
                     Tier2Upgrader.Outcome.UNGROUNDED, // non-retryable: won't ground on a re-run
                     Tier2Upgrader.Outcome.EXCLUDED_PURGED, // fail-closed purge succeeded
                     -> {
@@ -153,7 +152,11 @@ class ExtractionWorker
                         drain.waitingForCharger = true
                         queue.defer(jobId, now, until = now + CHARGING_DEFER_MS)
                     }
-                    Tier2Upgrader.Outcome.ERROR -> {
+                    // The span is saved before its memory is linked, so a job claimed in between finds
+                    // no memory yet. Retry with backoff; a span that never gets one is dead-lettered.
+                    Tier2Upgrader.Outcome.NO_MEMORY,
+                    Tier2Upgrader.Outcome.ERROR,
+                    -> {
                         drain.failed++
                         queue.fail(jobId, outcome.name, now)
                     }

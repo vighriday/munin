@@ -349,4 +349,5 @@ internal const val EMPTY_TAG = "consumed_empty"
 internal fun sessionTag(sessionId: String) = "consumed_session_$sessionId"
 
 internal fun replayTag(sessionId: String) = "consumed_replay_$sessionId"
+
 internal fun sampleChipTag(spanId: String) = "consumed_sample_$spanId"

@@ -29,14 +29,20 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.munin.R
 import app.munin.core.ui.theme.MuninShape
 import app.munin.core.ui.theme.MuninTheme
@@ -122,7 +128,7 @@ private fun BottomBarLayout(
                             selected = currentRoute == dest.route,
                             onClick = { onNavigate(dest.route) },
                             icon = { Icon(dest.icon, contentDescription = null) },
-                            label = { Text(label) },
+                            label = { BarLabel(label) },
                             modifier = Modifier.testTag(navItemTag(dest.route)),
                         )
                     }
@@ -132,7 +138,7 @@ private fun BottomBarLayout(
                         selected = inMenu,
                         onClick = { scope.launch { drawerState.open() } },
                         icon = { Icon(Icons.Filled.Menu, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_more)) },
+                        label = { BarLabel(stringResource(R.string.nav_more)) },
                         modifier = Modifier.testTag(NAV_MORE_TAG),
                     )
                 }
@@ -259,3 +265,32 @@ internal fun navItemTag(route: String) = "nav_item_$route"
  * bar and the (closed) menu are composed at the same time, so a shared tag would match two nodes.
  */
 internal fun menuItemTag(route: String) = "nav_menu_item_$route"
+
+/**
+ * A bottom-bar label on one line. Five items share a phone's width, and at common display sizes
+ * "Knowledge" wrapped onto two lines and pushed its icon up. The label steps its size down until it
+ * fits, and draws only once it does.
+ */
+@Composable
+private fun BarLabel(text: String) {
+    val base = MaterialTheme.typography.labelSmall
+    var style by remember(text, base) { mutableStateOf(base) }
+    var fits by remember(text, base) { mutableStateOf(false) }
+    Text(
+        text = text,
+        style = style,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier.drawWithContent { if (fits) drawContent() },
+        onTextLayout = { layout ->
+            if (layout.didOverflowWidth && style.fontSize.value > MIN_BAR_LABEL_SP) {
+                style = style.copy(fontSize = style.fontSize * BAR_LABEL_STEP, letterSpacing = 0.sp)
+            } else {
+                fits = true
+            }
+        },
+    )
+}
+
+private const val MIN_BAR_LABEL_SP = 9f
+private const val BAR_LABEL_STEP = 0.92f

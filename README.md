@@ -11,6 +11,7 @@
 Hybrid AI on Firebase AI Logic: Gemini Nano 4 on your device, Gemini in the cloud only when a privacy router allows it,<br>and every request written down before it leaves.</p>
 
 [![CI](https://github.com/vighriday/munin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vighriday/munin/actions/workflows/ci.yml)
+[![Demo video](https://img.shields.io/badge/demo-watch%20the%202%3A55%20video-1C41E2?style=flat-square&logo=youtube&logoColor=white)](https://youtu.be/RaivAdoIVwI)
 [![Live app](https://img.shields.io/badge/live-munin--01.web.app-1C41E2?style=flat-square&logo=firebase&logoColor=white)](https://munin-01.web.app/app/)
 [![Download APK](https://img.shields.io/badge/Android-download%20APK-1C41E2?style=flat-square&logo=android&logoColor=white)](https://github.com/vighriday/munin/releases/latest)
 [![Chrome extension](https://img.shields.io/badge/Chrome-extension-1C41E2?style=flat-square&logo=googlechrome&logoColor=white)](https://github.com/vighriday/munin/releases/latest)
@@ -23,6 +24,7 @@ Hybrid AI on Firebase AI Logic: Gemini Nano 4 on your device, Gemini in the clou
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)](web/)
 [![Open in GitHub Codespaces](https://img.shields.io/badge/Codespaces-open-181717?style=flat-square&logo=github)](https://codespaces.new/vighriday/munin?quickstart=1)
 
+<a href="https://youtu.be/RaivAdoIVwI"><b>Demo video</b></a> ·
 <a href="https://munin-01.web.app"><b>Landing page</b></a> ·
 <a href="https://munin-01.web.app/app/"><b>Web app</b></a> ·
 <a href="#try-it-in-five-minutes"><b>Try it</b></a> ·
@@ -39,6 +41,8 @@ Hybrid AI on Firebase AI Logic: Gemini Nano 4 on your device, Gemini in the clou
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
   <img src="docs/assets/hero-light.svg" alt="A reel you watched goes to the privacy router. Your searches, history, sensitive topics and images stay on the device with Gemini Nano 4 or Gemma 4. Only a creator's public words may go to Gemini in the cloud through Firebase AI Logic, after the ledger records them." width="100%">
 </picture>
+
+<p align="center"><a href="https://youtu.be/RaivAdoIVwI"><img src="docs/assets/demo-video.jpg" alt="Munin demo video: a private memory platform for short-form video, with hybrid AI on Firebase AI Logic. Opens on YouTube." width="720"></a><br><sub><a href="https://youtu.be/RaivAdoIVwI">Watch the 2:55 demo on YouTube</a>: real screens from a OnePlus Nord and Chrome, original music.</sub></p>
 
 > [!TIP]
 > **Judging this project?** Open the [web app](https://munin-01.web.app/app/), choose **Start with the sample reels**, and ask *"What was that dal recipe?"*. Then follow [the five-minute tour](#try-it-in-five-minutes) for Android, the emulator, the Chrome extension, Codespaces and the test suites.

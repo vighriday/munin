@@ -135,3 +135,4 @@ Work added after the baseline, oldest first.
 | 2026-11-29 | Polish from the real phone: bottom-bar labels stay on one line, and a rewatched creator is named with one @ | [#41](https://github.com/vighriday/munin/pull/41) |
 | 2026-11-29 | Docs: the README's landing screenshot shows the page as it reads now, a private memory platform for short-form video | [#42](https://github.com/vighriday/munin/pull/42) |
 | 2026-11-29 | Fix: the web app no longer waits forever on a Chrome whose built-in model check never answers; first run in Balanced or Boost always completes | [#43](https://github.com/vighriday/munin/pull/43) |
+| 2026-11-29 | Docs: the 2:55 demo video is linked from the README (badge, link row and a clickable still) and from the landing page's hero | [#44](https://github.com/vighriday/munin/pull/44) |

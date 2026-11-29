@@ -69,6 +69,7 @@ class HybridInference
         private val device: DeviceStateProvider,
         private val settings: InferenceSettings,
         private val budget: CloudBudget,
+        private val pacer: CloudPacer,
         private val ledger: AiLedger,
         private val sensitivity: TextSensitivity,
         private val dispatchers: DispatcherProvider,
@@ -425,6 +426,8 @@ class HybridInference
                 prompt: CloudPrompt,
                 reasons: List<ReasonCode>,
             ): Sent<T> {
+                // Wait for a turn first, so a burst stays inside the per-minute quota.
+                pacer.awaitTurn()
                 val reservation = budget.tryReserve() ?: throw NotSent("the daily cloud budget is spent")
                 val rowId = writeAhead(model, prompt, reasons, reservation)
                 val routing = routingContext()

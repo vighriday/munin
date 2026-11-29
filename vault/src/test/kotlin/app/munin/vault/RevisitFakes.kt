@@ -1,6 +1,7 @@
 package app.munin.vault
 
 import app.munin.core.common.AppResult
+import app.munin.core.database.dao.SpanOfMemory
 import app.munin.core.database.dao.WatchSpanDao
 import app.munin.core.database.entity.MemoryObjectEntity
 import app.munin.core.database.entity.PersistedProvenance
@@ -19,6 +20,8 @@ import java.time.Instant
 /** Full in-memory [WatchSpanDao] for the automation tests. */
 class FakeWatchSpanDao : WatchSpanDao {
     val rows = mutableListOf<WatchSpanEntity>()
+
+    override suspend fun spansOfRulesOnlyMemories(): List<SpanOfMemory> = emptyList()
 
     override suspend fun upsert(entity: WatchSpanEntity) {
         rows += entity

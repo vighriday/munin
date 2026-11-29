@@ -43,6 +43,7 @@ internal abstract class HybridInferenceFixture {
             device = device,
             settings = settings,
             budget = budget,
+            pacer = CloudPacer(clock, perMinute = Int.MAX_VALUE),
             ledger = ledger,
             sensitivity = FakeSensitivity,
             dispatchers = TestDispatcherProvider(UnconfinedTestDispatcher(testScheduler)),

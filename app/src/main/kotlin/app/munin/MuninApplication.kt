@@ -38,6 +38,8 @@ class MuninApplication : Application(), Configuration.Provider {
 
     @Inject lateinit var settings: SettingsDataStore
 
+    @Inject lateinit var rereadWhenModelsArrive: app.munin.extractor.catchup.RereadWhenModelsArrive
+
     @Inject lateinit var dispatchers: DispatcherProvider
 
     @Inject lateinit var vaultLockController: VaultLockController
@@ -89,6 +91,9 @@ class MuninApplication : Application(), Configuration.Provider {
         // allowed, and shut Firebase down when the user chooses Sealed. Nothing is fetched in Sealed
         // mode, in a build without a Firebase project, or offline.
         CoroutineScope(SupervisorJob() + dispatchers.io).launch { remoteSettings.followPrivacyMode() }
+        // When a model becomes able to read creator text (Munin leaves Sealed, or Gemma 4 is installed),
+        // queue the memories only the rules have read, so their cards fill in while Munin is open.
+        CoroutineScope(SupervisorJob() + dispatchers.io).launch { rereadWhenModelsArrive.follow() }
     }
 
     /**

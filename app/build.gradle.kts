@@ -99,8 +99,8 @@ android {
 
     defaultConfig {
         applicationId = "app.munin"
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
 
         buildConfigField("String", "FIREBASE_API_KEY", literal(firebaseApiKey))
         buildConfigField("String", "FIREBASE_APP_ID", literal(firebaseAppId))
@@ -205,6 +205,11 @@ android {
             initWith(getByName("release"))
             matchingFallbacks += listOf("release")
             signingConfig = signingConfigs.getByName("debug")
+            // Firebase's debug App Check provider ignores a baked-in debug token in a non-debuggable
+            // build ("debug token found in a non-debuggable Release build! Ignoring token") and falls
+            // back to a random, unregistered one, so every cloud call would fail App Check. No app code
+            // reads BuildConfig.DEBUG, and minify is off, so this changes nothing else about the build.
+            isDebuggable = true
             versionNameSuffix = "-judge"
             buildConfigField("String", "APP_CHECK_MODE", literal("DEBUG"))
             if (appCheckDebugToken.isNotEmpty()) {

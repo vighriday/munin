@@ -169,7 +169,9 @@ class CatchUpQueue
                     queue.defer(job.id, now, until = now + RETRY_LATER_MS)
                     false
                 }
-                Tier2Upgrader.Outcome.ERROR -> {
+                // No memory yet means the job was claimed between the span's save and its link: retry
+                // with backoff rather than close it, as the background worker does.
+                Tier2Upgrader.Outcome.NO_MEMORY, Tier2Upgrader.Outcome.ERROR -> {
                     queue.fail(job.id, outcome.name, now)
                     true
                 }

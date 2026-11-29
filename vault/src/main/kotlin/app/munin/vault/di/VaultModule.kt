@@ -20,6 +20,7 @@ import app.munin.vault.GraphRepository
 import app.munin.vault.IngestionQueue
 import app.munin.vault.KnowledgeRepository
 import app.munin.vault.MemoryRepository
+import app.munin.vault.ModelRereads
 import app.munin.vault.PersonalContextApi
 import app.munin.vault.RetentionEngine
 import app.munin.vault.RevisitQueue
@@ -40,6 +41,7 @@ import app.munin.vault.internal.GraphRepositoryImpl
 import app.munin.vault.internal.IngestionQueueImpl
 import app.munin.vault.internal.KnowledgeRepositoryImpl
 import app.munin.vault.internal.MemoryRepositoryImpl
+import app.munin.vault.internal.ModelRereadsImpl
 import app.munin.vault.internal.PersonalContextApiImpl
 import app.munin.vault.internal.RetentionEngineImpl
 import app.munin.vault.internal.RevisitQueueImpl
@@ -77,6 +79,9 @@ internal abstract class VaultModule {
     @Binds
     @Singleton
     abstract fun sourceAppContents(impl: SourceAppContentsImpl): SourceAppContents
+
+    @Binds
+    abstract fun modelRereads(impl: ModelRereadsImpl): ModelRereads
 
     @Binds
     @Singleton

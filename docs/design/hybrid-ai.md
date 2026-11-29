@@ -495,7 +495,8 @@ Every user-facing claim of "no internet" or "nothing leaves your phone" is rewri
   24. Documentation rewrite.
   25. Judge build and release workflow.
 - **Delivery status, as submitted.**
-  - **Shipped in full:** items 1–11, 15, 16, 18–22, 24 and 25. The judge build is published by hand as a GitHub Release.
+  - **Shipped in full:** items 1–10, 15, 16, 18–22, 24 and 25. The judge build is published by hand as a GitHub Release.
+  - **Item 11:** Ask Munin shipped in the web app. On Android, Recall's search and its fixes shipped, and the router, the schemas and Flights already know the answer task, but there is no Ask screen yet.
   - **Item 12:** Mirror, the Recall Challenge, topic digests and What Changed shipped. Memory Graph v2 and the repository views (the music line, visible counts, the graph and activity views) are on the roadmap.
   - **Item 13:** card chat shipped in the web app. On Android the router and Flights already know the task, but there is no chat screen yet. Shared cards are on the roadmap, so the submitted build uses neither Firestore nor Authentication.
   - **Item 14:** the screen-reading tier isn't offered. Capture reads the player's text through the accessibility service only, and the router still keeps every image on the device.
@@ -527,7 +528,7 @@ Every user-facing claim of "no internet" or "nothing leaves your phone" is rewri
   | 2:25–2:50 | Chrome: the extension capturing Shorts, the hosted app, and a shared card opening from the phone |
   | 2:50–3:00 | Close: "Memory stays home. Only thought flies." |
 
-  As submitted, shared cards didn't ship, so the desktop beat shows the landing page, the hosted app and the extension.
+  As submitted, shared cards didn't ship, so the desktop beat shows the landing page, the hosted app and the extension. Ask Munin is filmed in the web app, where it runs.
 
   Only the entrant's own test posts appear. The video shows no third-party logos, trademarks, ads or content, and any non-English text carries English subtitles.
 

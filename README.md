@@ -72,7 +72,7 @@ Munin keeps that memory on your device. It turns the short videos you actually s
 | | |
 | --- | --- |
 | **Remember without saving** | A completed watch becomes a memory with its creator, caption, topic and how much attention you gave it. |
-| **Ask in your own words** | *"What was that dal recipe?"* gets a sentence that cites the reels it came from, in any language they were in. |
+| **Ask in your own words** | In the web app, *"What was that dal recipe?"* gets a sentence that cites the reels it came from, in any language they were in. |
 | **Keep what's useful** | Recipes become ingredients and steps; products become name and price; every field shows how sure Munin is and where it came from. |
 | **See your viewing** | Mirror describes your week, What Changed compares it with the last, and the Recall Challenge checks what you kept. |
 | **Prove it** | Every answer names the engine that made it, and Flights lists every request that ever left the device. |
@@ -305,7 +305,8 @@ sequenceDiagram
 | Recall Challenge questions | `QUIZ` | [`RecallChallenge`](feature-reflection/src/main/kotlin/app/munin/feature/reflection/RecallChallenge.kt) | [`model.ts`](web/packages/ui/src/model.ts) |
 | Ask Munin, with cited answers | `QUERY_PLAN`, `ANSWER` | | [`model.ts`](web/packages/ui/src/model.ts) |
 | Chat about a card | `CARD_CHAT` | | [`model.ts`](web/packages/ui/src/model.ts) |
-| Mirror and weekly narratives | `MIRROR_NARRATIVE`, `WEEKLY_NARRATIVE` | | [`model.ts`](web/packages/ui/src/model.ts) |
+| Mirror and weekly narratives | `MIRROR_NARRATIVE`, `WEEKLY_NARRATIVE` | [`MirrorNarrator`](feature-mirror/src/main/kotlin/app/munin/feature/mirror/MirrorNarrator.kt), [`WeeklyNarrator`](feature-reflection/src/main/kotlin/app/munin/feature/reflection/weekly/WeeklyNarrator.kt) | [`model.ts`](web/packages/ui/src/model.ts) |
+| What you've learned about a topic | `TOPIC_DIGEST` | [`TopicDigester`](feature-knowledge/src/main/kotlin/app/munin/feature/knowledge/topic/TopicDigester.kt) | |
 | Sensitivity screen before the cloud | `SENSITIVITY_SCREEN` | [`HybridInference`](core-ai/src/main/kotlin/app/munin/core/ai/inference/HybridInference.kt) | [`inference.ts`](web/packages/ai/src/inference.ts) |
 
 The Firebase AI Logic models are created in [`ModelHandles.kt`](core-ai/src/main/kotlin/app/munin/core/ai/inference/ModelHandles.kt) on Android and [`handles.ts`](web/packages/ai/src/handles.ts) on the web.

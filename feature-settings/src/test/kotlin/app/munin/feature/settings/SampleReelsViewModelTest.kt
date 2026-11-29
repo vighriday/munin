@@ -44,7 +44,11 @@ class SampleReelsViewModelTest {
     }
 
     private val samples = FakeSamples()
-    private val viewModel = SampleReelsViewModel(samples, TestDispatcherProvider(main.dispatcher))
+
+    // Built on first use inside a test, after the rule has swapped Dispatchers.Main. A ViewModel built in
+    // a field initializer runs before the rule, so viewModelScope captured the real Main.immediate and a
+    // test could hang waiting for state that was never dispatched.
+    private val viewModel by lazy { SampleReelsViewModel(samples, TestDispatcherProvider(main.dispatcher)) }
 
     @Test
     fun `loading reports how many were added and the live count follows`() =

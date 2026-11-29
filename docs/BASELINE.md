@@ -134,3 +134,4 @@ Work added after the baseline, oldest first.
 | 2026-11-29 | Re-read fix: memories whose summary Munin's rules wrote are read again by a model once one is allowed, not only those with no summary | [#40](https://github.com/vighriday/munin/pull/40) |
 | 2026-11-29 | Polish from the real phone: bottom-bar labels stay on one line, and a rewatched creator is named with one @ | [#41](https://github.com/vighriday/munin/pull/41) |
 | 2026-11-29 | Docs: the README's landing screenshot shows the page as it reads now, a private memory platform for short-form video | [#42](https://github.com/vighriday/munin/pull/42) |
+| 2026-11-29 | Fix: the web app no longer waits forever on a Chrome whose built-in model check never answers; first run in Balanced or Boost always completes | [#43](https://github.com/vighriday/munin/pull/43) |
